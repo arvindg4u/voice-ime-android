@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Line budgets for the take's text block (NodalCaptionView).
+     These are integers rather than dp constants because a line count is not a
+     length: it is a wrap decision, and the view asks a layout engine for it.
+     `values-land` lowers both to 1 — an IME in landscape has far less height
+     than the app above it needs.
+
+     Google's guidance for IME UI ("Create an input method", UI design
+     considerations): in non-fullscreen mode "leave sufficient space for the
+     application to show the text field and any associated context, so that no
+     more than half the screen is occupied by the IME". The view enforces that
+     as a height cap in onMeasure; these budgets are the most a block may take
+     when the cap does not bind. -->
+<resources>
+    <!-- The take's finalized text. -->
+    <integer name="ime_caption_max_lines">3</integer>
+    <!-- The live hypothesis above it; provisional, so a tighter budget. -->
+    <integer name="ime_caption_max_caption_lines">2</integer>
+</resources>

@@ -243,3 +243,42 @@ transcript sat under an idle status until the next take began.
 **Rule.** When a new surface takes over a data path, grep for the old destination and remove
 the write in the same change. "I added the new one" and "I moved to the new one" are different
 claims, and only the second one is a fix.
+
+## 14. A tested rule that no caller calls is a comment
+
+`NodalCaptionPolicy` was written to hold Google's two buffer rules — VERBATIM appends a
+segment, SMART replaces the session — with a test per documented sentence. The service then
+did this:
+
+```kotlin
+liveFinalParts.append(text)     // the one thing Google says not to do
+```
+
+`bufferOpFor`, `normalizeFinal` and `shouldApplyFinal` were called from **nowhere in
+`app/src/main`**. Only `NodalCaptionPolicyTest` referenced them. The seam was real, the tests
+were green, and the live path never went through either: it hard-coded the branch the policy
+existed to decide. Worse, the policy's own KDoc asserted "The app defaults to VERBATIM" when
+`SettingsStore.smartMode` defaults to **true** — the doc was written to match the code the
+author assumed, and the assumption was never checked against the setting.
+
+The symptom was two transcripts on screen. The cause was one line, and the line was invisible
+in review because a green test suite was standing in front of it. A test proves what the
+*policy* computes; it proves nothing about whether production computes it.
+
+Two things were true at once and only one was tested. Switching the mode to SMART did not
+merely change the server's output shape — it changed who owns the buffer, and appending
+across a re-cleaned cumulative resend is precisely the "earlier turns will be duplicated"
+failure. The `FinalAccumulator`'s overlap collapse could not save it either: that compares
+characters exactly, and SMART re-punctuates and re-cases the earlier text as the session
+grows, so the overlap breaks at the first comma the cleaner adds.
+
+The second half of the same report was an echo: after a final landed, the stale hypothesis was
+still drawn above it. `shouldShowCaption` used `endsWith`, comparing raw strings, so committed
+`"…tomorrow."` against a hypothesis of `"…tomorrow"` was not a match — and the committed
+text's own prefix was painted above itself in the caption's italic face. Case, spacing and
+punctuation are not differences in what was said.
+
+**Rule.** Before claiming a policy seam is load-bearing, grep that its functions are called
+from `src/main`, not just from `src/test`. And when a policy documents a default, read the
+default's actual value rather than the value the surrounding code implies — a comment that
+contradicts the setting is the defect, not the explanation.

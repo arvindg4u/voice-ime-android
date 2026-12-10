@@ -389,10 +389,16 @@ class LlmClient {
             }
             val fragments = parseLiveInputTranscripts(text)
             if (fragments.isNotEmpty()) {
+                val incoming = fragments.joinToString("")
                 if (hasLiveFinalTranscript(text)) {
-                    // Overlap-aware: a cumulative server resend collapses
-                    // instead of duplicating; empty deltas never fire.
-                    val delta = finals.append(fragments.joinToString(""))
+                    // VERBATIM sends one segment per final, and a cumulative
+                    // resend of it collapses through the overlap-aware
+                    // accumulator. SMART sends the whole session, which is its
+                    // own state (see the call below), so it does not use it.
+                    val delta = if (smartMode) incoming else finals.append(incoming)
+                    // An exact echo yields ""; the caller skips onFinal but must
+                    // still fall through to the turn-complete check below, which
+                    // is what releases the commit wait. Do not return here.
                     if (delta.isNotEmpty()) {
                         try {
                             onFinal(delta)
@@ -402,9 +408,8 @@ class LlmClient {
                     }
                 } else {
                     // Interim repeats the full hypothesis: replace preview.
-                    val preview = fragments.joinToString("")
                     try {
-                        onInterim(preview)
+                        onInterim(incoming)
                     } catch (e: Exception) {
                         // Listener must never throw into the socket reader.
                     }

@@ -26,3 +26,4 @@ proves the two agree.
 | 0007 | [Two lanes instead of a transport bar](0007-two-lanes-not-a-transport-bar.md) | superseded by 0008 |
 | 0008 | [Silence commits, not release](0008-silence-commits-not-release.md) | superseded by 0009 |
 | 0009 | [One turn per take, and the transcript is a subtitle](0009-one-turn-per-take.md) | proposed |
+| 0010 | [The text block's height is budgeted, not guessed](0010-the-text-block-is-budgeted.md) | accepted |

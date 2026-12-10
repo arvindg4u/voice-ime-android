@@ -547,6 +547,17 @@ class VoiceImeService : InputMethodService() {
     private var liveStreamingSession: LlmClient.LiveSession? = null
     private val liveFinalParts = StringBuilder()
     private var liveLastInterim = ""
+
+    /**
+     * Transcription mode the live session was opened in, captured when the
+     * session opens. It is what `NodalCaptionPolicy` needs to know whether a
+     * finalized transcript is one segment or the whole session — the difference
+     * between appending and replacing. Read from the session rather than from
+     * settings, so a setting changed mid-take cannot re-interpret text that has
+     * already arrived under the other mode.
+     */
+    private var liveMode = NodalCaptionPolicy.Mode.SMART
+
     /** Commit coroutine for the Stop flow; Cancel taps cancel this, not the socket. */
     private var liveCommitJob: Job? = null
     /** Guard for the session currently allowed to write live buffers. */
@@ -561,6 +572,14 @@ class VoiceImeService : InputMethodService() {
     private fun openLiveSession(keys: List<String>): LlmClient.LiveSession {
         val model = settings.model
         val sessionId = liveGuard.next()
+        // The mode is read once, here, and kept for the whole session: it decides
+        // whether a finalized transcript appends or replaces, and a take's text
+        // must be interpreted by one rule from start to finish.
+        liveMode = if (settings.smartMode) {
+            NodalCaptionPolicy.Mode.SMART
+        } else {
+            NodalCaptionPolicy.Mode.VERBATIM
+        }
         val session = llm.startLiveSession(
             key = keys[keyCursor % keys.size],
             baseUrl = settings.baseUrl,
@@ -607,11 +626,26 @@ class VoiceImeService : InputMethodService() {
                     if (liveGuard.isCurrent(sessionId) &&
                         (state == State.RECORDING || state == State.UPLOADING)
                     ) {
-                        liveFinalParts.append(text)
-                        // The take's text so far, with the caption cleared: the
-                        // words are no longer a hypothesis once finalized. Also
-                        // the caption view's alone — see onInterim above.
-                        captionView?.setText(liveFinalParts.toString())
+                        // Never append directly. SMART sends the whole session so
+                        // far, VERBATIM sends one segment, and only the policy
+                        // knows which is which: appending in SMART duplicated
+                        // every earlier turn (Google: "replace its active
+                        // transcript buffer with each finalized
+                        // input_transcription instead of appending, or earlier
+                        // turns will be duplicated"). The rule lives in
+                        // NodalCaptionPolicy, where it is tested, so this call
+                        // site has no way to pick the wrong one.
+                        val next = NodalCaptionPolicy.nextBuffer(
+                            liveFinalParts.toString(),
+                            text,
+                            liveMode,
+                        )
+                        liveFinalParts.setLength(0)
+                        liveFinalParts.append(next)
+                        // The take's text, with the caption cleared: the words are
+                        // no longer a hypothesis once finalized. The caption view's
+                        // alone — see onInterim above.
+                        captionView?.setText(next)
                         captionView?.setCaption("")
                     }
                 }

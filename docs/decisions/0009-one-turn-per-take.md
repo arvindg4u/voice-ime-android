@@ -81,8 +81,11 @@ splitting scheme that Google's guidance contradicts.
   the spoken instruction, so it must not be written into the document buffer.
 * **Buffer discipline follows the mode.** VERBATIM appends per-segment finals ("which callers
   append to their transcript buffer"); SMART replaces the buffer with the cumulative text, or
-  earlier turns duplicate. `FinalAccumulator` implements the append half and is correct for
-  the app's current VERBATIM default.
+  earlier turns duplicate. Both halves are implemented in `NodalCaptionPolicy.nextBuffer`,
+  which is the *only* place the mode is consulted: SMART is the mode this app ships with
+  (`SettingsStore.smartMode` defaults to true), so the replace branch is the one that runs in
+  practice. See LEARNINGS 14 — before this, the policy existed but the service appended
+  directly, which is Google's named duplication failure.
 * **Voice editing is reached through `source_text`, not through a spoken command list.** Up to
   64 KiB of pre-existing text can be passed, and SMART mode edits it by voice with the server
   maintaining the text context across turns.
@@ -97,10 +100,13 @@ splitting scheme that Google's guidance contradicts.
 * **The UI is smaller than ADR 0008 proposed.** With one turn per take there is no per-phrase
   commit to present, so the two-lane design (ADR 0007) has no cross-lane event to show. The
   live surface is a caption plus the committed text it is building, not two lanes racing.
-* **A latent defect is identified, not fixed.** `FinalAccumulator` appends. Google's SMART
-  warning says appending duplicates earlier turns when the mode is SMART. The app defaults to
-  VERBATIM so this is currently dormant — but it is a mode-dependent behaviour difference
-  living behind a boolean, and nothing in the tests covers the SMART path.
+* **The SMART duplication defect is fixed, and the reason it lived so long is recorded.** The
+  service appended to its own buffer regardless of mode, and `NodalCaptionPolicy` — written to
+  hold Google's two rules, with a test per sentence — was never called from `src/main` at all.
+  The policy's own KDoc claimed the app defaulted to VERBATIM, which is false; SMART is on by
+  default. Fixed in `NodalCaptionPolicy.nextBuffer` plus the socket's mode branch; the
+  stale-caption echo (`endsWith` against a re-punctuated committed text) was fixed in the same
+  pass. LEARNINGS 14 records both.
 * **`source_text` is unused today**, so Smart mode is a half-feature: the toggle exists in
   settings ("removes fillers, fixes punctuation") and voice editing comes with it, but the app
   never supplies reference text for it to edit.

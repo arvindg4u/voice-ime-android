@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape line budgets: one line per block.
+
+     Landscape is not "portrait with less width" for an IME — the soft input sits
+     under an app that is still showing its own text field, and Google's IME
+     guidance is explicit that the IME must leave the app room ("no more than
+     half the screen is occupied by the IME"). A multi-line transcript block
+     spends that room on text the user cannot commit until they stop talking,
+     while the conversation above scrolls out of view.
+
+     One line each is also what the "newest words survive" truncation makes
+     usable: with a single line the tail is all there is, so the block reads as a
+     ticker rather than as a paragraph cut in half.
+
+     This is a resource override, not a branch on
+     Configuration.ORIENTATION_LANDSCAPE: the platform picks the qualifier, and
+     InputMethodService re-inflates the input view on a configuration change, so
+     the view is constructed again with these values. -->
+<resources>
+    <integer name="ime_caption_max_lines">1</integer>
+    <integer name="ime_caption_max_caption_lines">1</integer>
+</resources>
