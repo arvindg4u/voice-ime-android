@@ -29,20 +29,22 @@ import androidx.core.content.ContextCompat
  * width or the text changes and cached, because building one allocates and
  * `onDraw` must not.
  *
- * **Truncation is from the start, on purpose.** `TruncateAt.START` keeps the
- * newest words visible and drops the oldest, which is the same choice the status
- * line makes with `ellipsize="start"`. The alternative — wrapping the whole thing
- * and letting the tail fall off — is the wrong end to lose.
+ * **The block keeps the newest words, and says so with a leading ellipsis.** The
+ * old design asked `TruncateAt.START` to do this and it silently did nothing on
+ * multiple lines, so the block just grew. The tail is now trimmed in the source
+ * before the layout is built — see [layoutTail].
  *
  * **The line budget is a resource, not a constant.** `ime_caption_max_lines` and
  * `ime_caption_max_caption_lines` come from `values/integers.xml`, and
  * `values-land/integers.xml` lowers both to 1. It is a resource override rather
  * than a branch on `Configuration.ORIENTATION_LANDSCAPE` because the platform
- * already selects qualifiers, and `InputMethodService` re-inflates the input view
- * on a configuration change — so the landscape view is constructed afresh with
- * the landscape values. A `dp` threshold in this file was the earlier design, and
- * it was wrong: it silently ignored `values-land` and turned a portrait phone
- * into a two-line surface.
+ * already selects qualifiers. The service caches the input view across a rotation
+ * rather than re-inflating it, so the view is **not** reconstructed with the
+ * landscape values — it calls [refreshResources] from the service's
+ * `onConfigurationChanged` instead. Assuming a fresh construction was wrong and
+ * is why landscape still wrapped to a second row. A `dp` threshold in this file
+ * was the design before that, and it was wrong too: it silently ignored
+ * `values-land` entirely.
  *
  * **Height is capped, because this is an IME.** Google's IME guidance ("Create an
  * input method", UI design considerations) requires that in non-fullscreen mode
@@ -98,11 +100,13 @@ class NodalCaptionView @JvmOverloads constructor(
 
     /**
      * Most lines either block may take. From `values/integers.xml`; landscape
-     * overrides both to 1. `paint` line heights are per-paint and constant after
-     * init, so both are resolved once.
+     * overrides both to 1. Re-read on a configuration change by
+     * [refreshResources], because this view is cached across a rotation and would
+     * otherwise keep the portrait values. Paint line heights are constant after
+     * init, so those are resolved once.
      */
-    private val declaredTextLines = intOr(R.integer.ime_caption_max_lines, FALLBACK_TEXT_LINES)
-    private val declaredCaptionLines =
+    private var declaredTextLines = intOr(R.integer.ime_caption_max_lines, FALLBACK_TEXT_LINES)
+    private var declaredCaptionLines =
         intOr(R.integer.ime_caption_max_caption_lines, FALLBACK_CAPTION_LINES)
 
     private val textLineHeight = lineHeightOf(textPaint)
@@ -283,22 +287,118 @@ class NodalCaptionView @JvmOverloads constructor(
     private fun rebuildLayouts() {
         val avail = laidOutWidth.coerceAtLeast(1)
         textLayout = text.takeIf { it.isNotEmpty() }
-            ?.let { layout(it, textPaint, avail, declaredTextLines) }
+            ?.let { layoutTail(it, textPaint, avail, declaredTextLines) }
         captionLayout = caption.takeIf { it.isNotEmpty() }
-            ?.let { layout(it, captionPaint, avail, declaredCaptionLines) }
+            ?.let { layoutTail(it, captionPaint, avail, declaredCaptionLines) }
         applyLineBudget(budgetLinesFor(textBlockCeilingPx()))
     }
 
     /**
-     * One wrapped block, truncated from the start when it exceeds [maxLines] so
-     * the newest words are the ones that survive.
+     * Re-read everything the configuration can change.
      *
-     * Built at the declared budget, not the live one: a re-measure must be able
-     * to *raise* the budget again when the ceiling widens, and rebuilding on every
-     * measure would allocate on the layout path. `onDraw` clamps to the live
-     * budget instead.
+     * The service caches the input view across a configuration change (it returns
+     * the same instance from `onCreateInputView` rather than re-inflating, so the
+     * system never holds a detached view), and that cache is what made landscape
+     * wrong: the view kept the integer values it read from the **portrait**
+     * resources, so `values-land/integers.xml` was never consulted and the strip
+     * wrapped to extra rows. Google's guidance for an IME that handles
+     * configuration changes itself is explicit — "all of these configuration
+     * changes can impact the resource values seen by the application, so you will
+     * generally need to re-retrieve all resources".
+     *
+     * The heights are deliberately not re-read: they come from the paints, whose
+     * `textSize` in px is fixed at construction. Only the budgets are
+     * configuration-dependent.
      */
-    private fun layout(
+    fun refreshResources() {
+        val textBudget = intOr(R.integer.ime_caption_max_lines, FALLBACK_TEXT_LINES)
+        val captionBudget = intOr(R.integer.ime_caption_max_caption_lines, FALLBACK_CAPTION_LINES)
+        if (textBudget == declaredTextLines && captionBudget == declaredCaptionLines) return
+        declaredTextLines = textBudget
+        declaredCaptionLines = captionBudget
+        rebuildLayouts()
+        requestLayout()
+        invalidate()
+    }
+
+    /**
+     * One wrapped block for the **newest** words that fit, with a leading ellipsis
+     * when earlier words were dropped.
+     *
+     * `TextUtils.TruncateAt.START` cannot do this, and the failure is silent.
+     * AOSP's `StaticLayout` only ellipsizes from the start when the layout is a
+     * single line:
+     *
+     * ```
+     * // We only support start ellipsis on a single line
+     * if (where == TextUtils.TruncateAt.START) {
+     *     if (mMaximumVisibleLineCount == 1) { ... }
+     *     else { Log.w(TAG, "Start Ellipsis only supported with one line"); }
+     * }
+     * ```
+     *
+     * `TextView` documents the same limit from the other side: "If setMaxLines has
+     * been used to set two or more lines, only END and MARQUEE are supported (other
+     * ellipsizing types will not do anything)". So with a multi-line budget the
+     * old ellipsize call did nothing at all and the block simply grew — the
+     * reported "just continuing", with the third line spilling past its space.
+     *
+     * The tail is therefore trimmed in the *source* before the layout is built.
+     * The trim is estimated from the paint and then verified, because measuring a
+     * fitting estimate is cheaper than laying the whole transcript out and asking
+     * it where the last lines begin: this runs on every interim update, which can
+     * be several times a second.
+     */
+    private fun layoutTail(
+        source: String,
+        paint: TextPaint,
+        width: Int,
+        maxLines: Int,
+    ): StaticLayout {
+        val perLine = (width / paint.measureText("n").coerceAtLeast(1f))
+            .toInt()
+            .coerceAtLeast(1)
+        // Generous: the margin pays for the leading ellipsis and for the estimate
+        // being wrong on the optimistic side. Over-long tails are trimmed below.
+        var start = (source.length - (perLine * maxLines + perLine / 2)).coerceAtLeast(0)
+        if (start > 0) {
+            // Prefer a word boundary, but only a nearby one — searching far would
+            // leave the block short of the space it was given.
+            val space = source.indexOf(' ', start)
+            if (space in start until (start + perLine)) start = space + 1
+        }
+        var tail = source.substring(start)
+        var layout = buildLayout(prefixFor(start) + tail, paint, width, maxLines)
+        var passes = 0
+        while (layout.lineCount > maxLines && passes < MAX_TAIL_PASSES && tail.length > 1) {
+            passes++
+            // Drop the *excess* lines' share, not a whole extra line's: the tail
+            // is `layout.lineCount` lines long, so `over` of them is
+            // `over / lineCount` of its characters. Using `over + 1` here dropped
+            // everything but the last word on a one-line budget, which is how a
+            // landscape strip ended up showing a single character.
+            val over = layout.lineCount - maxLines
+            val drop = ((over.toLong() * tail.length) / layout.lineCount)
+                .toInt()
+                .coerceAtLeast(1)
+            start += drop.coerceAtMost(tail.length - 1)
+            tail = source.substring(start)
+            layout = buildLayout(prefixFor(start) + tail, paint, width, maxLines)
+        }
+        return layout
+    }
+
+    /** Mark dropped text, so a cut is visible rather than looking like the start. */
+    private fun prefixFor(droppedChars: Int): String = if (droppedChars > 0) ELLIPSIS else ""
+
+    /**
+     * One wrapped block, ellipsized at the end only as a last resort.
+     *
+     * `TruncateAt.END` is the one truncation mode multi-line layouts implement, so
+     * it is the safety net: [layoutTail] has already trimmed the tail to fit, and
+     * this catches the case where it could not.
+     */
+    private fun buildLayout(
         source: String,
         paint: TextPaint,
         width: Int,
@@ -309,7 +409,7 @@ class NodalCaptionView @JvmOverloads constructor(
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(false)
             .setMaxLines(maxLines)
-            .setEllipsize(TextUtils.TruncateAt.START)
+            .setEllipsize(TextUtils.TruncateAt.END)
             .build()
 
     private fun contentHeightPx(): Int {
@@ -365,6 +465,15 @@ class NodalCaptionView @JvmOverloads constructor(
         /** Mirrors values/integers.xml when the resource lookup fails. */
         const val FALLBACK_TEXT_LINES = 3
         const val FALLBACK_CAPTION_LINES = 2
+
+        /**
+         * Marks text the tail trim dropped. A leading ellipsis is what
+         * `TruncateAt.START` would have drawn, had it worked on multiple lines.
+         */
+        const val ELLIPSIS = "… "
+
+        /** Bound on the trim pass, so a pathological width cannot spin. */
+        const val MAX_TAIL_PASSES = 3
 
         /** Chrome the ceiling subtracts; mirrors the dimens the layout uses. */
         const val ROOT_VERTICAL_PADDING_DP = 8

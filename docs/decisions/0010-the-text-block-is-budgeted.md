@@ -119,3 +119,42 @@ app; it was not measured against real transcript lengths on a device.
 * `app/src/main/res/values/integers.xml`, `app/src/main/res/values-land/integers.xml`
 * `app/src/main/java/com/voiceime/NodalCaptionView.kt` — `onMeasure`, `applyLineBudget`,
   `textBlockCeilingPx`
+## Follow-up (same day, after a device report)
+
+Two parts of this decision's reasoning were wrong in a way the gate could not catch, and both
+were **silent no-ops** rather than failures. Recorded here rather than in a new ADR because the
+decision itself did not change — its implementation did.
+
+**The budget was applied by a file nothing read.** This ADR said a qualifier "is applied by
+construction — no `Configuration.ORIENTATION_LANDSCAPE` branch is needed". That assumed
+`InputMethodService` re-inflates the input view on a configuration change. It does call
+`onCreateInputView()`, but this app's override **returns the cached instance** instead of
+re-inflating:
+
+```kotlin
+rootView?.let { (it.parent as? ViewGroup)?.removeView(it); return it }
+```
+
+The cache is intentional — it keeps the system from being handed a detached view — but it also
+means the view kept the *portrait* integers, so `values-land/integers.xml` was never consulted
+and landscape still wrapped to a second row. The fix is `NodalCaptionView.refreshResources()`,
+called from the service's `onConfigurationChanged`, which re-reads only the budgets (the paints'
+px sizes are fixed at construction). Google's `InputMethodInfo` note states the requirement:
+"all of these configuration changes can impact the resource values seen by the application, so
+you will generally need to re-retrieve all resources".
+
+**The truncation mode was not supported on multiple lines.** This ADR kept `TruncateAt.START`
+from the earlier design. AOSP's `StaticLayout` only start-ellipsizes when
+`mMaximumVisibleLineCount == 1`, and logs "Start Ellipsis only supported with one line"
+otherwise; `TextView` documents that only `END` and `MARQUEE` work with `setMaxLines(2+)`. With a
+multi-line budget the call did nothing, so the block grew instead of hiding its start — the
+opposite of what the class documentation claimed. The tail is now trimmed in the source before
+layout (`layoutTail`), with a leading ellipsis, and `TruncateAt.END` is kept only as a last-resort
+bound.
+
+Both are recorded as LEARNINGS 15. The `onDraw` clip and the half-screen ceiling from this
+decision were unaffected and still stand.
+
+**Consequence for this ADR's own reasoning:** "the platform applies the qualifier" is not a
+sufficient argument when the component caches its view. The claim to verify is *who re-reads the
+resource after the configuration changes*, not merely that the qualifier exists.

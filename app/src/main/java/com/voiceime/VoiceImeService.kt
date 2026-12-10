@@ -1289,6 +1289,15 @@ class VoiceImeService : InputMethodService() {
         // stale popup.
         dismissClipPopup()
         renderClipChip(clipEntries)
+        // The cached view must re-read its resources. onCreateInputView returns
+        // the same instance rather than re-inflating it — which is what keeps the
+        // system from being handed a detached view — so this view survived the
+        // rotation holding the *portrait* integer values, and values-land was
+        // never consulted. This is Google's documented requirement for an IME
+        // that handles the change itself: "all of these configuration changes can
+        // impact the resource values seen by the application, so you will
+        // generally need to re-retrieve all resources".
+        captionView?.refreshResources()
         renderState()
     }
 

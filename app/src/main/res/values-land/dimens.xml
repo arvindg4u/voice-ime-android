@@ -5,8 +5,10 @@
      a branch on Configuration.ORIENTATION_LANDSCAPE in code: the platform already
      selects these, and the view reads only the width it is given.
 
-     The caption view takes no height here: it is wrap_content and reports the
-     lines it needs, which is why it needs no entry in this file. -->
+     The caption view's line budgets are NOT here: a line count is not a length,
+     so they live in values/integers.xml and values-land/integers.xml. The view
+     re-reads them in onConfigurationChanged, because the service caches the input
+     view across a rotation rather than re-inflating it. -->
 <resources>
     <dimen name="voice_wave_height">32dp</dimen>
     <dimen name="voice_transport_height">48dp</dimen>

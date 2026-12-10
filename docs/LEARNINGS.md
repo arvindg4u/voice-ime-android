@@ -282,3 +282,70 @@ punctuation are not differences in what was said.
 from `src/main`, not just from `src/test`. And when a policy documents a default, read the
 default's actual value rather than the value the surrounding code implies — a comment that
 contradicts the setting is the defect, not the explanation.
+
+## 15. An API can accept your argument and do nothing with it
+
+Two calls in the caption view were being made, compiled, and ignored.
+
+**`StaticLayout.Builder.setEllipsize(TruncateAt.START)`** looked like exactly the behaviour asked
+for — keep the newest words, drop the oldest. It was a silent no-op on anything longer than one
+line. AOSP's `StaticLayout.java`:
+
+```java
+// We only support start ellipsis on a single line
+if (where == TextUtils.TruncateAt.START) {
+    if (mMaximumVisibleLineCount == 1) { ...ellipsize... }
+    else { Log.w(TAG, "Start Ellipsis only supported with one line"); }
+}
+```
+
+`TextView` documents the same limit from the other side — "If `setMaxLines` has been used to set
+two or more lines, only `END` and `MARQUEE` are supported (other ellipsizing types will not do
+anything)". So the block did not hide its start; it wrapped past its budget and spilled into the
+plate below. The call site read as correct because `TruncateAt.START` is a real mode, honoured
+elsewhere in the same file by the status `TextView` — which is *single-line*, the one case where
+it works.
+
+**`values-land/integers.xml`** was written, was well-formed, passed the resource gate, and was
+never read. `onCreateInputView` caches the view rather than re-inflating it:
+
+```kotlin
+rootView?.let { (it.parent as? ViewGroup)?.removeView(it); return it }
+```
+
+That cache is deliberate — it stops the system being handed a detached view — but it also means
+the view survives the rotation holding the integer values it read from the *portrait* resources.
+The platform did not re-inflate, so no qualifier was ever consulted. Google's `InputMethodInfo`
+note covers this: "all of these configuration changes can impact the resource values seen by the
+application, so you will generally need to re-retrieve all resources".
+
+Both defects survived review and a green CI run for the same reason: nothing failed. A wrong
+*value* throws; a no-op does not. And CI cannot rotate a device, so the only signal was someone
+looking at the screen and describing it.
+
+**Rule.** For a framework call that configures behaviour, confirm the mode is *supported in the
+configuration you are using it in* — not merely that the method exists and the constant is real.
+AOSP source is the tiebreaker when a doc is ambiguous, and its `Log.w` branches are where the
+silent failures are documented. For a resource in a qualifier folder, prove the reader is
+re-created or that it re-reads: writing the folder is not applying it.
+
+## 16. A simulation catches the bug the real code would have shipped
+
+The tail-trim that replaced the no-op ellipsis had an off-by-one in its drop formula:
+`(over + 1) * length / lineCount` instead of `over * length / lineCount`. On a three-line block
+with one line over, it dropped an extra line's worth — harmless. On a **one-line** block (the
+landscape budget) `over` is always 1, so the formula dropped *everything but the last word*, and
+the landscape ticker rendered a single character.
+
+Nothing about the Kotlin looked wrong. `(over + 1)` has a plausible story: "plus the line we are
+about to gain". It took ten lines of Python — the same greedy wrap, the same trim loop, run over
+a three-sentence transcript at five budget/width pairs — to make the output visible. The one-line
+case broke on the first run.
+
+The toolchain cannot run this code locally at all (no Android SDK, JDK 25), so the choice was
+between reasoning about the arithmetic and executing it. Reasoning had already failed once in
+this exact file.
+
+**Rule.** When new logic is arithmetic that no local test can reach, port it to a harness and run
+it before shipping — not to prove it, but to *see* it. A formula that reads fine and produces
+`"… w"` is a normal outcome of arithmetic written without looking at its output.
