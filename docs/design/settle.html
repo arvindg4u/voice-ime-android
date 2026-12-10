@@ -1,14 +1,14 @@
 <title>Settle</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="Settle is a focused interaction concept for the Voice IME voice keyboard. It demonstrates one primitive: a phrase sets when the speaker pauses, not when the finger lifts. Tap starts capture and tap again stops, or hold for push to talk, with no setting to choose between them. Sending is explicit and followed by a visible undo window rather than a confirmation. Includes a live microphone mode and a state gallery. Also called voice keyboard interaction, dictation commit model, tap hold hybrid concept.">
+<meta name="claude:search" content="Settle is a focused interaction concept for the Voice IME voice keyboard. It demonstrates one boundary rule: one take is one turn, set by the mic tap, because automatic voice activity detection is deliberately off so a thinking pause cannot split a turn. Tap starts capture and tap again stops, or hold for push to talk, with no setting to choose between them. Sending is explicit and followed by a visible undo window rather than a confirmation. Includes a live microphone mode. Also called voice keyboard interaction, dictation turn model, tap hold hybrid concept.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=DM+Mono:wght@300;400;500&display=swap">
 
 <style>
 :root{
-  /* SETTLE — one primitive. The unit is the phrase, and a phrase ends at a
-     pause. Everything here demonstrates that one claim. */
+  /* SETTLE — one boundary. The unit is the phrase, and a phrase ends at a
+     turn. Everything here demonstrates that one claim. */
   --ink:    #07080A;
   --panel:  #0C0E12;
   --edge:   #1B1F26;
@@ -38,6 +38,12 @@ h1{font-size:clamp(3rem,11vw,7rem);line-height:.86;letter-spacing:-.04em;font-va
 h1 i{font-style:italic;font-weight:200;font-variation-settings:'SOFT' 100,'opsz' 144}
 .claim{max-width:58ch;font-family:var(--serif);font-size:clamp(1.15rem,2.6vw,1.55rem);line-height:1.4;color:var(--loose);margin:1.5rem 0 0;font-weight:300}
 .claim b{color:var(--settled);font-weight:400}
+.revised{
+  max-width:60ch;margin:1.25rem 0 0;padding:.85rem 1rem;border-left:2px solid var(--amber);
+  font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--loose);
+}
+.revised b{color:var(--amber);font-weight:400}
+.revised em{color:var(--settled);font-style:normal}
 
 /* ── the demo ── */
 .demo{max-width:900px;margin:clamp(2.5rem,5vw,3.5rem) auto 0}
@@ -58,7 +64,7 @@ h1 i{font-style:italic;font-weight:200;font-variation-settings:'SOFT' 100,'opsz'
 .dot.set{background:var(--cyan);border-color:var(--cyan)}
 .dot.err{background:var(--amber);border-color:var(--amber)}
 
-/* the pause ruler: the one thing that commits */
+/* take progress: how much speech this turn has produced */
 .pauser{padding:10px 16px;border-top:1px solid var(--edge);display:flex;align-items:center;gap:10px;font-size:10.5px;color:var(--loose);letter-spacing:.06em}
 .pauser .track{flex:1 1 auto;height:3px;background:var(--edge);position:relative;overflow:hidden}
 .pauser .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--cyan)}
@@ -111,12 +117,18 @@ footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3
 </style>
 
 <header class="gut">
-  <p class="eyebrow">Voice IME &nbsp;/&nbsp; <b>interaction 03</b> &nbsp;/&nbsp; one primitive</p>
+  <p class="eyebrow">Voice IME &nbsp;/&nbsp; <b>interaction 03</b> &nbsp;/&nbsp; one boundary</p>
   <h1>Settle<i>.</i></h1>
   <p class="claim">
-    A phrase ends when <b>you pause</b> — not when your finger lifts.
-    Nothing here asks you to get the boundary right, because the recogniser already knows
-    where it is.
+    One take is <b>one turn</b>. The caption runs while you speak and the finalized transcript
+    lands when the take ends. Nothing is split on a pause, because a thinking pause is not the
+    end of anything.
+  </p>
+  <p class="claim revised">
+    <b>Revised.</b> This first claimed that a phrase commits on a pause and that a take should be
+    split at each phrase. Both are withdrawn: the pause rule came from another vendor's product,
+    and Google's own guidance says natural pauses must <em>not</em> split a turn. The
+    undo-over-confirmation argument below stands unchanged. See ADR 0009.
   </p>
 </header>
 
@@ -128,7 +140,7 @@ footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3
       <span class="inflight" id="inflight"><span class="dot" id="dot"></span><span class="w" id="w">…</span></span>
     </div>
     <div class="pauser">
-      <span>pause</span>
+      <span>take</span>
       <span class="track"><i class="fill" id="fill"></i></span>
       <span class="label" id="pauseLabel">no phrase</span>
     </div>
@@ -145,23 +157,37 @@ footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3
   </div>
   <p class="lede" style="margin-top:.9rem;font-size:11.5px">
     Trigger is a hybrid with no setting: a release under ~600&nbsp;ms behaves as tap, a longer
-    hold as push-to-talk. Try both buttons — they take the same path through the phrase.
+    hold as push-to-talk. Try both — then send, and undo it. The take is one turn either way.
   </p>
 </div>
 
 <section class="gut">
-  <div class="sec-head"><span class="sec-num">01</span><h2>What commits a phrase</h2></div>
-  <p class="lede rule">The transport this app already speaks commits on silence. ElevenLabs' commit-strategy reference says to commit at "silence or logical breaks (end of sentence, speaker change)", and its voice-activity mode defaults to a 1.5-second silence threshold. The existing <code>FinalAccumulator</code> promotes a live tail on exactly that signal.</p>
+  <div class="sec-head"><span class="sec-num">01</span><h2>What ends a turn</h2></div>
+  <p class="lede rule">
+    This page first argued that a phrase commits on a <b>pause</b>, citing another vendor's
+    commit strategy and its 1.5-second silence default. That was the wrong product's
+    documentation, and its own quote carried the correction: Google pairs voice editing with
+    manual VAD so that “natural pauses while thinking through an edit instruction <b>do not
+    split the turn early</b>”. Splitting on pauses would break the feature it was meant to serve.
+  </p>
   <div class="scroll">
     <table>
       <thead><tr><th>Boundary on…</th><th>What the user has to do</th><th>Verdict</th></tr></thead>
       <tbody>
-        <tr><td>finger release</td><td>Release at the right instant. Early cuts a phrase in half; late turns a breath into a commit.</td><td>aimed — rejected</td></tr>
+        <tr><td>finger release</td><td>Release at the right instant to stop capture.</td><td>stops the take</td></tr>
+        <tr><td>a pause</td><td>Nothing — but the turn is split at every thinking pause.</td><td>rejected</td></tr>
         <tr><td>a confirm dialog</td><td>Predict the mistake before making it. Repeated questions get dismissed unread.</td><td>rejected</td></tr>
-        <tr><td><b>the pause</b></td><td><b>Nothing.</b> Keep talking, or stop. The pipeline computes the boundary it already uses.</td><td><b>chosen</b></td></tr>
+        <tr><td><b>the tap</b></td><td><b>Tap to start, tap or Stop to end.</b> One take is one turn.</td><td><b>chosen</b></td></tr>
       </tbody>
     </table>
   </div>
+  <p class="lede" style="margin-top:1.25rem">
+    This is not a preference. Google documents manual VAD as the push-to-talk path — “disable
+    automatic VAD entirely and control turn boundaries explicitly using <code>activity_start</code>
+    and <code>activity_end</code>” — and the app's own transport comment records why automatic VAD
+    was turned off: with it on, “the server keeps waiting for silence and the turn never
+    finalizes”. The boundary is the tap, on purpose.
+  </p>
 </section>
 
 <section class="gut">
@@ -243,9 +269,10 @@ footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3
     holdBtn.textContent = "Hold (push to talk)";
   }
 
-  /* A phrase: words arrive edge by edge, then settle on the pause. Nothing is
-     committed by a release — the ruler fills while speech continues and the
-     phrase sets when it completes. */
+  /* One take, one turn. The caption grows while the mic is open and the whole
+     take finalizes when capture stops — there is no mid-take boundary. What this
+     demonstrates is that stopping early costs nothing: the text already produced
+     stays produced. */
   let capturing = false, locked = false;
 
   function runPhrase(){
@@ -270,8 +297,8 @@ footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3
         pauseLabel.textContent = "speaking…";
         later(reveal, 460);
       } else {
-        // the speaker stops. THIS is the commit — a pause, not a release.
-        pauseLabel.textContent = "pause detected";
+        // the caption's hypothesis has caught up with the speech.
+        pauseLabel.textContent = "caption current";
         fill.style.width = "100%";
         setState("set");
         later(() => {
@@ -330,7 +357,7 @@ footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3
     const held = Date.now() - downAt;
     if (kind === "hold") {
       btn.textContent = "Hold (push to talk)";
-      // release stops capture; it does NOT commit — the pause already did
+      // release stops capture. It does not discard: the text stays produced.
       stopCapture();
     } else {
       btn.textContent = "Tap (start / stop)";

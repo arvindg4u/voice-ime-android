@@ -41,6 +41,12 @@ h1{font-size:clamp(3.4rem,13vw,9rem);line-height:.84;letter-spacing:-.04em;
 h1 i{font-weight:200;font-style:italic;font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144}
 .thesis{max-width:60ch;color:var(--loose);font-size:clamp(1.02rem,2.1vw,1.3rem);margin:1.75rem 0 0;line-height:1.5}
 .thesis b{color:var(--set);font-weight:400}
+.revised{
+  max-width:60ch;margin:1.25rem 0 0;padding:.85rem 1rem;border-left:2px solid var(--amber);
+  font-family:var(--mono);font-size:12px;line-height:1.65;color:var(--loose);
+}
+.revised b{color:var(--amber);font-weight:400}
+.revised em{color:var(--set);font-style:normal}
 
 /* ── the keyboard mock ── */
 .stage{max-width:1080px;margin:clamp(2.5rem,6vw,4rem) auto 0}
@@ -144,30 +150,36 @@ footer{max-width:1080px;margin:clamp(3.5rem,8vw,7rem) auto 0;padding-block:1.75r
 </style>
 
 <div class="mast gut">
-  <p class="eyebrow">Voice IME &nbsp;/&nbsp; <b>concept 02</b> &nbsp;/&nbsp; the two lanes</p>
+  <p class="eyebrow">Voice IME &nbsp;/&nbsp; <b>concept 02</b> &nbsp;/&nbsp; <s>the two lanes</s> the caption</p>
   <h1>Serif<i>.</i></h1>
   <p class="thesis">
-    A keyboard with no buttons. Words arrive in a <b>loose lane</b> — wet clay, the
-    recogniser's provisional guess — and harden into a <b>set lane</b> as type. The
-    whole strip is one target: <b>press and hold to speak</b>, release and it sets.
-    Nothing to aim at, because there is nothing to miss.
+    A keyboard with nothing to aim at. Words arrive as a <b>caption</b> while you speak and
+    settle into the text when the take ends. <b>Press and hold</b> to capture, release to stop —
+    and the words you already had are never thrown away.
+  </p>
+  <p class="revised">
+    <b>Revised.</b> This concept first proposed two lanes that a phrase <em>crossed</em> as it
+    committed, and it read hold-to-speak as release-to-commit. Both are withdrawn: this app's
+    turn boundary is the tap itself — automatic VAD is off on purpose — so one take is one turn
+    and there is no crossing event to show. The transcript-as-feedback finding and the
+    error-keeps-your-words finding both stand. See ADR 0009.
   </p>
 </div>
 
 <div class="stage gut">
   <div class="phone">
     <div class="field">To the team, re the launch window — <span class="caret"></span></div>
-    <div class="strip" id="strip" role="button" tabindex="0" aria-label="Press and hold to speak. Release to set the words.">
+    <div class="strip" id="strip" role="button" tabindex="0" aria-label="Press and hold to speak. Release to stop. Your words are kept.">
       <canvas class="plate-canvas" id="plate" aria-hidden="true"></canvas>
-      <p class="lane-label">loose — press and hold, then speak</p>
+      <p class="lane-label">caption — what the recogniser is hearing</p>
       <div class="lane-hold"><span class="words" id="looseWords"><span class="loose">…</span></span></div>
       <div class="lane-set">
         <span class="state-dot" id="dot"></span>
         <span class="words" id="setWords">let's push the launch to the fourteenth<span class="pending"> /</span></span>
       </div>
       <div class="hintrow">
-        <span>hold <kbd>space</kbd> or the panel &nbsp;·&nbsp; release to set</span>
-        <span id="voiceHint">say <b>“scratch that”</b> to drop the last phrase</span>
+        <span>hold <kbd>space</kbd> or the panel &nbsp;·&nbsp; release to stop — words are kept</span>
+        <span id="voiceHint">one take is one turn; nothing is dropped</span>
       </div>
     </div>
   </div>
@@ -192,12 +204,16 @@ footer{max-width:1080px;margin:clamp(3.5rem,8vw,7rem) auto 0;padding-block:1.75r
           <td><b>The plate stops being the hero.</b> It drops behind the words at half opacity. A figure of where the sound went cannot replace seeing the words themselves.</td>
         </tr>
         <tr>
-          <td>Interim words appear as speech is recognised; confirmed text becomes visually stable. Keep the distinction subtle.</td>
-          <td><b>Two lanes.</b> The NODAL metaphor already had the vocabulary — loose grains versus settled ones — so provisional words are set in a lighter, wider italic and committed words in a firmer roman.</td>
+          <td>Google, on <code>interim_input_transcription</code>: use it to “render responsive live UI subtitles or preview captions”.</td>
+          <td><b>A caption, not a second lane.</b> The provisional text is a subtitle over the take; there is no phrase crossing a boundary, because this app's turn boundary is the tap and one take is one turn.</td>
+        </tr>
+        <tr>
+          <td>Google: in SMART mode the interim field “streams the literal spoken instruction rather than the edited document”.</td>
+          <td><b>The caption's meaning depends on the mode.</b> In VERBATIM it previews the text; in SMART it is the instruction, so it is shown as a subtitle and never written into the document buffer.</td>
         </tr>
         <tr>
           <td>Offer “Try again” alongside “Edit and send”; show the interpreted transcript.</td>
-          <td><b>Error keeps the words.</b> The current keyboard discards the transcript on failure. Here the set lane stays and the error is appended, so a retry never costs what was already right.</td>
+          <td><b>Error keeps the words.</b> The current keyboard discards the transcript on failure. Here the set text stays and the error is appended, so a retry never costs what was already right.</td>
         </tr>
         <tr>
           <td>Primary actions belong in the bottom reachable zone; a target flush to the bottom edge has an effective height larger than its visible height.</td>
@@ -209,50 +225,71 @@ footer{max-width:1080px;margin:clamp(3.5rem,8vw,7rem) auto 0;padding-block:1.75r
 </section>
 
 <section class="gut">
-  <div class="sec-head"><span class="sec-num">02</span><h2>The two lanes</h2></div>
-  <p class="lede rule">One model, two states of the same words. Nothing is discarded on the way from one to the other.</p>
+  <div class="sec-head"><span class="sec-num">02</span><h2>The caption and the text</h2></div>
+  <p class="lede rule">Two states, but not in the sequence this concept first claimed. The caption is what the recogniser is hearing <em>now</em>; the text is everything the take has produced. Nothing crosses from one to the other on a pause — the take ends, and the caption becomes the text.</p>
   <div class="lanes">
     <div class="lane">
-      <p class="tag">loose lane</p>
-      <h3>Clay</h3>
-      <p>What the recogniser is still deciding. Lighter, wider, italic — the optical size stays large so the words read as provisional without shrinking into legibility debt. A late partial rewrites this lane freely, because nothing here is a promise.</p>
-      <p>Drawn from the live socket's partials, which the service already receives and does not yet render.</p>
-      <pre>lane: loose
+      <p class="tag">caption</p>
+      <h3>While speaking</h3>
+      <p>Google's word for this field is caption, and it is explicit that the field is for captions: “use <code>interim_input_transcription</code> to render responsive live UI subtitles or preview captions.” It updates continuously and is speculative — the next update replaces it wholesale.</p>
+      <p>In SMART mode the same field carries the literal spoken instruction, not the edited document, so it is displayed and never committed.</p>
+      <pre>field: interim_input_transcription
 weight 200 · opsz 120 · SOFT 100
-colour #A8A296 · opacity .72 → .95</pre>
+colour #A8A296 · replaced, never appended</pre>
     </div>
     <div class="lane">
-      <p class="tag">set lane</p>
-      <h3>Type</h3>
-      <p>What has been committed. Heavier, tighter, roman. A late partial may never overwrite this — the existing <code>FinalAccumulator</code> already enforces that in the data, and this is its visual form.</p>
-      <p>This is the lane that survives an error, and the lane the cursor sits after.</p>
-      <pre>lane: set
-weight 400 · opsz 96 · SOFT 30
-colour #E8E0D0 · spelling fixed once</pre>
+      <p class="tag">text</p>
+      <h3>When the take ends</h3>
+      <p>The finalized <code>input_transcription</code> for the turn, emitted when the speech turn finishes. In VERBATIM it is this segment and callers append it; in SMART it is the whole cumulative session transcript and the client <em>replaces</em> its buffer — Google warns that appending duplicates earlier turns.</p>
+      <p>This is the text that survives an error, and the text the cursor sits after.</p>
+      <pre>field: input_transcription
+VERBATIM  → append this segment
+SMART     → replace the whole buffer
+colour #E8E0D0</pre>
     </div>
   </div>
 </section>
 
 <section class="gut">
-  <div class="sec-head"><span class="sec-num">03</span><h2>Speaking is editing</h2></div>
-  <p class="lede rule">The words are on screen, so the screen can be operated by the same voice that produced them. These are the four commands whose behaviour is unambiguous, and they act on the set lane only.</p>
+  <div class="sec-head"><span class="sec-num">03</span><h2>Speaking is editing — and Google already implements it</h2></div>
+  <p class="lede rule">
+    This section first listed four commands to build. That was wrong: Google documents voice
+    editing as <b>enabled by default</b> whenever SMART mode is active — “the server maintains an
+    active text context and applies spoken editing, formatting, or rewriting instructions to that
+    text” — and the app's Smart transcription toggle already turns it on. There is no vocabulary
+    to invent. The work is to use it.
+  </p>
   <div class="scroll">
     <table class="findings">
-      <thead><tr><th>You say</th><th>What happens</th></tr></thead>
+      <thead><tr><th>What the platform does</th><th>What the app must do</th></tr></thead>
       <tbody>
-        <tr><td><b>scratch that</b></td><td>Drops the last set phrase. The loose lane is untouched — it was never committed.</td></tr>
-        <tr><td><b>new line</b> / <b>new paragraph</b></td><td>Commits a break into the set lane without leaving the field.</td></tr>
-        <tr><td><b>send it</b></td><td>Commits, then fires the enter action the field's <code>imeOptions</code> already names — the existing Enter affordance, spoken.</td></tr>
-        <tr><td><b>hold on</b></td><td>Stops capturing and holds the plate mid-figure. Nothing sets until you release, so a self-correction mid-sentence costs nothing.</td></tr>
+        <tr>
+          <td>Edits, rewrites and formats by voice, across turns, in SMART mode.</td>
+          <td><b>Build no command list.</b> The commands are ordinary speech; the model applies them. A hand-written vocabulary would only lag the platform's.</td>
+        </tr>
+        <tr>
+          <td><code>source_text</code> — up to 64 KiB of reference text to edit by voice.</td>
+          <td><b>Pass the field's existing text in.</b> It is currently unused, which makes Smart mode a half-feature: the toggle is there and the editing it enables has nothing to edit.</td>
+        </tr>
+        <tr>
+          <td>Returns the <em>complete replacement text</em>, not a delta.</td>
+          <td><b>Replace the buffer.</b> Google names the failure: “replace its active transcript buffer … or earlier turns will be duplicated”.</td>
+        </tr>
+        <tr>
+          <td>Clearing all text unsets the field — e.g. after “Delete everything”.</td>
+          <td><b>Treat unset as empty string.</b> Google states the case explicitly; a client that skips an unset field keeps text the user just deleted.</td>
+        </tr>
+        <tr>
+          <td>SMART is incompatible with word timestamps and diarization.</td>
+          <td><b>Pick one per session, at setup.</b> This app's default is VERBATIM, which keeps both available.</td>
+        </tr>
       </tbody>
     </table>
   </div>
   <p class="lede" style="margin-top:1.25rem">
-    Deliberately absent: no command-mode toggle as the current guidance suggests, because this
-    keyboard has no other mode to toggle into. Dictation is the whole surface; a mode switch
-    would invent a distinction the product does not have. Punctuation stays the recogniser's
-    job, steered by the existing custom prompt, rather than becoming a spoken vocabulary
-    to memorise.
+    Still absent, and deliberately: no command-mode toggle. Dictation and instruction travel the
+    same channel in SMART mode, which is the platform's design rather than a gap to fill.
+    Punctuation stays the recogniser's job, steered by the existing custom prompt.
   </p>
 </section>
 
@@ -271,7 +308,7 @@ colour #E8E0D0 · spelling fixed once</pre>
 
 <footer class="gut">
   <span>SERIF — concept for Voice IME's input surface</span>
-  <span>research: voice-UI patterns · thumb reach · dictation tools</span>
+  <span>ADR 0009 · one turn per take · supersedes 0007</span>
 </footer>
 
 <script>
@@ -338,10 +375,11 @@ colour #E8E0D0 · spelling fixed once</pre>
     ctx.globalAlpha=1;
   }
 
-  /* ── the two lanes ────────────────────────────────────────────────────
-     A phrase moves from the loose lane to the set lane when it stops being
-     rewritten. That is exactly what "committed" means to a recogniser, so the
-     visual transition and the data transition are the same event. */
+  /* ── the caption and the text ─────────────────────────────────────────
+     The caption is the recogniser's current hypothesis and is replaced
+     wholesale by the next update — Google's word for it is caption, and the
+     field is for captions. It does not "cross" into the text on a pause: the
+     take ends and the finalized turn becomes the text. */
   const looseEl = document.getElementById("looseWords");
   const setEl   = document.getElementById("setWords");
   const dotEl   = document.getElementById("dot");
@@ -395,7 +433,7 @@ colour #E8E0D0 · spelling fixed once</pre>
     micBtn.textContent = "Live mic";
     micBtn.classList.remove("on");
     micBtn.setAttribute("aria-pressed","false");
-    voiceHint.innerHTML = 'say <b>“scratch that”</b> to drop the last phrase';
+    voiceHint.innerHTML = 'one take is one turn — nothing is dropped';
   }
 
   let cancelled = false;
@@ -449,7 +487,7 @@ colour #E8E0D0 · spelling fixed once</pre>
     if (e.key === " " || e.key === "Enter"){ e.preventDefault(); endHold(); }
   });
 
-  /* ── live mic: the loose lane is the analyser's, not a script's ─────── */
+  /* ── live mic: the caption follows the analyser ─────────────────────── */
   const micBtn = document.getElementById("micBtn");
   let audioCtx=null, analyser=null, stream=null, raf=null, real=false;
   const bins = new Uint8Array(1024);
@@ -490,7 +528,7 @@ colour #E8E0D0 · spelling fixed once</pre>
     analyser.getByteFrequencyData(bins);
     let best=0; for (let i=1;i<220;i++) if (bins[i]>best) best=bins[i];
     peak = Math.max(peak*0.94, best/255);
-    // the plate's mode follows the voice; the loose lane's width follows the level
+    // the plate's mode follows the voice; the caption follows the level
     const m = 2 + Math.round(peak*5), n = 3 + Math.round(peak*7);
     PHASES.listening.m = m; PHASES.listening.n = n; cache.delete("listening");
     drawPlate();
@@ -507,7 +545,7 @@ colour #E8E0D0 · spelling fixed once</pre>
     renderLoose("make it the fifteenth", true);
     playSequence(SCRIPT_3, () => {
       settle();
-      voiceHint.innerHTML = 'said <b>“scratch that”</b> → dropped <b>the fourteenth</b>';
+      voiceHint.innerHTML = 'edited by voice — <b>Smart mode does this server-side</b>';
     });
   });
 
