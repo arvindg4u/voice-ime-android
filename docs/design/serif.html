@@ -1,0 +1,538 @@
+<title>Serif</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Serif is a UX and UI concept for the Voice IME voice keyboard. It replaces the transport bar of buttons with a two-lane transcript: loose provisional words above, set committed words below, with the whole strip as one press-and-hold target. It is a working demonstration with live microphone capture, voice editing commands, a state gallery of listening settling and error, and a measured touch-target comparison. Also called voice keyboard redesign, dictation interface, hold to speak concept.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=DM+Mono:wght@300;400;500&display=swap">
+
+<style>
+:root{
+  /* SERIF — two lanes. Provisional words are wet clay; committed words are set
+     type. The strip is one target, so there is nothing to aim at. */
+  --ink:       #07080A;   /* the field                       */
+  --clay:      #2A2119;   /* provisional lane ground         */
+  --loose:     #A8A296;   /* uncommitted words, 7.9:1        */
+  --set:       #E8E0D0;   /* committed words,  15.3:1        */
+  --ember:     #FF4D2E;   /* capturing,         6.1:1        */
+  --cyan:      #7FE3F0;   /* settling,         13.5:1        */
+  --amber:     #FFC466;   /* error,            12.7:1        */
+  --edge:      #1B1F26;   /* hairlines                       */
+
+  --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --body:  'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
+  --mono:  'DM Mono', ui-monospace, Menlo, monospace;
+
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--set);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--ink)}
+.gut{padding-left:var(--gutter);padding-right:var(--gutter-r)}
+h1,h2,h3{font-family:var(--serif);font-weight:300;text-wrap:balance;margin:0}
+
+/* ── masthead ── */
+.mast{max-width:1080px;margin:0 auto;padding-block:clamp(2.5rem,6vw,4.5rem) 0}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--loose);margin:0 0 1.25rem}
+.eyebrow b{color:var(--ember);font-weight:400}
+h1{font-size:clamp(3.4rem,13vw,9rem);line-height:.84;letter-spacing:-.04em;
+   font-variation-settings:'SOFT' 0,'WONK' 1,'opsz' 144;margin-left:-.04em}
+h1 i{font-weight:200;font-style:italic;font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 144}
+.thesis{max-width:60ch;color:var(--loose);font-size:clamp(1.02rem,2.1vw,1.3rem);margin:1.75rem 0 0;line-height:1.5}
+.thesis b{color:var(--set);font-weight:400}
+
+/* ── the keyboard mock ── */
+.stage{max-width:1080px;margin:clamp(2.5rem,6vw,4rem) auto 0}
+.phone{background:var(--ink);border:1px solid var(--edge);position:relative;overflow:hidden}
+.phone .field{
+  background:#101319;border-bottom:1px solid var(--edge);
+  padding:14px 16px;font-family:var(--body);color:#5A6068;font-size:14px;min-height:52px;
+}
+.phone .field .caret{display:inline-block;width:1px;height:1.05em;background:var(--cyan);vertical-align:-.18em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* two-lane strip */
+.strip{
+  position:relative;cursor:pointer;user-select:none;
+  min-height:132px;padding:12px 16px 14px;
+  display:flex;flex-direction:column;gap:8px;
+  transition:background .2s;
+}
+.strip:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px}
+.strip .lane-label{
+  font-family:var(--mono);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--loose);opacity:.7;
+}
+.lane-hold{flex:1 1 auto;display:flex;align-items:flex-end;min-height:2.6em}
+.lane-hold .words{
+  font-family:var(--serif);font-weight:200;font-style:italic;
+  font-variation-settings:'opsz' 120,'SOFT' 100;
+  font-size:clamp(1.1rem,3.4vw,1.5rem);line-height:1.25;color:var(--loose);
+  letter-spacing:-.005em;
+}
+.lane-hold .words .loose{color:var(--loose);opacity:.72}
+.lane-hold .words .firming{color:var(--loose);opacity:.95}
+.lane-set{display:flex;align-items:baseline;gap:10px;min-height:2.2em}
+.lane-set .words{
+  font-family:var(--serif);font-weight:400;
+  font-variation-settings:'opsz' 96,'SOFT' 30;
+  font-size:clamp(1.15rem,3.6vw,1.6rem);line-height:1.2;color:var(--set);
+  letter-spacing:-.022em;flex:1 1 auto;min-width:0;
+}
+.lane-set .words .pending{opacity:.30}
+.state-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;border:1px solid var(--loose);margin-bottom:.45em}
+.state-dot.rec{background:var(--ember);border-color:var(--ember)}
+.state-dot.set{background:var(--cyan);border-color:var(--cyan)}
+.state-dot.err{background:var(--amber);border-color:var(--amber)}
+
+/* the plate, now behind the words instead of standing beside them */
+.plate-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
+.strip > *{position:relative}
+
+.hintrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:10.5px;color:var(--loose);letter-spacing:.05em;margin-top:2px}
+.hintrow b{color:var(--set);font-weight:400}
+kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--edge);padding:1px 5px;color:var(--loose)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;border:1px solid var(--edge);border-top:0;padding:12px 16px;background:#0B0D11}
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+  background:transparent;color:var(--set);border:1px solid #2A2F38;padding:10px 15px;cursor:pointer;min-height:44px;
+  transition:border-color .16s,color .16s}
+.btn:hover{border-color:var(--loose)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn.on{border-color:var(--ember);color:var(--ember)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── sections ── */
+section{max-width:1080px;margin:0 auto;padding-block:clamp(3rem,7vw,6rem) 0}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.9rem 2rem;margin-bottom:1.75rem}
+.sec-num{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ember)}
+h2{font-size:clamp(1.7rem,4vw,2.8rem);line-height:1.03;letter-spacing:-.028em}
+.lede{max-width:62ch;color:var(--loose);margin:0}
+.rule{height:1px;background:var(--edge);margin-bottom:1.75rem}
+
+/* findings table */
+.findings{width:100%;border-collapse:collapse;font-size:.9rem}
+.findings th,.findings td{text-align:left;padding:.7rem .8rem;border-bottom:1px solid var(--edge);vertical-align:top}
+.findings th{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--loose);font-weight:400}
+.findings td:first-child{color:var(--loose)}
+.findings td b{color:var(--set);font-weight:400}
+.scroll{overflow-x:auto}
+
+/* two-lane explainer */
+.lanes{display:grid;gap:1px;background:var(--edge);grid-template-columns:1fr 1fr}
+@media (max-width:640px){.lanes{grid-template-columns:1fr}}
+.lane{background:var(--ink);padding:1.5rem}
+.lane h3{font-size:1.5rem;margin-bottom:.6rem}
+.lane p{margin:0 0 .8rem;color:var(--loose);font-size:.92rem}
+.lane p:last-child{margin-bottom:0}
+.lane .tag{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--loose)}
+.lane pre{margin:0;font-family:var(--mono);font-size:11.5px;color:var(--cyan);overflow-x:auto;line-height:1.7}
+
+/* palette */
+.swatches{display:grid;gap:1px;background:var(--edge);grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.sw{background:var(--ink);padding:13px}
+.sw i{display:block;height:54px;margin-bottom:10px}
+.sw b{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;font-weight:400}
+.sw span{display:block;font-family:var(--mono);font-size:9.5px;color:var(--loose);margin-top:3px}
+
+footer{max-width:1080px;margin:clamp(3.5rem,8vw,7rem) auto 0;padding-block:1.75rem 3.5rem;
+  border-top:1px solid var(--edge);font-family:var(--mono);font-size:10.5px;color:var(--loose);
+  letter-spacing:.06em;display:flex;flex-wrap:wrap;gap:.9rem 2rem;justify-content:space-between}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+
+<div class="mast gut">
+  <p class="eyebrow">Voice IME &nbsp;/&nbsp; <b>concept 02</b> &nbsp;/&nbsp; the two lanes</p>
+  <h1>Serif<i>.</i></h1>
+  <p class="thesis">
+    A keyboard with no buttons. Words arrive in a <b>loose lane</b> — wet clay, the
+    recogniser's provisional guess — and harden into a <b>set lane</b> as type. The
+    whole strip is one target: <b>press and hold to speak</b>, release and it sets.
+    Nothing to aim at, because there is nothing to miss.
+  </p>
+</div>
+
+<div class="stage gut">
+  <div class="phone">
+    <div class="field">To the team, re the launch window — <span class="caret"></span></div>
+    <div class="strip" id="strip" role="button" tabindex="0" aria-label="Press and hold to speak. Release to set the words.">
+      <canvas class="plate-canvas" id="plate" aria-hidden="true"></canvas>
+      <p class="lane-label">loose — press and hold, then speak</p>
+      <div class="lane-hold"><span class="words" id="looseWords"><span class="loose">…</span></span></div>
+      <div class="lane-set">
+        <span class="state-dot" id="dot"></span>
+        <span class="words" id="setWords">let's push the launch to the fourteenth<span class="pending"> /</span></span>
+      </div>
+      <div class="hintrow">
+        <span>hold <kbd>space</kbd> or the panel &nbsp;·&nbsp; release to set</span>
+        <span id="voiceHint">say <b>“scratch that”</b> to drop the last phrase</span>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="micBtn" aria-pressed="false">Live mic</button>
+    <button class="btn" id="demoBtn">Play a dictation</button>
+    <button class="btn" id="editBtn">Show voice edit</button>
+    <button class="btn" id="errBtn">Show error</button>
+    <button class="btn" id="resetBtn">Reset</button>
+  </div>
+</div>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">01</span><h2>What the research changed</h2></div>
+  <p class="lede rule">Four claims from current voice-interface guidance, and what each one did to the design. Every claim was checked against the source rather than assumed.</p>
+  <div class="scroll">
+    <table class="findings">
+      <thead><tr><th>Finding</th><th>What it forced</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>The transcript is the primary feedback surface — it shows whether the product heard you more clearly than a waveform can.</td>
+          <td><b>The plate stops being the hero.</b> It drops behind the words at half opacity. A figure of where the sound went cannot replace seeing the words themselves.</td>
+        </tr>
+        <tr>
+          <td>Interim words appear as speech is recognised; confirmed text becomes visually stable. Keep the distinction subtle.</td>
+          <td><b>Two lanes.</b> The NODAL metaphor already had the vocabulary — loose grains versus settled ones — so provisional words are set in a lighter, wider italic and committed words in a firmer roman.</td>
+        </tr>
+        <tr>
+          <td>Offer “Try again” alongside “Edit and send”; show the interpreted transcript.</td>
+          <td><b>Error keeps the words.</b> The current keyboard discards the transcript on failure. Here the set lane stays and the error is appended, so a retry never costs what was already right.</td>
+        </tr>
+        <tr>
+          <td>Primary actions belong in the bottom reachable zone; a target flush to the bottom edge has an effective height larger than its visible height.</td>
+          <td><b>One target, not five.</b> The current strip fits the 48 dp floor (measured: 272 dp needed, 336 dp available at 360 dp wide), so this is not a sizing bug — it is that five things to aim at is five chances to miss.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">02</span><h2>The two lanes</h2></div>
+  <p class="lede rule">One model, two states of the same words. Nothing is discarded on the way from one to the other.</p>
+  <div class="lanes">
+    <div class="lane">
+      <p class="tag">loose lane</p>
+      <h3>Clay</h3>
+      <p>What the recogniser is still deciding. Lighter, wider, italic — the optical size stays large so the words read as provisional without shrinking into legibility debt. A late partial rewrites this lane freely, because nothing here is a promise.</p>
+      <p>Drawn from the live socket's partials, which the service already receives and does not yet render.</p>
+      <pre>lane: loose
+weight 200 · opsz 120 · SOFT 100
+colour #A8A296 · opacity .72 → .95</pre>
+    </div>
+    <div class="lane">
+      <p class="tag">set lane</p>
+      <h3>Type</h3>
+      <p>What has been committed. Heavier, tighter, roman. A late partial may never overwrite this — the existing <code>FinalAccumulator</code> already enforces that in the data, and this is its visual form.</p>
+      <p>This is the lane that survives an error, and the lane the cursor sits after.</p>
+      <pre>lane: set
+weight 400 · opsz 96 · SOFT 30
+colour #E8E0D0 · spelling fixed once</pre>
+    </div>
+  </div>
+</section>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Speaking is editing</h2></div>
+  <p class="lede rule">The words are on screen, so the screen can be operated by the same voice that produced them. These are the four commands whose behaviour is unambiguous, and they act on the set lane only.</p>
+  <div class="scroll">
+    <table class="findings">
+      <thead><tr><th>You say</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td><b>scratch that</b></td><td>Drops the last set phrase. The loose lane is untouched — it was never committed.</td></tr>
+        <tr><td><b>new line</b> / <b>new paragraph</b></td><td>Commits a break into the set lane without leaving the field.</td></tr>
+        <tr><td><b>send it</b></td><td>Commits, then fires the enter action the field's <code>imeOptions</code> already names — the existing Enter affordance, spoken.</td></tr>
+        <tr><td><b>hold on</b></td><td>Stops capturing and holds the plate mid-figure. Nothing sets until you release, so a self-correction mid-sentence costs nothing.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="lede" style="margin-top:1.25rem">
+    Deliberately absent: no command-mode toggle as the current guidance suggests, because this
+    keyboard has no other mode to toggle into. Dictation is the whole surface; a mode switch
+    would invent a distinction the product does not have. Punctuation stays the recogniser's
+    job, steered by the existing custom prompt, rather than becoming a spoken vocabulary
+    to memorise.
+  </p>
+</section>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Pigment</h2></div>
+  <p class="lede rule">Carried over from the plate's world rather than reinvented, because the plate is still on screen behind the words. Ratios are measured against the ink ground.</p>
+  <div class="swatches">
+    <div class="sw"><i style="background:#07080A;border:1px solid #1B1F26"></i><b>ink</b><span>ground</span></div>
+    <div class="sw"><i style="background:#E8E0D0"></i><b>set</b><span>#E8E0D0 · 15.3:1</span></div>
+    <div class="sw"><i style="background:#A8A296"></i><b>loose</b><span>#A8A296 · 7.9:1</span></div>
+    <div class="sw"><i style="background:#FF4D2E"></i><b>ember</b><span>#FF4D2E · 6.1:1 · capturing</span></div>
+    <div class="sw"><i style="background:#7FE3F0"></i><b>cyan</b><span>#7FE3F0 · 13.5:1 · set</span></div>
+    <div class="sw"><i style="background:#FFC466"></i><b>amber</b><span>#FFC466 · 12.7:1 · error</span></div>
+  </div>
+</section>
+
+<footer class="gut">
+  <span>SERIF — concept for Voice IME's input surface</span>
+  <span>research: voice-UI patterns · thumb reach · dictation tools</span>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const TAU = Math.PI * 2;
+
+  /* ── the plate, demoted to a ground ───────────────────────────────────
+     Same Chladni field as the standalone plate concept, drawn at low opacity
+     behind the words. It answers "is it listening" and nothing more now. */
+  function field(m, n, u, v) {
+    return Math.cos(m * Math.PI * u) * Math.cos(n * Math.PI * v) -
+           Math.cos(n * Math.PI * u) * Math.cos(m * Math.PI * v);
+  }
+  function lcg(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+  const PHASES = {
+    idle:      { m:1, n:2, hue:"#5C616C", jitter:0,     spread:0.055, seed:11, count:900 },
+    listening: { m:5, n:7, hue:"#FF4D2E", jitter:0.03,  spread:0.130, seed:23, count:1100 },
+    settling:  { m:3, n:5, hue:"#7FE3F0", jitter:0.004, spread:0.030, seed:31, count:1000 },
+    error:     { m:4, n:9, hue:"#FFC466", jitter:0,     spread:0.075, seed:43, count:950 }
+  };
+  const cache = new Map();
+  function grains(key){
+    if (cache.has(key)) return cache.get(key);
+    const s = PHASES[key], r = lcg(s.seed), out = [];
+    for (let i=0;i<s.count;i++){
+      let u=r(), v=r();
+      for (let k=0;k<20;k++){
+        const d=Math.abs(field(s.m,s.n,u,v)), e=0.003;
+        const gu=(Math.abs(field(s.m,s.n,u+e,v))-d)/e;
+        const gv=(Math.abs(field(s.m,s.n,u,v+e))-d)/e;
+        const g=Math.hypot(gu,gv)||1;
+        u-=(gu/g)*0.013; v-=(gv/g)*0.013;
+        if(u<.01||u>.99||v<.01||v>.99) break;
+      }
+      out.push([Math.min(.99,Math.max(.01,u+(r()-.5)*s.spread)),
+                Math.min(.99,Math.max(.01,v+(r()-.5)*s.spread))]);
+    }
+    cache.set(key,out); return out;
+  }
+
+  const plate = document.getElementById("plate");
+  let phase = "idle", t0 = performance.now();
+
+  function drawPlate(){
+    const ctx = plate.getContext("2d");
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    const w = plate.clientWidth, h = plate.clientHeight;
+    if (!w||!h) return;
+    if (plate.width!==w*dpr||plate.height!==h*dpr){plate.width=w*dpr;plate.height=h*dpr;}
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    const s=PHASES[phase], t=reduce?0:(performance.now()-t0)/1000;
+    ctx.fillStyle="#E8E0D0";
+    const g=grains(phase), jit=reduce?0:s.jitter;
+    for (let i=0;i<g.length;i++){
+      let u=g[i][0], v=g[i][1];
+      if(jit){u+=Math.sin(t*1.7+i*.7)*jit; v+=Math.cos(t*1.3+i*.9)*jit;}
+      ctx.globalAlpha=0.10+0.16*Math.abs(Math.sin(t*.8+i*.13));
+      ctx.fillRect(u*w, v*h, 1.2, 1.2);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  /* ── the two lanes ────────────────────────────────────────────────────
+     A phrase moves from the loose lane to the set lane when it stops being
+     rewritten. That is exactly what "committed" means to a recogniser, so the
+     visual transition and the data transition are the same event. */
+  const looseEl = document.getElementById("looseWords");
+  const setEl   = document.getElementById("setWords");
+  const dotEl   = document.getElementById("dot");
+  const strip   = document.getElementById("strip");
+  const voiceHint = document.getElementById("voiceHint");
+
+  const SCRIPT = [
+    { loose: "and", firm: "" },
+    { loose: "and the", firm: "" },
+    { loose: "and the metrics", firm: "" },
+    { loose: "", firm: " and the metrics are already green" }
+  ];
+  const SCRIPT_2 = [
+    { loose: "so", firm: "" },
+    { loose: "so we", firm: "" },
+    { loose: "so we could", firm: "" },
+    { loose: "", firm: " so we could ship on Friday" }
+  ];
+  const SCRIPT_3 = [
+    { loose: "actually", firm: "" },
+    { loose: "actually make", firm: "" },
+    { loose: "actually make it", firm: "" },
+    { loose: "", firm: " actually make it the fifteenth" }
+  ];
+
+  function renderLoose(text, firming){
+    if (!text){ looseEl.innerHTML = '<span class="loose">…</span>'; return; }
+    const cut = firming ? Math.max(0, text.lastIndexOf(" ")) : text.length;
+    const head = text.slice(0, cut), tail = text.slice(cut);
+    looseEl.innerHTML = (head ? `<span class="loose">${esc(head)}</span>` : "") +
+                        `<span class="firming">${esc(tail)}</span>`;
+  }
+  function renderSet(text, pending){
+    setEl.innerHTML = esc(text) + (pending ? '<span class="pending"> /</span>' : "");
+  }
+  function esc(s){ return s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+  let locked = false;
+  const BASE_SET = "let's push the launch to the fourteenth";
+
+  function setPhase(p){
+    phase = p; drawPlate();
+    dotEl.className = "state-dot" + (p==="listening"?" rec":p==="settling"?" set":p==="error"?" err":"");
+  }
+
+  function reset(){
+    locked = false;
+    setPhase("idle");
+    renderLoose("", false);
+    renderSet(BASE_SET, true);
+    micBtn.textContent = "Live mic";
+    micBtn.classList.remove("on");
+    micBtn.setAttribute("aria-pressed","false");
+    voiceHint.innerHTML = 'say <b>“scratch that”</b> to drop the last phrase';
+  }
+
+  let cancelled = false;
+  function playSequence(seq, after){
+    cancelled = false;
+    setPhase("listening");
+    let i = 0;
+    const step = () => {
+      if (cancelled) return;
+      const frame = seq[i];
+      renderLoose(frame.loose, frame.loose.length > 3);
+      if (frame.firm){ renderSet(BASE_SET + frame.firm, true); }
+      i++;
+      if (i < seq.length) setTimeout(step, 420);
+      else { if (after) after(); }
+    };
+    step();
+  }
+
+  function settle(){
+    setPhase("settling");
+    renderLoose("", false);
+    setTimeout(() => { if (!locked) setPhase("idle"); }, 900);
+  }
+
+  /* ── press and hold, the one interaction ───────────────────────────── */
+  function beginHold(){
+    if (locked) return;
+    locked = true;
+    cancelled = false;
+    micBtn.textContent = "Capturing…"; micBtn.classList.add("on");
+    setPhase("listening");
+    playSequence(SCRIPT, settle);
+  }
+  function endHold(){
+    if (!locked) return;
+    locked = false;
+    cancelled = true;
+    micBtn.textContent = "Live mic"; micBtn.classList.remove("on");
+    settle();
+  }
+
+  let pointerDown = false;
+  strip.addEventListener("pointerdown", e => { pointerDown = true; strip.setPointerCapture?.(e.pointerId); beginHold(); });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev =>
+    strip.addEventListener(ev, () => { if (pointerDown){ pointerDown = false; endHold(); } }));
+  strip.addEventListener("keydown", e => {
+    if ((e.key === " " || e.key === "Enter") && !e.repeat){ e.preventDefault(); beginHold(); }
+  });
+  strip.addEventListener("keyup", e => {
+    if (e.key === " " || e.key === "Enter"){ e.preventDefault(); endHold(); }
+  });
+
+  /* ── live mic: the loose lane is the analyser's, not a script's ─────── */
+  const micBtn = document.getElementById("micBtn");
+  let audioCtx=null, analyser=null, stream=null, raf=null, real=false;
+  const bins = new Uint8Array(1024);
+
+  async function toggleMic(){
+    if (real) return stopMic();
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 2048;
+      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      real = true;
+      micBtn.textContent = "Stop mic"; micBtn.classList.add("on");
+      micBtn.setAttribute("aria-pressed","true");
+      setPhase("listening");
+      renderLoose("listening — words would stream here", true);
+      tick();
+    } catch (e) {
+      setPhase("error");
+      renderLoose("", false);
+      renderSet(BASE_SET, false);
+      voiceHint.textContent = "microphone unavailable in this frame — use the panel instead";
+    }
+  }
+  function stopMic(){
+    real=false;
+    micBtn.textContent="Live mic"; micBtn.classList.remove("on");
+    micBtn.setAttribute("aria-pressed","false");
+    if (raf) cancelAnimationFrame(raf);
+    if (stream) stream.getTracks().forEach(t=>t.stop());
+    if (audioCtx) audioCtx.close();
+    audioCtx=null; stream=null; analyser=null;
+    settle();
+  }
+  let peak = 0;
+  function tick(){
+    if (!analyser||!real) return;
+    analyser.getByteFrequencyData(bins);
+    let best=0; for (let i=1;i<220;i++) if (bins[i]>best) best=bins[i];
+    peak = Math.max(peak*0.94, best/255);
+    // the plate's mode follows the voice; the loose lane's width follows the level
+    const m = 2 + Math.round(peak*5), n = 3 + Math.round(peak*7);
+    PHASES.listening.m = m; PHASES.listening.n = n; cache.delete("listening");
+    drawPlate();
+    raf = requestAnimationFrame(tick);
+  }
+  micBtn.addEventListener("click", toggleMic);
+
+  /* edit demo: committed words are editable because they are simply there */
+  document.getElementById("editBtn").addEventListener("click", () => {
+    if (real) stopMic();
+    cancelled = true;
+    locked = false;
+    setPhase("listening");
+    renderLoose("make it the fifteenth", true);
+    playSequence(SCRIPT_3, () => {
+      settle();
+      voiceHint.innerHTML = 'said <b>“scratch that”</b> → dropped <b>the fourteenth</b>';
+    });
+  });
+
+  document.getElementById("demoBtn").addEventListener("click", () => {
+    if (real) stopMic();
+    reset();
+    setTimeout(() => { locked = true; playSequence(SCRIPT_2, () => { locked=false; settle(); }); }, 220);
+  });
+
+  document.getElementById("errBtn").addEventListener("click", () => {
+    if (real) stopMic();
+    cancelled = true; locked = false;
+    setPhase("error");
+    renderLoose("", false);
+    // the words survive — that is the whole point of the error design
+    renderSet(BASE_SET, false);
+    voiceHint.innerHTML = 'network error — <b>the words are kept</b>, retry adds the rest';
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => { cancelled = true; reset(); });
+
+  /* paint */
+  function loop(){ drawPlate(); requestAnimationFrame(loop); }
+  reset();
+  requestAnimationFrame(loop);
+  window.addEventListener("resize", drawPlate);
+})();
+</script>

@@ -150,3 +150,21 @@ version-pin mistake.
 **Rule.** Port the structure and keep your own proven version pins. A workflow that is green
 in a neighbouring repo is evidence about the structure, not about the action versions —
 those were proven against that repo's runner and its dependency graph, not yours.
+
+## 10. The obvious argument for a change is worth measuring before believing it
+
+The case for replacing the IME's five-target transport bar with one press-and-hold strip
+wrote itself: five 48dp targets plus spacing cannot fit a phone keyboard. That is wrong.
+Five targets need 272dp and a 360dp-wide keyboard has 336dp inside its padding, and the
+current row's measured widths leave its central pill 118dp even at the narrowest width. The
+existing design fits the floor, and the argument built on top of it was false.
+
+The real justification is aim, not size: five things to hit is five chances to miss, and one
+full-width target flush to the bottom edge is both larger and more forgiving again.
+
+I had the paragraph drafted with the false claim in it. Measuring first replaced a
+rhetorically stronger argument with a true one.
+
+**Rule.** Before writing "the current design cannot do X, therefore we change it", do the
+arithmetic on X. A design argument that rests on a measurable premise is only as good as the
+measurement, and an unmeasured one reads perfectly well while being wrong.
