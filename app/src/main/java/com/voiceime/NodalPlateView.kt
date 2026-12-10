@@ -154,8 +154,17 @@ class NodalPlateView @JvmOverloads constructor(
         detached = false
     }
 
-    /** Legacy contract from the waveform: a pushed amplitude marks capture live. */
+    /**
+     * Legacy contract from the waveform: a pushed amplitude means capture is live.
+     *
+     * The value is deliberately unused. The waveform *was* the signal, so it drew
+     * the level it was handed; a plate is driven by the mode, and the mode is a
+     * property of the phase, not of the instantaneous amplitude. Keeping the
+     * parameter preserves the service's call site — `waveView?.setAmplitude(level)`
+     * works unchanged — so the swap did not have to touch the recorder callback.
+     */
     @MainThread
+    @Suppress("UNUSED_PARAMETER") // intentional: see above. CI surfaces this as a warning otherwise.
     fun setAmplitude(amplitude: Float) {
         if (drifting) return
         setPhase(NodalModePolicy.Phase.LISTENING)
