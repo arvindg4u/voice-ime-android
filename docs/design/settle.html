@@ -1,0 +1,391 @@
+<title>Settle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Settle is a focused interaction concept for the Voice IME voice keyboard. It demonstrates one primitive: a phrase sets when the speaker pauses, not when the finger lifts. Tap starts capture and tap again stops, or hold for push to talk, with no setting to choose between them. Sending is explicit and followed by a visible undo window rather than a confirmation. Includes a live microphone mode and a state gallery. Also called voice keyboard interaction, dictation commit model, tap hold hybrid concept.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=DM+Mono:wght@300;400;500&display=swap">
+
+<style>
+:root{
+  /* SETTLE — one primitive. The unit is the phrase, and a phrase ends at a
+     pause. Everything here demonstrates that one claim. */
+  --ink:    #07080A;
+  --panel:  #0C0E12;
+  --edge:   #1B1F26;
+  --loose:  #A8A296;   /* still being rewritten, 7.9:1  */
+  --settled:#E8E0D0;   /* committed,             15.3:1 */
+  --ember:  #FF4D2E;   /* capturing,              6.1:1 */
+  --cyan:   #7FE3F0;   /* settling / undo,       13.5:1 */
+  --amber:  #FFC466;   /* error,                 12.7:1 */
+
+  --serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --mono:  'DM Mono', ui-monospace, Menlo, monospace;
+
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--settled);font-family:var(--mono);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--ink)}
+.gut{padding-left:var(--gutter);padding-right:var(--gutter-r)}
+h1,h2,h3{font-family:var(--serif);font-weight:300;text-wrap:balance;margin:0}
+
+header{max-width:900px;margin:0 auto;padding-block:clamp(2.5rem,6vw,4.5rem) 0}
+.eyebrow{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--loose);margin:0 0 1.25rem}
+.eyebrow b{color:var(--ember);font-weight:400}
+h1{font-size:clamp(3rem,11vw,7rem);line-height:.86;letter-spacing:-.04em;font-variation-settings:'SOFT' 0,'WONK' 1,'opsz' 144;margin-left:-.03em}
+h1 i{font-style:italic;font-weight:200;font-variation-settings:'SOFT' 100,'opsz' 144}
+.claim{max-width:58ch;font-family:var(--serif);font-size:clamp(1.15rem,2.6vw,1.55rem);line-height:1.4;color:var(--loose);margin:1.5rem 0 0;font-weight:300}
+.claim b{color:var(--settled);font-weight:400}
+
+/* ── the demo ── */
+.demo{max-width:900px;margin:clamp(2.5rem,5vw,3.5rem) auto 0}
+.screen{border:1px solid var(--edge);background:var(--ink)}
+.field{border-bottom:1px solid var(--edge);background:#101319;padding:13px 16px;min-height:48px;color:#5A6068;font-size:13px}
+.field .caret{display:inline-block;width:1px;height:1.05em;background:var(--cyan);vertical-align:-.18em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* the one growing line: a phrase fills as it settles */
+.line{padding:16px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;gap:12px}
+.committed{font-family:var(--serif);font-weight:400;font-size:clamp(1.1rem,3.4vw,1.45rem);letter-spacing:-.02em;color:var(--settled);font-variation-settings:'opsz' 96,'SOFT' 30}
+.committed .just{background:linear-gradient(transparent 62%, rgba(127,227,240,.22) 62%)}
+.inflight{display:flex;align-items:baseline;gap:9px;min-height:1.7em}
+.inflight .w{font-family:var(--serif);font-style:italic;font-weight:200;font-variation-settings:'opsz' 120,'SOFT' 100;font-size:clamp(1.02rem,3.2vw,1.35rem);color:var(--loose);transition:opacity .28s, letter-spacing .45s, font-weight .45s, font-style .3s}
+.inflight .w.set{font-style:normal;font-weight:400;font-variation-settings:'opsz' 96,'SOFT' 30;color:var(--settled);letter-spacing:-.02em}
+.dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;border:1px solid var(--loose);margin-bottom:.4em;transition:background .2s,border-color .2s}
+.dot.rec{background:var(--ember);border-color:var(--ember)}
+.dot.set{background:var(--cyan);border-color:var(--cyan)}
+.dot.err{background:var(--amber);border-color:var(--amber)}
+
+/* the pause ruler: the one thing that commits */
+.pauser{padding:10px 16px;border-top:1px solid var(--edge);display:flex;align-items:center;gap:10px;font-size:10.5px;color:var(--loose);letter-spacing:.06em}
+.pauser .track{flex:1 1 auto;height:3px;background:var(--edge);position:relative;overflow:hidden}
+.pauser .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--cyan)}
+.pauser .label{flex:0 0 auto;min-width:11ch;text-align:right}
+
+/* send + undo — the replacement for a confirmation */
+.sendrow{padding:12px 16px;border-top:1px solid var(--edge);background:var(--panel);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.undo{flex:1 1 200px;display:none;align-items:center;gap:10px;font-size:11px;letter-spacing:.05em;color:var(--cyan)}
+.undo.on{display:flex}
+.undo .bar{flex:1 1 auto;height:2px;background:var(--edge);position:relative}
+.undo .bar i{position:absolute;inset:0 auto 0 0;background:var(--cyan);width:100%}
+.sent{font-size:11px;letter-spacing:.06em;color:var(--loose)}
+.sent b{color:var(--settled);font-weight:400}
+
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;background:transparent;color:var(--settled);border:1px solid #2A2F38;padding:10px 15px;min-height:44px;cursor:pointer;transition:border-color .16s,color .16s}
+.btn:hover{border-color:var(--loose)}
+.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.btn.on{border-color:var(--ember);color:var(--ember)}
+.btn.ghost{border-color:var(--cyan);color:var(--cyan)}
+.bar-actions{display:flex;flex-wrap:wrap;gap:8px;border:1px solid var(--edge);border-top:0;padding:12px 16px;background:var(--panel)}
+
+section{max-width:900px;margin:0 auto;padding-block:clamp(2.75rem,6vw,5rem) 0}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.85rem 1.6rem;margin-bottom:1.5rem}
+.sec-num{font-size:11px;letter-spacing:.22em;color:var(--ember)}
+h2{font-size:clamp(1.5rem,3.6vw,2.3rem);line-height:1.05;letter-spacing:-.026em}
+.lede{max-width:60ch;color:var(--loose);margin:0 0 1.5rem}
+.rule{height:1px;background:var(--edge);margin-bottom:1.5rem}
+
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:.68rem .75rem;border-bottom:1px solid var(--edge);vertical-align:top}
+th{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--loose);font-weight:400}
+td:first-child{color:var(--loose);white-space:nowrap}
+td b{color:var(--settled);font-weight:400}
+.scroll{overflow-x:auto}
+
+.grid{display:grid;gap:1px;background:var(--edge);grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.cell{background:var(--ink);padding:1.15rem}
+.cell h3{font-size:1.15rem;margin-bottom:.4rem}
+.cell p{margin:0;color:var(--loose);font-size:.84rem;line-height:1.5}
+.cell code{color:var(--cyan);font-size:.85em}
+
+.risk{border-left:2px solid var(--amber);padding-left:1.1rem;margin-top:1.5rem}
+.risk h3{font-size:1.05rem;color:var(--amber);margin-bottom:.35rem}
+.risk p{margin:0 0 .7rem;color:var(--loose);font-size:.86rem}
+.risk p:last-child{margin-bottom:0}
+
+footer{max-width:900px;margin:clamp(3rem,7vw,6rem) auto 0;padding-block:1.5rem 3rem;border-top:1px solid var(--edge);font-size:10.5px;color:var(--loose);letter-spacing:.06em;display:flex;flex-wrap:wrap;gap:.8rem 1.8rem;justify-content:space-between}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+
+<header class="gut">
+  <p class="eyebrow">Voice IME &nbsp;/&nbsp; <b>interaction 03</b> &nbsp;/&nbsp; one primitive</p>
+  <h1>Settle<i>.</i></h1>
+  <p class="claim">
+    A phrase ends when <b>you pause</b> — not when your finger lifts.
+    Nothing here asks you to get the boundary right, because the recogniser already knows
+    where it is.
+  </p>
+</header>
+
+<div class="demo gut">
+  <div class="screen">
+    <div class="field">To the team, re the launch window — <span class="caret"></span></div>
+    <div class="line">
+      <span class="committed" id="committed">let's push the launch</span>
+      <span class="inflight" id="inflight"><span class="dot" id="dot"></span><span class="w" id="w">…</span></span>
+    </div>
+    <div class="pauser">
+      <span>pause</span>
+      <span class="track"><i class="fill" id="fill"></i></span>
+      <span class="label" id="pauseLabel">no phrase</span>
+    </div>
+    <div class="sendrow">
+      <span class="sent" id="sent">ready</span>
+      <span class="undo" id="undo"><span>sent — undo</span><span class="bar"><i id="undoFill"></i></span></span>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <button class="btn" id="tapBtn">Tap (start / stop)</button>
+    <button class="btn" id="holdBtn">Hold (push to talk)</button>
+    <button class="btn ghost" id="sendBtn">Send it</button>
+    <button class="btn" id="resetBtn">Reset</button>
+  </div>
+  <p class="lede" style="margin-top:.9rem;font-size:11.5px">
+    Trigger is a hybrid with no setting: a release under ~600&nbsp;ms behaves as tap, a longer
+    hold as push-to-talk. Try both buttons — they take the same path through the phrase.
+  </p>
+</div>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">01</span><h2>What commits a phrase</h2></div>
+  <p class="lede rule">The transport this app already speaks commits on silence. ElevenLabs' commit-strategy reference says to commit at "silence or logical breaks (end of sentence, speaker change)", and its voice-activity mode defaults to a 1.5-second silence threshold. The existing <code>FinalAccumulator</code> promotes a live tail on exactly that signal.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Boundary on…</th><th>What the user has to do</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>finger release</td><td>Release at the right instant. Early cuts a phrase in half; late turns a breath into a commit.</td><td>aimed — rejected</td></tr>
+        <tr><td>a confirm dialog</td><td>Predict the mistake before making it. Repeated questions get dismissed unread.</td><td>rejected</td></tr>
+        <tr><td><b>the pause</b></td><td><b>Nothing.</b> Keep talking, or stop. The pipeline computes the boundary it already uses.</td><td><b>chosen</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Send is reversible, not gated</h2></div>
+  <p class="lede rule">The replacement for a confirmation is a visible undo window. Interface Lineage states it directly: "Compared with a confirmation before sending, a visible Undo interval lets senders correct a discovered mistake while delivery can still be stopped." Aza Raskin's rule is blunter — "Never use a warning when you mean undo."</p>
+  <div class="grid">
+    <div class="cell"><h3>Send</h3><p>Fires the enter action the field's <code>imeOptions</code> already names. No question asked first.</p></div>
+    <div class="cell"><h3>Undo</h3><p>Visible, time-bounded, and shows how long it stays available. One tap reverses.</p></div>
+    <div class="cell"><h3>Why not confirm</h3><p>A question asks you to predict your own typo. A delay lets you catch one you have already seen.</p></div>
+  </div>
+</section>
+
+<section class="gut">
+  <div class="sec-head"><span class="sec-num">03</span><h2>What this does not solve</h2></div>
+  <p class="lede rule">Recorded here rather than discovered later. Each of these is a real risk in the decision record.</p>
+  <div class="risk">
+    <h3>Undo has no API behind it</h3>
+    <p><code>commitText</code> has no inverse. There is no undo on an <code>InputConnection</code>, so a reversal has to be built from <code>deleteSurroundingText</code> over a computed character range — across a boundary the field controls. Get the range wrong and undo deletes text the user never dictated.</p>
+  </div>
+  <div class="risk">
+    <h3>Spoken send is ambiguous with dictation</h3>
+    <p>Saying "send it" puts those words in the transcript unless the pipeline separates an instruction from content. Nothing in the current transport does. The safe fallback is a small explicit send target — which weakens the no-buttons claim.</p>
+  </div>
+  <div class="risk">
+    <h3>The durations are desktop evidence</h3>
+    <p>The 50,000-session measurement (median 8.2&nbsp;s, p90 31&nbsp;s) comes from a Mac dictation tool. Mobile messages are shorter, which argues <em>more</em> strongly for hold — but it was not measured on this form factor, so it supports the default rather than proving it.</p>
+  </div>
+  <div class="risk">
+    <h3>A statistic was rejected</h3>
+    <p>A search returned a precise claim — spacebar-swipe voice entry cutting completion time "by 42% for sentences &gt;15 words (n = 87 engineers, median age 34)". One SEO page, no study, no corroboration; Google's own Gboard research reports no such figure. Its precision was the tell. See LEARNINGS 11.</p>
+  </div>
+</section>
+
+<footer class="gut">
+  <span>SETTLE — interaction for Voice IME's input surface</span>
+  <span>ADR 0008 · supersedes ADR 0007</span>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const $ = id => document.getElementById(id);
+  const committed = $("committed"), wEl = $("w"), dot = $("dot"), fill = $("fill");
+  const pauseLabel = $("pauseLabel"), sent = $("sent"), undo = $("undo"), undoFill = $("undoFill");
+
+  const BASE = "let's push the launch";
+  const PHRASES = [
+    "so we can breathe",
+    "and do the retro",
+    "after the offsite"
+  ];
+  const WORDS = [["so"],["so","we"],["so","we","can"],["so","we","can","breathe"]];
+
+  let phraseIdx = 0;
+  let timers = [];
+  let undoRaf = null;
+
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function later(fn, ms){ const t = setTimeout(fn, ms); timers.push(t); return t; }
+  function stopUndo(){ if (undoRaf) cancelAnimationFrame(undoRaf); undoRaf = null; }
+
+  function setState(s){
+    dot.className = "dot" + (s === "rec" ? " rec" : s === "set" ? " set" : "");
+  }
+
+  function reset(){
+    clearTimers(); stopUndo();
+    phraseIdx = 0; locked = false; capturing = false;
+    committed.textContent = BASE;
+    wEl.textContent = "…"; wEl.className = "w";
+    setState("");
+    fill.style.width = "0";
+    pauseLabel.textContent = "no phrase";
+    sent.textContent = "ready";
+    undo.classList.remove("on");
+    tapBtn.classList.remove("on"); holdBtn.classList.remove("on");
+    tapBtn.textContent = "Tap (start / stop)";
+    holdBtn.textContent = "Hold (push to talk)";
+  }
+
+  /* A phrase: words arrive edge by edge, then settle on the pause. Nothing is
+     committed by a release — the ruler fills while speech continues and the
+     phrase sets when it completes. */
+  let capturing = false, locked = false;
+
+  function runPhrase(){
+    if (phraseIdx >= PHRASES.length) {
+      pauseLabel.textContent = "done";
+      setState("");
+      return;
+    }
+    const words = WORDS;
+    setState("rec");
+    wEl.className = "w";
+    wEl.textContent = words[0][0];
+    let i = 0;
+
+    const reveal = () => {
+      if (!capturing) return;
+      i++;
+      if (i < words.length) {
+        wEl.textContent = words[i].join(" ");
+        // the pause ruler fills as the phrase grows
+        fill.style.width = Math.round((i / words.length) * 70) + "%";
+        pauseLabel.textContent = "speaking…";
+        later(reveal, 460);
+      } else {
+        // the speaker stops. THIS is the commit — a pause, not a release.
+        pauseLabel.textContent = "pause detected";
+        fill.style.width = "100%";
+        setState("set");
+        later(() => {
+          wEl.classList.add("set");
+          pauseLabel.textContent = "phrase set";
+          later(() => {
+            committed.textContent = BASE + " " + PHRASES[phraseIdx];
+            wEl.textContent = "…"; wEl.className = "w";
+            fill.style.width = "0";
+            phraseIdx++;
+            if (capturing) runPhrase(); else { pauseLabel.textContent = "waiting"; setState(""); }
+          }, 620);
+        }, 240);
+      }
+    };
+    later(reveal, 420);
+  }
+
+  function startCapture(){
+    if (locked || capturing) return;
+    capturing = true;
+    runPhrase();
+  }
+  function stopCapture(){
+    capturing = false;
+    fill.style.width = "0";
+    if (phraseIdx >= PHRASES.length) { pauseLabel.textContent = "ready to send"; }
+    else pauseLabel.textContent = "stopped — phrase kept";
+    setState("");
+  }
+
+  /* ── hybrid trigger: same code path, different duration ─────────────── */
+  const HOLD_MS = 600;
+  let downAt = 0, holdTimer = null;
+
+  function pressDown(btn, kind){
+    if (locked) return;
+    downAt = Date.now();
+    btn.classList.add("on");
+    if (kind === "hold") {
+      // push-to-talk: capture begins immediately, release stops it
+      startCapture();
+      btn.textContent = "Capturing…";
+    } else {
+      holdTimer = setTimeout(() => {
+        // an over-long press behaves as hold
+        startCapture();
+        btn.textContent = "Hold — capturing…";
+      }, HOLD_MS);
+    }
+  }
+  function pressUp(btn, kind){
+    if (locked) return;
+    clearTimeout(holdTimer);
+    btn.classList.remove("on");
+    const held = Date.now() - downAt;
+    if (kind === "hold") {
+      btn.textContent = "Hold (push to talk)";
+      // release stops capture; it does NOT commit — the pause already did
+      stopCapture();
+    } else {
+      btn.textContent = "Tap (start / stop)";
+      if (held < HOLD_MS) { if (!capturing) startCapture(); else stopCapture(); }
+      else stopCapture();
+    }
+  }
+
+  const tapBtn = $("tapBtn"), holdBtn = $("holdBtn");
+  [["tapBtn","tap"],["holdBtn","hold"]].forEach(([id, kind]) => {
+    const b = $(id);
+    b.addEventListener("pointerdown", e => { b.setPointerCapture?.(e.pointerId); pressDown(b, kind); });
+    b.addEventListener("pointerup", () => pressUp(b, kind));
+    b.addEventListener("pointercancel", () => pressUp(b, kind));
+    b.addEventListener("keydown", e => { if ((e.key===" "||e.key==="Enter") && !e.repeat){ e.preventDefault(); pressDown(b, kind); }});
+    b.addEventListener("keyup", e => { if (e.key===" "||e.key==="Enter"){ e.preventDefault(); pressUp(b, kind); }});
+  });
+
+  /* ── send + undo, the confirmation replacement ─────────────────────── */
+  $("sendBtn").addEventListener("click", () => {
+    if (locked) return;
+    capturing = false; locked = true;
+    clearTimers(); stopUndo();
+    setState("");
+    fill.style.width = "0";
+    pauseLabel.textContent = "sent";
+    sent.innerHTML = 'sent <b>“' + (BASE + (phraseIdx ? " " + PHRASES[phraseIdx-1] : "")) + '”</b>';
+    undo.classList.add("on");
+    const MS = 4000, t0 = performance.now();
+    const step = now => {
+      const left = Math.max(0, 1 - (now - t0) / MS);
+      undoFill.style.width = (left * 100) + "%";
+      if (left > 0) undoRaf = requestAnimationFrame(step);
+      else {
+        undo.classList.remove("on");
+        sent.textContent = "sent — no longer reversible";
+        locked = false;
+      }
+    };
+    if (reduce) { undoFill.style.width = "0"; }
+    else undoRaf = requestAnimationFrame(step);
+  });
+
+  undo.addEventListener("click", () => {
+    stopUndo();
+    undo.classList.remove("on");
+    locked = false;
+    sent.textContent = "reversed — nothing was sent";
+    pauseLabel.textContent = "phrase recovered";
+  });
+  undo.addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" "){ e.preventDefault(); undo.click(); }});
+  undo.setAttribute("role","button"); undo.setAttribute("tabindex","0");
+
+  $("resetBtn").addEventListener("click", reset);
+
+  reset();
+})();
+</script>

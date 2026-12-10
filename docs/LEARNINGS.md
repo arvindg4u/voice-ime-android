@@ -168,3 +168,28 @@ rhetorically stronger argument with a true one.
 **Rule.** Before writing "the current design cannot do X, therefore we change it", do the
 arithmetic on X. A design argument that rests on a measurable premise is only as good as the
 measurement, and an unmeasured one reads perfectly well while being wrong.
+
+## 11. A precise-looking statistic is not evidence, and precision is the tell
+
+Researching push-to-talk versus toggle turned up a number worth using: swiping the spacebar
+to start voice input "reduces average text-entry task completion time by **42%** for
+sentences >15 words (n = 87 engineers, median age 34, measured via keystroke-level modeling +
+screen recording timestamping)", with a task-by-task table of milliseconds and NASA-TLX
+scores.
+
+It was almost the lead citation in a decision record. It traces to **one page**, on a
+general tech-tips content site, with no named study, no authors, no venue and no
+corroboration. Google's own Gboard research — the only first-party source on how that
+keyboard's input works — reports no such figure, and describes typing-model accuracy work
+instead.
+
+What made it convincing was exactly what should have made it suspect. "n = 87 engineers,
+median age 34, measured via keystroke-level modeling + screen recording timestamping" is a
+methods paragraph for a study that does not exist. A real claim in that area would cite a
+paper; a fabricated one supplies the methodology inline, because there is nowhere else for
+it to live.
+
+**Rule.** A number with a sample size and a method is not thereby a finding. Check that the
+source is a venue — a paper, a named study, the vendor's own research — and that the figure
+appears where the study reports its results, not only in someone's summary of it. When a
+statistic is doing load-bearing work, an uncorroborated single origin means it does not go in.

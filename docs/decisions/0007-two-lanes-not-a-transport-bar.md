@@ -1,10 +1,16 @@
 ---
-status: proposed
+status: superseded by 0008
 date: 2026-12-10
 deciders: owner, agent
 ---
 
 # Two lanes instead of a transport bar
+
+> **Superseded by [0008](0008-silence-commits-not-release.md).** The two-lane presentation
+> survived; the commit primitive did not. This record proposed **release-to-commit**, which
+> streaming ASR guidance contradicts — a phrase commits on a silence, not on a finger
+> lifting. It is kept because the record of having been wrong is the point, and because the
+> superseding decision only makes sense against it.
 
 ## Context and Problem Statement
 
