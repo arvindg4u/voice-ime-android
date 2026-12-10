@@ -593,8 +593,12 @@ class VoiceImeService : InputMethodService() {
                         // The hypothesis is a caption, not the transcript: it is
                         // displayed and never committed (Google: render interim
                         // as live subtitles or preview captions).
+                        //
+                        // It goes to the caption view ONLY. Writing it to the
+                        // status line as well renders the same words twice in two
+                        // typefaces, and the status line's job is the state
+                        // ("Recording…"), not the text being produced.
                         captionView?.setCaption(preview)
-                        statusText?.text = preview
                     }
                 }
             },
@@ -605,10 +609,10 @@ class VoiceImeService : InputMethodService() {
                     ) {
                         liveFinalParts.append(text)
                         // The take's text so far, with the caption cleared: the
-                        // words are no longer a hypothesis once finalized.
+                        // words are no longer a hypothesis once finalized. Also
+                        // the caption view's alone — see onInterim above.
                         captionView?.setText(liveFinalParts.toString())
                         captionView?.setCaption("")
-                        statusText?.text = liveFinalParts.toString()
                     }
                 }
             },
@@ -1087,6 +1091,12 @@ class VoiceImeService : InputMethodService() {
             statusText?.setText(R.string.ime_status_idle)
             timerText?.text = "0:00"
             waveView?.reset()
+            // The take's text has been committed into the field by now, so
+            // holding it on screen would show the idle status ("Tap the mic and
+            // speak") above words that are already somewhere else. Clearing here
+            // and at take start means a stale transcript cannot appear at either
+            // end of a take.
+            captionView?.reset()
         }
     }
 
