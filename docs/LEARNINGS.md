@@ -114,3 +114,39 @@ been declared too expensive for a keyboard.
 **Rule.** Time the two halves before choosing an architecture. "This will be too slow to
 draw" and "this will be too slow to compute" lead to opposite designs, and a guess picks
 the wrong one about half the time.
+
+## 8. A green build proved less than it looked like it proved
+
+`assembleDebug` passed on CI for the NODAL change, and I treated that as the app compiling.
+It is not the same claim. The debug variant does not minify, so it never runs R8 and never
+reads `app/proguard-rules.pro` — and the layout inflates `NodalPlateView` **by name**, which
+R8's reachability analysis cannot see. Without a keep rule the class is renamed or stripped
+and inflation throws `ClassNotFoundException` in the release build only.
+
+`proguard-rules.pro` kept `WaveformView` — the view the plate replaced — and nothing kept
+its replacement. So the change was green on every gate and would have crashed on any release
+build.
+
+Two things made this invisible. The debug build cannot fail on it, and reading the layout
+next to the proguard file is the only way to spot it, because the connection is a string.
+Unit tests cannot reach it either: they never inflate the release variant.
+
+**Rule.** Ask which build variant a gate actually builds. "CI is green" and "the release
+artefact works" are different claims whenever minification, shrinking, or a resource-qualified
+path sits between them — and a class named from XML is exactly that case.
+
+## 9. Porting a workflow means porting its shape, not its pins
+
+study-tutor's `android.yml` was the right shape to port: a `docs` job, a `build` job that
+`needs` it, a rolling `snapshot` prerelease, `workflow_dispatch`, and concurrency that
+cancels a superseded run. Its *pins* were wrong for this repo.
+
+It ran `checkout@v7`, `setup-java@v6`, `setup-android@v4`, `upload-artifact@v7`,
+`action-gh-release@v3` and JDK 21. All green there, all unproven here, where only
+`@v4` / `@v3` / `@v2` on JDK 17 had ever run. Copying the file wholesale would have failed
+on the first action, and the failure would have looked like a porting bug rather than a
+version-pin mistake.
+
+**Rule.** Port the structure and keep your own proven version pins. A workflow that is green
+in a neighbouring repo is evidence about the structure, not about the action versions —
+those were proven against that repo's runner and its dependency graph, not yours.

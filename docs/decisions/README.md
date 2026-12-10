@@ -22,3 +22,4 @@ proves the two agree.
 | 0003 | [The walk's stop tolerance is not the measurement tolerance](0003-two-tolerances-not-one.md) | accepted |
 | 0004 | [One committed world, and no light mode](0004-one-committed-world.md) | accepted |
 | 0005 | [Only the gates that can run here; the app is proven on CI](0005-only-the-gate-that-can-run-here.md) | accepted |
+| 0006 | [A rolling snapshot release, and a release-variant build that proves the keep rules](0006-rolling-snapshot-and-the-r8-gap.md) | accepted |

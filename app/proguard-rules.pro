@@ -9,8 +9,15 @@
 -keep public class com.voiceime.ClipboardHistoryActivity
 -dontwarn android.accessibilityservice.InputMethod*
 
-# Custom view inflated from XML by name.
+# Custom views inflated from XML by name. A class the layout names as a string is
+# invisible to R8's reachability analysis: without a keep rule it is renamed or
+# stripped, and inflation throws ClassNotFoundException at runtime. Debug builds do
+# not minify, so `assembleDebug` will never catch a missing rule here — only a
+# release build will.
 -keep public class com.voiceime.WaveformView {
+    public <init>(...);
+}
+-keep public class com.voiceime.NodalPlateView {
     public <init>(...);
 }
 

@@ -3,10 +3,50 @@ name: Android
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+# A second push supersedes the first: only the newest commit on a ref needs to be
+# built, and cancelling the older run frees the runner. Ported from study-tutor.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  docs:
+    name: Docs gate
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # Stdlib-only Python: no pip, no JDK. It belongs in its own job because the
+      # build job needs it, so an unindexed decision or a lost LEARNINGS tail fails
+      # in seconds instead of after an APK build.
+      - name: Check decision records and index
+        run: python3 tools/check_docs.py
+
+  build:
+    name: Build
+    needs: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Needed to publish the rolling snapshot release at the end of this job.
+    permissions:
+      contents: write
+
+    # The snapshot is signed with the release key when these exist, so it installs
+    # over an installed release APK instead of demanding an uninstall. Absent (a
+    # fork, or a PR from a fork) it falls back to the committed debug key and still
+    # builds.
+    env:
+      VOICEIME_KEYSTORE_B64: ${{ secrets.VOICEIME_KEYSTORE_B64 }}
+      VOICEIME_STORE_PASSWORD: ${{ secrets.VOICEIME_STORE_PASSWORD }}
+      VOICEIME_KEY_ALIAS: ${{ secrets.VOICEIME_KEY_ALIAS }}
+      VOICEIME_KEY_PASSWORD: ${{ secrets.VOICEIME_KEY_PASSWORD }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +65,18 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
+      # A runner that silently built a debug-keyed snapshot would look green and
+      # then fail to install over a release build. Say which key this build uses.
+      - name: Restore the release keystore
+        run: |
+          if [ -z "$VOICEIME_KEYSTORE_B64" ]; then
+            echo "No keystore secret — this build falls back to the debug keystore."
+            exit 0
+          fi
+          printf '%s' "$VOICEIME_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "VOICEIME_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "The snapshot will be signed with the release key."
+
       - name: Run unit tests
         run: |
           chmod +x gradlew
@@ -35,6 +87,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+      # The release variant is the only one that exercises R8: minification, resource
+      # shrinking and app/proguard-rules.pro. A custom view named from XML is
+      # invisible to R8's reachability analysis, so a missing keep rule is a runtime
+      # ClassNotFoundException that `assembleDebug` can never catch. Costs ~40s and
+      # is the only place that class of bug fails a build.
+      - name: Build release APK (R8 — proves the keep rules)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace
+
       - name: Upload debug APK
         # Artifact retention is useful but must not hide a successful build when
         # the repository-level Actions storage quota is temporarily exhausted.
@@ -43,3 +105,28 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # The reliable download path. Artifacts draw on one account-wide pool shared
+      # with every other repo; release assets do not. This has to be the same job as
+      # the build — passing the APK between jobs would itself need upload-artifact,
+      # which is what a quota blocks.
+      #
+      # Debug-signed on purpose: a convenience build you sideload, not a publishable
+      # release. Real releases come from release.yml on a v* tag, which also checks
+      # that the tag equals versionName.
+      - name: Publish rolling snapshot release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: snapshot
+          name: Latest build (snapshot)
+          prerelease: true
+          draft: false
+          generate_release_notes: false
+          fail_on_unmatched_files: true
+          body: |
+            Rolling build from `${{ github.sha }}` on `main`.
+
+            Sideload it; do not treat it as a release. Versioned releases come from
+            `release.yml` when a `v*` tag matching `versionName` is pushed.
+          files: app/build/outputs/apk/debug/app-debug.apk
