@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Landscape overrides. An IME in landscape has far less vertical space than in
+     portrait — the app above it keeps most of the screen — so the plate gives
+     height back and the text view keeps its own line budget. Qualifier-based, not
+     a branch on Configuration.ORIENTATION_LANDSCAPE in code: the platform already
+     selects these, and the view reads only the width it is given.
+
+     The caption view takes no height here: it is wrap_content and reports the
+     lines it needs, which is why it needs no entry in this file. -->
+<resources>
+    <dimen name="voice_wave_height">32dp</dimen>
+    <dimen name="voice_transport_height">48dp</dimen>
+</resources>

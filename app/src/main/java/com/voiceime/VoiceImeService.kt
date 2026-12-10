@@ -959,6 +959,12 @@ class VoiceImeService : InputMethodService() {
         val saveJob = maybeSaveClip(capped)
         copyTranscriptToClipboard(capped)
         commitTranscriptToInput(capped)
+        // The words are in the field now — at the cursor, where the user is
+        // looking. Holding a copy on the strip would show text that has already
+        // arrived somewhere else, so the take's surface is cleared at the moment
+        // of delivery rather than waiting for the idle render to do it.
+        captionView?.reset()
+        liveLastInterim = ""
         if (capped.length != text.length) {
             Toast.makeText(this, R.string.ime_commit_truncated, Toast.LENGTH_LONG).show()
         }

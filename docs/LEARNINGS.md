@@ -219,3 +219,27 @@ pattern from the category. "Voice UIs commit on silence" is a fact about some pr
 falsehood about others; the transport's own source and its vendor's docs outrank any pattern
 generalisation — and when the code holds a comment explaining why a default was rejected, that
 comment is a finding, not background.
+
+## 13. Adding a surface is not the same as moving to it
+
+The caption view went in beside the existing status write rather than in place of it. The
+result: every interim hypothesis and every finalized transcript was painted **twice** — once
+on the new Canvas in the intended italic/roman pairing, and once in the old status `TextView`
+in the system font, directly above it. Two lines of identical text in two typefaces.
+
+The change looked complete because the new code was all there. Nothing in the diff was wrong;
+what was missing was a **removal**. A surface that is added while its predecessor keeps
+receiving the same data is invisible in review — every added line is correct, and the defect
+lives in the line that is still present.
+
+It surfaced immediately on a device, from a one-line description by someone looking at it.
+
+Two related things came out of the same read. The status line is the *state* — "Recording…",
+"Tap the mic and speak", the error messages — and the commit path's comment "Never reads
+`[statusText]`" was only true by accident, because a failure was tracked separately. It is
+true now. And the caption was cleared at take start but not at take end, so a finished
+transcript sat under an idle status until the next take began.
+
+**Rule.** When a new surface takes over a data path, grep for the old destination and remove
+the write in the same change. "I added the new one" and "I moved to the new one" are different
+claims, and only the second one is a fix.

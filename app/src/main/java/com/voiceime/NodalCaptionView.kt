@@ -4,28 +4,41 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
 import androidx.core.content.ContextCompat
 
 /**
- * The live take's text surface: a caption over the text it is producing.
+ * The take's text: the live hypothesis as a caption, over the transcript the take
+ * has finalized.
  *
- * One take is one turn, so this view is not two lanes racing — the caption is
- * what the recogniser currently hypothesises ([NodalCaptionPolicy.captionFor])
- * and the text below it is what the take has finalized. The caption is replaced
- * by each update and never committed; the mode's buffer discipline lives in
- * [NodalCaptionPolicy], not here.
+ * One take is one turn (ADR 0009), so this is not two lanes racing — the caption
+ * is what the recogniser currently hypothesises and the text below it is what has
+ * been finalized. The caption is replaced by each update and never committed; the
+ * mode's buffer discipline lives in [NodalCaptionPolicy], not here.
+ *
+ * **Multi-line, by `StaticLayout`.** Wrapping, line breaking and ellipsis are
+ * layout problems the framework already solves; hand-rolling them with
+ * `drawText` gives one line that runs off the edge. Each layout is built in
+ * [onSizeChanged] and cached, because building one allocates and `onDraw` must
+ * not. Both blocks truncate from the **start**, so the newest words stay visible.
+ *
+ * **Height follows content** (`wrap_content`), so the strip grows to the lines it
+ * actually needs instead of clipping them. Landscape is handled the way Android
+ * handles it elsewhere in this app — a `values-land/` resource — rather than by
+ * branching on `Configuration.ORIENTATION_LANDSCAPE` in code, which would put a
+ * layout decision in the wrong layer.
  *
  * Why a hand-drawn view rather than nested `TextView`s: the IME window runs under
  * `Theme.DeviceDefault.InputMethod`, where the layout cannot reference `?attr/` or
- * Material 3. Drawing both lines on one Canvas keeps the strip to a single view,
- * makes the caption's substitution a frame rather than a layout pass, and keeps
- * allocation out of `onDraw` — the same approach `NodalPlateView` and the waveform
- * before it use.
+ * Material 3 — and system widgets would still need a theme to size themselves.
  *
- * The service owns state. This view holds two strings and draws them.
+ * The service owns state. This view holds two strings and lays them out.
  */
 class NodalCaptionView @JvmOverloads constructor(
     context: Context,
@@ -40,24 +53,29 @@ class NodalCaptionView @JvmOverloads constructor(
     private var caption: String = ""
 
     /** Reused paints; onDraw must not allocate. */
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = color(R.color.ime_nodal_sand, DEFAULT_TEXT)
         textSize = sp(TEXT_SP)
     }
 
-    private val captionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val captionPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = color(R.color.ime_nodal_sand_dim, DEFAULT_CAPTION)
         textSize = sp(CAPTION_SP)
-        // The caption is provisional, so it is set in italic against the text's
-        // roman — a distinction that survives at small sizes, unlike a weight
-        // change, and one the plate's own provisional/settled vocabulary already
-        // established.
+        // The caption is provisional, so it is italic against the text's roman —
+        // a distinction that survives at small sizes, unlike a weight change, and
+        // one the plate's own provisional/settled vocabulary already established.
         typeface = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
     }
 
-    /** Cached layout metrics, recomputed only in onSizeChanged. */
-    private var textBaseline = 0f
-    private var captionBaseline = 0f
+    /** Cached layouts; rebuilt only when the text or the width changes. */
+    private var textLayout: StaticLayout? = null
+    private var captionLayout: StaticLayout? = null
+
+    /** Width the cached layouts were built for, to detect a reflow. */
+    private var laidOutWidth = 0
+
+    /** Vertical gap between the caption block and the text block. */
+    private val blockGap = dp(BLOCK_GAP_DP)
 
     init {
         // Decorative: the transport pill and status carry the state for assistive
@@ -74,27 +92,27 @@ class NodalCaptionView @JvmOverloads constructor(
     /**
      * sp → px. `TypedValue.applyDimension` rather than the `scaledDensity`
      * multiply: the field is deprecated, and this overload also respects the
-     * user's font-scale setting and any per-display density override instead of
-     * reading one raw metric.
+     * user's font-scale setting and any per-display density override.
      */
     private fun sp(v: Float): Float =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
-    /**
-     * Replace the finalized text for this take. Called once per final, or once at
-     * the end of a take with the whole transcript.
-     */
+    private fun dp(v: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
+
+    /** Replace the finalized text for this take. */
     fun setText(value: String) {
         if (value == text) return
         text = value
-        recomputeBaselines()
+        rebuildLayouts()
+        requestLayout()
         invalidate()
     }
 
     /**
-     * Replace the caption. Passing a value that merely repeats the committed text
-     * clears it instead — see [NodalCaptionPolicy.shouldShowCaption], where the
-     * decision is tested.
+     * Replace the caption. A value that merely repeats the committed text clears
+     * it instead — see [NodalCaptionPolicy.shouldShowCaption], where that decision
+     * is tested.
      */
     fun setCaption(value: String) {
         val next = if (NodalCaptionPolicy.shouldShowCaption(value, text)) {
@@ -104,7 +122,8 @@ class NodalCaptionView @JvmOverloads constructor(
         }
         if (next == caption) return
         caption = next
-        recomputeBaselines()
+        rebuildLayouts()
+        requestLayout()
         invalidate()
     }
 
@@ -113,65 +132,113 @@ class NodalCaptionView @JvmOverloads constructor(
         if (text.isEmpty() && caption.isEmpty()) return
         text = ""
         caption = ""
-        recomputeBaselines()
+        rebuildLayouts()
+        requestLayout()
         invalidate()
+    }
+
+    /**
+     * Content height: the caption block, the gap, then the text block. Reported
+     * through `wrap_content` so the strip grows with the lines it needs rather
+     * than clipping them at a fixed dimension.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val avail = (width - paddingLeft - paddingRight).coerceAtLeast(1)
+        if (avail != laidOutWidth) {
+            laidOutWidth = avail
+            rebuildLayouts()
+        }
+        val contentHeight = contentHeightPx() + paddingTop + paddingBottom
+        setMeasuredDimension(width, resolveSize(contentHeight, heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        recomputeBaselines()
+        // A width change reflows the text; a same-width size change does not.
+        val avail = (w - paddingLeft - paddingRight).coerceAtLeast(1)
+        if (avail != laidOutWidth) {
+            laidOutWidth = avail
+            rebuildLayouts()
+        }
     }
 
     /**
-     * Anchor both lines to the bottom, so text grows upward from a fixed point
-     * rather than the caption shoving the text around as it appears. A strip
-     * whose content jumps while someone is speaking is distracting at exactly the
-     * wrong moment.
+     * Build the two layouts. Called from measure and from a text change — never
+     * from `onDraw`, which is the whole reason the layouts are cached.
      */
-    private fun recomputeBaselines() {
-        val bottom = height - paddingBottom
-        textBaseline = bottom.toFloat()
-        captionBaseline = textBaseline - (textPaint.textSize * CAPTION_LEADING)
+    private fun rebuildLayouts() {
+        val avail = laidOutWidth.coerceAtLeast(1)
+        textLayout = text.takeIf { it.isNotEmpty() }?.let { layout(it, textPaint, avail) }
+        captionLayout = caption.takeIf { it.isNotEmpty() }?.let { layout(it, captionPaint, avail) }
     }
 
-    /** One line, ellipsised from the start so the newest words stay visible. */
-    private fun ellipsizeStart(source: String, paint: Paint, maxWidth: Float): String {
-        if (maxWidth <= 0f || source.isEmpty()) return source
-        if (paint.measureText(source) <= maxWidth) return source
-        var start = 0
-        while (start < source.length && paint.measureText(ELLIPSIS + source.substring(start)) > maxWidth) {
-            start++
-        }
-        return ELLIPSIS + source.substring(start)
+    /**
+     * One wrapped block, truncated from the start when it exceeds [maxLines] so
+     * the newest words are the ones that survive. `TextUtils.TruncateAt.START` is
+     * the framework's own tail-follow behaviour, which is the same choice the
+     * status text made with `ellipsize="start"`.
+     */
+    private fun layout(source: String, paint: TextPaint, width: Int): StaticLayout =
+        StaticLayout.Builder
+            .obtain(source, 0, source.length, paint, width)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setIncludePad(false)
+            .setMaxLines(maxLinesFor(width))
+            .setEllipsize(TextUtils.TruncateAt.START)
+            .build()
+
+    /**
+     * Fewer lines when there is less room to give. Portrait has height to spare
+     * and a narrow width, so it takes more lines; landscape is the reverse.
+     * The threshold is the view's own width, not the device's orientation, so a
+     * multi-window split behaves like the narrow surface it is.
+     */
+    private fun maxLinesFor(width: Int): Int =
+        if (width < dp(WIDE_THRESHOLD_DP)) NARROW_MAX_LINES else WIDE_MAX_LINES
+
+    private fun contentHeightPx(): Int {
+        val textHeight = textLayout?.height ?: 0
+        val captionHeight = captionLayout?.height ?: 0
+        if (textHeight == 0 && captionHeight == 0) return 0
+        if (captionHeight == 0) return textHeight
+        if (textHeight == 0) return captionHeight
+        return captionHeight + blockGap.toInt() + textHeight
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val avail = width - paddingLeft - paddingRight
-        if (avail <= 0 || height <= 0) return
+        if (width <= 0 || height <= 0) return
 
-        // The text, so it holds its place when the caption is absent.
-        if (text.isNotEmpty()) {
-            canvas.drawText(ellipsizeStart(text, textPaint, avail.toFloat()), paddingLeft.toFloat(), textBaseline, textPaint)
+        val top = paddingTop.toFloat()
+        var baseline = top
+
+        // The text block, so it holds its place when the caption is absent.
+        textLayout?.let { l ->
+            canvas.save()
+            canvas.translate(paddingLeft.toFloat(), baseline)
+            l.draw(canvas)
+            canvas.restore()
+            baseline += l.height
         }
-        if (caption.isNotEmpty()) {
-            canvas.drawText(
-                ellipsizeStart(caption, captionPaint, avail.toFloat()),
-                paddingLeft.toFloat(),
-                captionBaseline,
-                captionPaint,
-            )
+        captionLayout?.let { l ->
+            if (textLayout != null) baseline += blockGap
+            canvas.save()
+            canvas.translate(paddingLeft.toFloat(), baseline)
+            l.draw(canvas)
+            canvas.restore()
         }
     }
 
     private companion object {
         const val TEXT_SP = 17f
         const val CAPTION_SP = 14f
+        const val BLOCK_GAP_DP = 4f
 
-        /** Gap between the caption's baseline and the text's, in text-heights. */
-        const val CAPTION_LEADING = 1.35f
-
-        const val ELLIPSIS = "…"
+        /** Below this width the block wraps to more lines (portrait, split view). */
+        const val WIDE_THRESHOLD_DP = 520f
+        const val NARROW_MAX_LINES = 3
+        const val WIDE_MAX_LINES = 2
 
         // Mirror values/ime_colors.xml, for the unlikely case that a resource
         // lookup fails under the system input-method theme.
