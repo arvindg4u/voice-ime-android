@@ -1,10 +1,17 @@
 ---
-status: proposed
+status: superseded by 0009
 date: 2026-12-10
 deciders: owner, agent
 ---
 
 # Silence commits, not release
+
+> **Superseded by [0009](0009-one-turn-per-take.md).** Its commit model was imported from a
+> different vendor's product and does not describe this app's transport, and its instruction
+> to split a take into per-phrase turns is contradicted by Google's own guidance for the model
+> this app calls. The undo-over-confirmation reasoning at its heart survives and is carried
+> forward; the transport assumptions do not. Kept because a second wrong turn in the same
+> area is worth being able to read.
 
 ## Context and Problem Statement
 

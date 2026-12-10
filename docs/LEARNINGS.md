@@ -193,3 +193,29 @@ it to live.
 source is a venue — a paper, a named study, the vendor's own research — and that the figure
 appears where the study reports its results, not only in someone's summary of it. When a
 statistic is doing load-bearing work, an uncorroborated single origin means it does not go in.
+
+## 12. A documented default belongs to the product that documented it
+
+Designing the commit model for this app, I read that a voice interface commits a phrase on a
+**1.5-second silence**, complete with the parameter name, and built a decision on it. Every
+word of that was sourced. It was also about **a different vendor's API**. This app calls
+Google's `gemini-3.5-transcribe-live`, whose own parameter for the same idea has a different
+name and — per Google's manual-VAD guidance — a documented floor of **at least 500 ms**, with
+the ~200 ms example called out as the value that fragments audio.
+
+The worse failure was structural, not numeric. I told the client to split one capture into
+per-phrase turns so each phrase could commit separately. Google's guidance says to pair voice
+editing with manual VAD specifically so that "natural pauses while thinking through an edit
+instruction do not split the turn early". The change would have broken the feature it was
+meant to improve.
+
+And the app already had the right answer, in a comment three lines above the code I was
+reasoning about: automatic VAD is disabled **on purpose**, because the mic tap marks turn
+boundaries and with auto-VAD on "the server keeps waiting for silence and the turn never
+finalizes". I read around it.
+
+**Rule.** Research the API you are actually calling, from that vendor, before importing a
+pattern from the category. "Voice UIs commit on silence" is a fact about some products and a
+falsehood about others; the transport's own source and its vendor's docs outrank any pattern
+generalisation — and when the code holds a comment explaining why a default was rejected, that
+comment is a finding, not background.

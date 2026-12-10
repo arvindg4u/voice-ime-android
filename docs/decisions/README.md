@@ -24,4 +24,5 @@ proves the two agree.
 | 0005 | [Only the gates that can run here; the app is proven on CI](0005-only-the-gate-that-can-run-here.md) | accepted |
 | 0006 | [A rolling snapshot release, and a release-variant build that proves the keep rules](0006-rolling-snapshot-and-the-r8-gap.md) | accepted |
 | 0007 | [Two lanes instead of a transport bar](0007-two-lanes-not-a-transport-bar.md) | superseded by 0008 |
-| 0008 | [Silence commits, not release](0008-silence-commits-not-release.md) | proposed |
+| 0008 | [Silence commits, not release](0008-silence-commits-not-release.md) | superseded by 0009 |
+| 0009 | [One turn per take, and the transcript is a subtitle](0009-one-turn-per-take.md) | proposed |
