@@ -1,0 +1,259 @@
+package com.voiceime
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Contract for the NODAL plate drawing.
+ *
+ * These are the numbers measured off the reference implementation (see
+ * docs/design/nodal.html) and re-confirmed by a standalone harness before the
+ * Kotlin was written: idle 0.825, listen 0.204, settle 0.695, err 0.254. The
+ * tolerances below are wide enough not to be brittle about the last grain and
+ * tight enough that swapping a mode number or a spread fails here rather than
+ * silently making the on-screen readout lie.
+ *
+ * Comparisons go through Double on purpose: JUnit's float overload is the one
+ * that is easy to reach for by accident here, and it is deprecated.
+ */
+class NodalModePolicyTest {
+
+    private val allPhases = NodalModePolicy.Phase.values().toList()
+
+    private fun crystallinity(phase: NodalModePolicy.Phase): Double =
+        NodalModePolicy.crystallinityForPhase(phase).toDouble()
+
+    // ── the plate ────────────────────────────────────────────────────────
+
+    @Test
+    fun `field is zero on a known nodal line`() {
+        // For mode (1,2): d(0.5, v) = cos(pi/2)cos(2pi v) - cos(pi)cos(pi v)
+        //                         = 0 - (-1)cos(pi v) = cos(pi v),
+        // so u = 0.5 and v = 0.5 is a node.
+        assertEquals(0.0, NodalModePolicy.field(1, 2, 0.5f, 0.5f).toDouble(), 1e-5)
+    }
+
+    @Test
+    fun `field is antisymmetric in its coordinates`() {
+        // d(u,v) = -d(v,u) for every mode, by the two-term expansion.
+        val forward = NodalModePolicy.field(3, 5, 0.3f, 0.7f).toDouble()
+        val swapped = NodalModePolicy.field(3, 5, 0.7f, 0.3f).toDouble()
+        assertEquals(0.0, forward + swapped, 1e-5)
+    }
+
+    @Test
+    fun `no phase holds a degenerate mode`() {
+        // m == n collapses the figure to diagonal lines, which is not a state we
+        // ever draw; assert the phase table never reaches one, so an edit that
+        // introduces a degenerate mode fails here.
+        for (phase in allPhases) {
+            val mode = NodalModePolicy.modeForPhase(phase)
+            assertNotEquals("phase $phase must not be degenerate", mode.m, mode.n)
+        }
+    }
+
+    // ── settling ─────────────────────────────────────────────────────────
+
+    @Test
+    fun `settle never leaves a grain further from the nodal line`() {
+        // The kink in |field| at zero is why this is worth pinning: a naive
+        // fixed-step descent pushed 12 of 400 starts back off the line they began
+        // on (mode 3·5).
+        //
+        // Both sides are measured at the SETTLED start, not the raw one: settle
+        // begins by clamping the grain onto the plate, so measuring `before` at an
+        // unclamped edge coordinate compares two different points and reports a
+        // phantom regression.
+        val random = java.util.Random(7L)
+        var worse = 0
+        repeat(400) {
+            val rawU = random.nextFloat()
+            val rawV = random.nextFloat()
+            val grain = NodalModePolicy.settle(3, 5, rawU, rawV)
+            val start = NodalModePolicy.settle(3, 5, rawU, rawV, steps = 0)
+            val before = kotlin.math.abs(NodalModePolicy.field(3, 5, start.u, start.v))
+            val after = kotlin.math.abs(NodalModePolicy.field(3, 5, grain.u, grain.v))
+            if (after > before) worse++
+        }
+        assertEquals("grains left worse off than they started", 0, worse)
+    }
+
+    @Test
+    fun `a grain already on a nodal line does not move`() {
+        val grain = NodalModePolicy.settle(1, 2, 0.5f, 0.5f)
+        assertEquals(0.5, grain.u.toDouble(), 1e-4)
+        assertEquals(0.5, grain.v.toDouble(), 1e-4)
+    }
+
+    @Test
+    fun `settled grains stay inside the plate at the densest mode`() {
+        val random = java.util.Random(99L)
+        repeat(2_000) {
+            val grain = NodalModePolicy.settle(6, 11, random.nextFloat(), random.nextFloat())
+            assertTrue("u out of range: ${grain.u}", grain.u in 0f..1f)
+            assertTrue("v out of range: ${grain.v}", grain.v in 0f..1f)
+        }
+    }
+
+    // ── crystallinity: the plate's own measurement ───────────────────────
+
+    @Test
+    fun `idle is the most resolved phase`() {
+        val idle = crystallinity(NodalModePolicy.Phase.IDLE)
+        for (phase in allPhases - NodalModePolicy.Phase.IDLE) {
+            assertTrue("idle ($idle) must exceed $phase (${crystallinity(phase)})", idle > crystallinity(phase))
+        }
+    }
+
+    @Test
+    fun `listening is the least resolved phase`() {
+        val listening = crystallinity(NodalModePolicy.Phase.LISTENING)
+        for (phase in allPhases - NodalModePolicy.Phase.LISTENING) {
+            assertTrue(
+                "listening ($listening) must be below $phase (${crystallinity(phase)})",
+                listening < crystallinity(phase),
+            )
+        }
+    }
+
+    @Test
+    fun `settling resolves further than listening`() {
+        assertTrue(
+            "settling must exceed listening",
+            crystallinity(NodalModePolicy.Phase.SETTLING) > crystallinity(NodalModePolicy.Phase.LISTENING),
+        )
+    }
+
+    @Test
+    fun `measured crystallinity matches the reference implementation`() {
+        // Pinned to the values the concept page and the harness agree on, ±0.05.
+        // These are measured at MEASURE_TOLERANCE (0.15), not at the walk's own
+        // stop tolerance — measuring at 0.05 reports roughly half of each figure.
+        // Moving one of these means the drawing changed; update the page too.
+        assertEquals(0.844, crystallinity(NodalModePolicy.Phase.IDLE), 0.05)
+        assertEquals(0.207, crystallinity(NodalModePolicy.Phase.LISTENING), 0.05)
+        assertEquals(0.709, crystallinity(NodalModePolicy.Phase.SETTLING), 0.05)
+        assertEquals(0.255, crystallinity(NodalModePolicy.Phase.ERROR), 0.05)
+    }
+
+    @Test
+    fun `the measurement tolerance is looser than the walk stop tolerance`() {
+        // The bug this guards: using the walk's stop tolerance as the measurement
+        // tolerance silently halved every reported figure (idle read 0.373
+        // instead of 0.844). If these ever converge, the readout understates.
+        assertTrue(
+            "MEASURE_TOLERANCE (${NodalModePolicy.MEASURE_TOLERANCE}) must exceed " +
+                "SETTLED_TOLERANCE (${NodalModePolicy.SETTLED_TOLERANCE})",
+            NodalModePolicy.MEASURE_TOLERANCE > NodalModePolicy.SETTLED_TOLERANCE,
+        )
+    }
+
+    @Test
+    fun `crystallinity is deterministic for a phase`() {
+        // The readout must not flicker: same mode, same seed, same number.
+        val first = NodalModePolicy.crystallinityForPhase(NodalModePolicy.Phase.SETTLING)
+        val second = NodalModePolicy.crystallinityForPhase(NodalModePolicy.Phase.SETTLING)
+        assertEquals(first.toDouble(), second.toDouble(), 0.0)
+    }
+
+    @Test
+    fun `crystallinity stays a fraction`() {
+        for (phase in allPhases) {
+            assertTrue("$phase out of range: ${crystallinity(phase)}", crystallinity(phase) in 0.0..1.0)
+        }
+    }
+
+    // ── dust ─────────────────────────────────────────────────────────────
+
+    @Test
+    fun `dust is a flat uv pair per grain and stays on the plate`() {
+        val dust = NodalModePolicy.dustForPhase(NodalModePolicy.Phase.SETTLING, count = 500)
+        assertEquals("two floats per grain", 1_000, dust.size)
+        for (i in dust.indices step 2) {
+            assertTrue("u out of range: ${dust[i]}", dust[i] in 0f..1f)
+            assertTrue("v out of range: ${dust[i + 1]}", dust[i + 1] in 0f..1f)
+        }
+    }
+
+    @Test
+    fun `dust is deterministic and stable across calls`() {
+        // The view generates once per mode change; identical input must give
+        // identical output or a redraw would reshuffle the figure.
+        val a = NodalModePolicy.dustForPhase(NodalModePolicy.Phase.IDLE, count = 200)
+        val b = NodalModePolicy.dustForPhase(NodalModePolicy.Phase.IDLE, count = 200)
+        assertTrue(a.contentEquals(b))
+    }
+
+    @Test
+    fun `different phases produce different figures`() {
+        val idle = NodalModePolicy.dustForPhase(NodalModePolicy.Phase.IDLE, count = 200)
+        val listening = NodalModePolicy.dustForPhase(NodalModePolicy.Phase.LISTENING, count = 200)
+        assertTrue("idle and listening must not draw the same plate", !idle.contentEquals(listening))
+    }
+
+    // ── frequency ────────────────────────────────────────────────────────
+
+    @Test
+    fun `higher frequency never yields a coarser figure`() {
+        // The one property the research supports firmly: raising the frequency
+        // adds nodal lines. Monotonic in both counts, by construction.
+        val bands = listOf(80f, 250f, 500f, 1_000f, 2_400f)
+        var previous = NodalModePolicy.modeForFrequency(0f)
+        for (hz in bands) {
+            val mode = NodalModePolicy.modeForFrequency(hz)
+            assertTrue("m fell at ${hz}Hz: ${previous.m} -> ${mode.m}", mode.m >= previous.m)
+            assertTrue("n fell at ${hz}Hz: ${previous.n} -> ${mode.n}", mode.n >= previous.n)
+            previous = mode
+        }
+    }
+
+    @Test
+    fun `zero and negative frequency fall back to the coarsest mode`() {
+        val zero = NodalModePolicy.modeForFrequency(0f)
+        assertEquals(zero, NodalModePolicy.modeForFrequency(-5f))
+        // The coarsest mode is reached at and below the first band edge.
+        assertEquals(zero, NodalModePolicy.modeForFrequency(10f))
+        // ...and a higher band must leave it behind.
+        assertNotEquals(zero, NodalModePolicy.modeForFrequency(2_000f))
+    }
+
+    @Test
+    fun `mode numbers stay inside the drawable range across the spectrum`() {
+        var hz = 0f
+        while (hz < 8_000f) {
+            val mode = NodalModePolicy.modeForFrequency(hz)
+            assertTrue("m out of range at ${hz}Hz: ${mode.m}", mode.m in 1..9)
+            assertTrue("n out of range at ${hz}Hz: ${mode.n}", mode.n in 1..11)
+            hz += 37f
+        }
+    }
+
+    // ── phase table ──────────────────────────────────────────────────────
+
+    @Test
+    fun `every phase has a mode, a jitter and a spread`() {
+        for (phase in allPhases) {
+            val mode = NodalModePolicy.modeForPhase(phase)
+            assertTrue("$phase mode out of range", mode.m in 1..9 && mode.n in 1..11)
+            assertTrue("$phase jitter out of range", NodalModePolicy.jitterForPhase(phase) in 0f..0.1f)
+            assertTrue("$phase spread out of range", NodalModePolicy.spreadForPhase(phase) in 0f..0.2f)
+        }
+    }
+
+    @Test
+    fun `only capturing phases are in motion`() {
+        // The concept's whole payoff: after the sound stops, nothing moves. Idle
+        // is at rest, settling is winding down, and listening is the only phase
+        // that drifts hard.
+        assertEquals(0f, NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.IDLE), 0f)
+        assertEquals(0f, NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.ERROR), 0f)
+        assertTrue(NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.LISTENING) > 0f)
+        assertTrue(
+            "listening must drift harder than settling",
+            NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.LISTENING) >
+                NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.SETTLING),
+        )
+    }
+}

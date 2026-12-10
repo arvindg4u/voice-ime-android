@@ -1,0 +1,24 @@
+# Architecture decisions
+
+Numbered MADR files: one file per decision, the reasoning that produced it, and
+the options that were rejected. `0001-record-decisions-as-madr.md` is the
+convention itself.
+
+**This index is checked, not hand-maintained:** `tools/check_docs.py` (run by
+`make check`) fails if a file is missing from it, if the numbering has a gap, or
+if a file is missing its frontmatter or one of the four MADR sections.
+
+Bug post-mortems and corrections live in [`../LEARNINGS.md`](../LEARNINGS.md)
+instead — a decision records a choice, a learning records a correction.
+
+Ported from the SR2 project's decision system. What was kept is the part that
+makes the log unable to rot: numbered files, a derived index, and a gate that
+proves the two agree.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| 0001 | [Record decisions as MADR files, and check the index](0001-record-decisions-as-madr.md) | accepted |
+| 0002 | [The NODAL plate is drawn, not themed](0002-the-plate-is-drawn-not-themed.md) | accepted |
+| 0003 | [The walk's stop tolerance is not the measurement tolerance](0003-two-tolerances-not-one.md) | accepted |
+| 0004 | [One committed world, and no light mode](0004-one-committed-world.md) | accepted |
+| 0005 | [Only the gates that can run here; the app is proven on CI](0005-only-the-gate-that-can-run-here.md) | accepted |

@@ -1,0 +1,116 @@
+# Learnings
+
+Numbered, append-only corrections. A **decision** records a choice and lives in
+[`decisions/`](decisions/); a **learning** records a correction — something that was
+believed, then found to be otherwise. Entries are never renumbered and never rewritten;
+if a later entry supersedes one, it says so.
+
+`tools/check_docs.py` proves the numbering is contiguous from 1 and that every entry still
+ends with a **Rule.** paragraph, so an entry cannot be silently truncated or inserted out
+of order.
+
+---
+
+## 1. A constant can be right for one question and wrong for another
+
+`NodalModePolicy` needed a threshold meaning "this grain is close enough to a nodal line
+to stop walking". It used `0.05f`, which was correct for that. The same constant was then
+reused to answer "is this grain visibly on the line", and it was wrong there by roughly a
+factor of two: the readout said idle was 37% resolved when the figure was 84%.
+
+The reason it survived review is that **nothing about the drawing was wrong**. The plate
+rendered a believable figure at either tolerance. Only the number disagreed, and the
+number was the one value nobody thought to check against an independent computation.
+
+**Rule.** When one helper answers two questions, name two constants — and assert the
+relationship between them. A single value that suits both is a coincidence, not a design.
+
+## 2. Verify the artefact the browser actually receives, not the one you wrote
+
+The concept page asked Google Fonts for Fraunces with `opsz,wght`, then set
+`font-variation-settings: 'SOFT' … , 'WONK' …` in six places. Google Fonts' `css2`
+endpoint serves **only the axes in the request URL**; every other axis is pinned to its
+default. Reading the served file's `fvar` table showed two axes present, not four.
+
+So the axis was silently ignored for the entire life of that draft, and the transcript's
+"committed" state — the page's central typographic idea — was doing nothing but a
+weight change. The code was syntactically perfect and the URL returned HTTP 200.
+
+**Rule.** A stylesheet URL is a request, not a guarantee. For any font axis the design
+depends on, read the served binary's `fvar` table and confirm the axis is there.
+
+## 3. A measure of a thing must not be compared against a different point on that thing
+
+The monotonicity test for grain settling reported that 12 of 400 grains ended up further
+from a nodal line than they started. Fixing the algorithm did not make it zero, so the
+test itself was examined: it measured `|field|` at the raw random start, while `settle`
+begins by clamping that start onto the plate. Near the edge the two coordinates differ, so
+the "before" and "after" were measurements of different points.
+
+Two of the three defects in this area were in the test, not the code. The third — a real
+one — was the algorithm genuinely pushing grains off lines they had started on, caused by
+the kink in `|field|` where it is zero.
+
+**Rule.** When a test fails, check whether it is measuring the same thing at both ends
+before changing the implementation. A guard function that transforms its input has to be
+called on both sides of the comparison.
+
+## 4. A port is a chance to drop what does not apply, and that must be recorded
+
+The decision-log gate came from a project with Apps Script deployment metadata, a
+spreadsheet id, and a README whose anchors were worth checking. None of those exist here,
+so those checks were dropped rather than stubbed with empty files.
+
+Dropping them silently would have been the mistake: a future session comparing the two
+copies would have seen a shorter file and assumed something had been lost. The ported
+checker's docstring names what was removed and why, and ADR 0001 repeats it.
+
+**Rule.** When porting a system between projects, delete the parts that do not apply and
+write down which ones and why. A shorter port that explains itself is maintainable; one
+that does not looks broken.
+
+## 5. A resource reference that does not exist still looks like code
+
+`NodalPlateView` was written with `R.color.nodal_ink`, `R.color.nodal_sand` and four
+siblings. The resources are named `ime_nodal_*`. Six unresolved references — the view could
+not compile — and nothing in the file looks wrong: `R.color.nodal_ink` is the shape every
+Android colour reference takes.
+
+The same edit also produced a **duplicate `<color>` name**: the NODAL block was appended
+above four existing `ime_dot_*` declarations, and the new "status dot agrees with the
+plate" replacements were added beside them rather than replacing them. `aapt2` rejects
+duplicates outright; a text editor shows nothing amiss.
+
+**Rule.** On a machine with no Android SDK, `R.*` references and resource names are prose,
+not code. Grep every `R.color.` / `R.id.` / `R.string.` against the XML that defines it
+before believing the change compiles, and check for duplicate `name=` in a file you edited.
+
+## 6. A resource override in a qualifier folder silently wins on newer devices
+
+`values-v31/ime_colors.xml` overrode `ime_dot_idle`, `ime_dot_recording`,
+`ime_dot_uploading` and `ime_wave_bar` with wallpaper-derived `@android:color/system_*`
+values. That was correct for a Material You keyboard. Against an ink plate it means the
+status dot takes the user's wallpaper colour on Android 12+ and the plate's own hue on
+Android 8-11 — the two disagree on exactly the devices most users have, and nothing in
+either file says so.
+
+The tokens were removed from the `values-v31` copy rather than edited, because the plate's
+material does not follow the wallpaper at all (ADR 0004).
+
+**Rule.** When a design stops following a theme, remove it from the qualifier folder, not
+only from `values/`. An override you forgot about is a bug that ships only on newer devices.
+
+## 7. The draw was cheap and the setup was expensive, which inverted the design
+
+Intuition said a 3,000-grain particle field would be the expensive part of a per-frame
+`onDraw`. Measurement said otherwise: drawing one frame over cached dust is **0.36 ms**,
+while *settling* the 3,000 grains is **8.4 ms** — roughly 25-80 ms on a mid-range phone.
+
+So the cost sits entirely in phase entry, not in drawing. The view therefore settles on a
+background thread once per phase and keeps the result, instead of recomputing per frame.
+Had the guess been trusted, the plate would have either dropped frames on every draw or
+been declared too expensive for a keyboard.
+
+**Rule.** Time the two halves before choosing an architecture. "This will be too slow to
+draw" and "this will be too slow to compute" lead to opposite designs, and a guess picks
+the wrong one about half the time.

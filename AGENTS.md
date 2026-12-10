@@ -99,3 +99,40 @@ contradiction, version `1.6.2`). Trust `app/build.gradle.kts` and the code: the
 recording cap is `AudioRecorder.MAX_DURATION_MS = 600_000` (10 min).
 `docs/superpowers/plans/*.md` are historical task plans (and `.superpowers/` is
 gitignored), not current instructions.
+
+## What can be tested where
+
+Only two things are provable on a bare machine (JDK 25, no Android SDK): the **docs gate**
+(`make check`) and the **pure-JVM policies** — `NodalModePolicy` and `ImeLayoutPolicy` have
+no Android imports, so their maths can be executed directly. Everything else waits for CI:
+
+| Runs locally | Needs CI (JDK 17 + platform-34) |
+| --- | --- |
+| `make check` — docs gate, stdlib Python | Kotlin compilation of all of `app/src/main` |
+| `NodalModePolicyTest`, `ImeLayoutPolicyTest` (pure JVM) | `aapt2` resource linking of every `res/values*/` edit |
+| standing-alone harnesses for policy maths | anything needing `Context`, `Canvas`, or a device |
+
+Before pushing anything under `app/`, grep it yourself: every `R.color.` / `R.id.` /
+`R.string.` must match an XML definition, and no colour file may declare the same `name=`
+twice. A missing resource and a duplicate name are both compile errors that an editor
+shows as perfectly ordinary code. See ADR 0005 and LEARNINGS 5-6.
+
+## Decisions and learnings
+
+Two numbered, append-only logs — ported from the SR2 project:
+
+- **`docs/decisions/NNNN-kebab-title.md`** — one MADR file per choice: frontmatter
+  (`status` / `date` / `deciders`) plus Context, Decision Drivers, Considered Options,
+  Decision Outcome. A decision records a *choice*.
+- **`docs/LEARNINGS.md`** — numbered corrections, each ending in a **Rule.** paragraph.
+  A learning records a *correction*. Never renumbered, never rewritten.
+
+Read them before reversing anything that looks deliberate: the "why" is usually not
+recoverable from the code. For example, `NodalModePolicy` has two tolerance constants
+because a single one silently halved every reported figure — ADR 0003 and LEARNINGS 1.
+
+`make check` runs the docs gate (`tools/check_docs.py`, stdlib only, no JDK needed). It
+fails on a numbering gap, a bad filename, missing frontmatter or a missing MADR section,
+an unlisted file, an index entry naming a file that is gone, and a learnings entry that
+lost its **Rule.** tail. The index in `docs/decisions/README.md` is a **derived**
+artefact: adding a decision means adding one index line, and forgetting it fails the gate.

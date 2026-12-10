@@ -55,8 +55,11 @@
             android:textSize="@dimen/voice_status_text_size" />
     </LinearLayout>
 
-    <!-- HERO waveform (decorative; contentDescription suppressed in code) -->
-    <com.voiceime.WaveformView
+    <!-- HERO plate (decorative; contentDescription suppressed in code).
+         A Chladni surface, not a waveform: sand scatters while the keyboard is
+         capturing and settles onto the nodal lines when the sound stops. Drawn
+         in one onDraw; see NodalPlateView and ADR 0002. -->
+    <com.voiceime.NodalPlateView
         android:id="@+id/imeWave"
         android:layout_width="match_parent"
         android:layout_height="@dimen/voice_wave_height"

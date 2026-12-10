@@ -115,7 +115,7 @@ class VoiceImeService : InputMethodService() {
     /** True when the input view is the programmatic minimal fallback (inflate failed). */
     private var fallbackMode = false
     private var timerText: TextView? = null
-    private var waveView: WaveformView? = null
+    private var waveView: NodalPlateView? = null
     private var statusDot: View? = null
     private var dotIdle: ColorStateList? = null
     private var dotRecording: ColorStateList? = null
@@ -1046,6 +1046,17 @@ class VoiceImeService : InputMethodService() {
             State.ERROR -> dotError
             else -> dotIdle
         }
+        // The plate follows the same state machine. Each phase has its own mode
+        // and hue, so this is the one place the hero is driven from — the view
+        // never decides which figure to hold.
+        waveView?.setPhase(
+            when (state) {
+                State.RECORDING -> NodalModePolicy.Phase.LISTENING
+                State.UPLOADING -> NodalModePolicy.Phase.SETTLING
+                State.ERROR -> NodalModePolicy.Phase.ERROR
+                else -> NodalModePolicy.Phase.IDLE
+            },
+        )
         val recording = state == State.RECORDING
         val uploading = state == State.UPLOADING
         val error = state == State.ERROR
