@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 import androidx.core.content.ContextCompat
 
@@ -70,7 +71,14 @@ class NodalCaptionView @JvmOverloads constructor(
         fallback
     }
 
-    private fun sp(v: Float): Float = v * resources.displayMetrics.scaledDensity
+    /**
+     * sp → px. `TypedValue.applyDimension` rather than the `scaledDensity`
+     * multiply: the field is deprecated, and this overload also respects the
+     * user's font-scale setting and any per-display density override instead of
+     * reading one raw metric.
+     */
+    private fun sp(v: Float): Float =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
     /**
      * Replace the finalized text for this take. Called once per final, or once at
