@@ -20,6 +20,9 @@
 -keep public class com.voiceime.NodalPlateView {
     public <init>(...);
 }
+-keep public class com.voiceime.NodalCaptionView {
+    public <init>(...);
+}
 
 # EncryptedSharedPreferences / Tink reflection used by androidx.security.
 -keep class com.google.crypto.tink.** { *; }

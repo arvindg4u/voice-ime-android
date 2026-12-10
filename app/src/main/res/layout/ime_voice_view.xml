@@ -55,6 +55,18 @@
             android:textSize="@dimen/voice_status_text_size" />
     </LinearLayout>
 
+    <!-- The take's text: the finalized transcript, with the live hypothesis as a
+         caption above it. Drawn on one Canvas — the IME window cannot inflate
+         ?attr/ or Material 3, and one view keeps the caption's substitution to a
+         frame instead of a layout pass. See NodalCaptionView and ADR 0009. -->
+    <com.voiceime.NodalCaptionView
+        android:id="@+id/imeCaption"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/voice_caption_height"
+        android:layout_marginTop="@dimen/voice_row_spacing"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp" />
+
     <!-- HERO plate (decorative; contentDescription suppressed in code).
          A Chladni surface, not a waveform: sand scatters while the keyboard is
          capturing and settles onto the nodal lines when the sound stops. Drawn

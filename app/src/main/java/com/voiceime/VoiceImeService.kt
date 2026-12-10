@@ -116,6 +116,7 @@ class VoiceImeService : InputMethodService() {
     private var fallbackMode = false
     private var timerText: TextView? = null
     private var waveView: NodalPlateView? = null
+    private var captionView: NodalCaptionView? = null
     private var statusDot: View? = null
     private var dotIdle: ColorStateList? = null
     private var dotRecording: ColorStateList? = null
@@ -192,6 +193,7 @@ class VoiceImeService : InputMethodService() {
         statusText = view.findViewById(R.id.imeStatus)
         timerText = view.findViewById(R.id.imeTimer)
         waveView = view.findViewById(R.id.imeWave)
+        captionView = view.findViewById(R.id.imeCaption)
         statusDot = view.findViewById(R.id.imeStatusDot)
         // Dynamic-color dot tints via @color/ime_* tokens (values-v31 maps
         // them to wallpaper-driven system colors). No ?attr/ lookups here:
@@ -266,6 +268,7 @@ class VoiceImeService : InputMethodService() {
         transportLabel = null
         timerText = null
         waveView = null
+        captionView = null
         statusDot = null
         dotIdle = null
         dotRecording = null
@@ -587,6 +590,10 @@ class VoiceImeService : InputMethodService() {
                 mainHandler.post {
                     if (state == State.RECORDING && liveGuard.isCurrent(sessionId)) {
                         liveLastInterim = preview
+                        // The hypothesis is a caption, not the transcript: it is
+                        // displayed and never committed (Google: render interim
+                        // as live subtitles or preview captions).
+                        captionView?.setCaption(preview)
                         statusText?.text = preview
                     }
                 }
@@ -597,6 +604,10 @@ class VoiceImeService : InputMethodService() {
                         (state == State.RECORDING || state == State.UPLOADING)
                     ) {
                         liveFinalParts.append(text)
+                        // The take's text so far, with the caption cleared: the
+                        // words are no longer a hypothesis once finalized.
+                        captionView?.setText(liveFinalParts.toString())
+                        captionView?.setCaption("")
                         statusText?.text = liveFinalParts.toString()
                     }
                 }
@@ -640,6 +651,8 @@ class VoiceImeService : InputMethodService() {
         }
         liveFinalParts.setLength(0)
         liveLastInterim = ""
+        // A new take starts with neither a caption nor carried-over text.
+        captionView?.reset()
         state = State.RECORDING
         beginCapture {
             finishRecording(
@@ -1006,6 +1019,8 @@ class VoiceImeService : InputMethodService() {
         }
         liveFinalParts.setLength(0)
         liveLastInterim = ""
+        // A new take starts with neither a caption nor carried-over text.
+        captionView?.reset()
         // Null synchronously, discard off Main: discard() joins the capture
         // thread (bounded 2 s then unbounded on a stuck mic read) and every
         // caller runs on Main. Runs in discardScope — NOT serviceScope, which
