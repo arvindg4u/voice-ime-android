@@ -285,8 +285,17 @@ internal fun liveHost(baseUrl: String): String {
     return parsedHost.ifEmpty { LIVE_DEFAULT_HOST }
 }
 
-/** Live RPC path with the key attached (key never logged). */
-internal fun livePath(baseUrl: String, key: String): String =
+/**
+ * Live RPC path with the key attached (key never logged).
+ *
+ * Takes no `baseUrl`: the Live RPC path is a fixed Google path, and the only
+ * part of the base URL that matters is its *host*, which [liveHost] supplies
+ * separately. An earlier version accepted `baseUrl` "for symmetry" with
+ * [liveHost] and never read it, so every caller passed a value that could not
+ * change the result — the kind of parameter that suggests a configurability the
+ * function does not have.
+ */
+internal fun livePath(key: String): String =
     "$LIVE_RPC_PATH?key=${URLEncoder.encode(key, "UTF-8")}"
 
 /**

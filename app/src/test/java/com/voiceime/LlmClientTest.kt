@@ -636,7 +636,7 @@ class LlmClientTest {
 
     @Test
     fun `livePath appends rpc path and key`() {
-        val path = livePath("https://generativelanguage.googleapis.com/v1beta", "k1")
+        val path = livePath("k1")
         assertTrue(path.startsWith("/ws/google.ai.generativelanguage."))
         assertTrue(path.endsWith("?key=k1"))
     }
@@ -714,7 +714,7 @@ class LlmClientTest {
 
     @Test
     fun `livePath encodes key query parameter`() {
-        val path = livePath("https://example.com", "a&b=c?d#e")
+        val path = livePath("a&b=c?d#e")
         assertTrue(!path.contains("&b="))
         assertTrue(path.contains("key=a"))
     }

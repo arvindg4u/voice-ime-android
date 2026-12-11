@@ -432,3 +432,30 @@ itself, not against a number you assumed).
 implementation, and ask what *source* the expected number has. A constant an author
 picked to be satisficed by an imagined implementation is not a spec; assert a
 relationship between measured values instead.
+
+## 20. Fixing a deprecation warning found a wrong value
+
+Three warnings had been carried for a while and were being treated as cosmetic. One was not.
+
+`textSize = resources.getDimension(R.dimen.clip_popup_text_size) /
+resources.displayMetrics.scaledDensity` reads as a unit conversion, and it was — a round trip.
+`getDimension` already resolves the dimen's SP *unit* to pixels, so dividing by `scaledDensity`
+converted px back to a number, which `TextView.textSize`'s setter then treated as SP and scaled
+again. The net effect happened to land near the intended size, which is why nobody looked.
+
+The arithmetic is not the problem. `scaledDensity` "was deprecated in API level 34 … this scalar
+factor is **no longer accurate** due to adaptive non-linear font scaling". On a device using the
+large end of the font-size setting, the conversion the formula is built on is simply wrong, so
+the clipboard popup's rows rendered at a size the user never asked for. The deprecation warning
+was the only signal, and it read as housekeeping.
+
+The fix removes the conversion instead of modernising it: `setTextSize(COMPLEX_UNIT_PX,
+getDimension(...))` states the unit the value is already in, so there is no round trip and no
+scaling factor to be inaccurate. The two genuinely unused parameters (`livePath`'s `baseUrl`,
+`failOnce`'s `cause`) were deleted rather than suppressed, because both read as configurability
+the functions do not have.
+
+**Rule.** A deprecation warning is a claim that a value or behaviour changed, not only that an
+API will be removed — read *why* it was deprecated before deciding the fix is cosmetic. And when
+a conversion has two steps, ask what unit the value is in at the midpoint: an expression that
+cancels out to roughly the right answer hides whichever half is wrong.

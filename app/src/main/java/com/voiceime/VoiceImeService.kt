@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -1561,8 +1562,21 @@ class VoiceImeService : InputMethodService() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val row = convertView as? TextView ?: TextView(this@VoiceImeService).apply {
                     minimumHeight = resources.getDimensionPixelSize(R.dimen.clip_popup_row_min_height)
-                    textSize = resources.getDimension(R.dimen.clip_popup_text_size) /
-                        resources.displayMetrics.scaledDensity
+                    // The dimen already carries the SP *unit*; getDimension has
+                    // resolved it to pixels. Passing PX tells setTextSize not to
+                    // scale it again, which the old form did the hard way:
+                    // `getDimension(...) / scaledDensity` converted px back to a
+                    // number that setTextSize then treated as SP.
+                    //
+                    // That round trip was not just roundabout, it was wrong.
+                    // `scaledDensity` was deprecated in API 34 because it "is no
+                    // longer accurate due to adaptive non-linear font scaling", so
+                    // on a device using large font sizes the row's text came out
+                    // at a size the user never asked for.
+                    setTextSize(
+                        TypedValue.COMPLEX_UNIT_PX,
+                        resources.getDimension(R.dimen.clip_popup_text_size),
+                    )
                 }
                 row.text = ClipboardPolicy.sanitizePreview(getItem(position))
                 return row

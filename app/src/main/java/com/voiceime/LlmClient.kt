@@ -260,7 +260,7 @@ class LlmClient {
     ) {
         @Volatile private var lifecycleState = LiveSessionState.CONNECTING
         private val wsHost = liveHost(baseUrl)
-        private val wsPath = livePath(baseUrl, key)
+        private val wsPath = livePath(key)
         @Volatile private var socket: LiveSocket? = null
         @Volatile private var open = false
         @Volatile private var setupComplete = false
@@ -337,7 +337,7 @@ class LlmClient {
                     throw e
                 } catch (e: Exception) {
                     val message = e.message.orEmpty()
-                    failOnce(if (message.isBlank()) "Network error — check connection" else message, e)
+                    failOnce(if (message.isBlank()) "Network error — check connection" else message)
                 }
             }
         }
@@ -448,7 +448,7 @@ class LlmClient {
                     }
                 }
             } catch (e: Exception) {
-                failOnce("Network error — check connection", e)
+                failOnce("Network error — check connection")
             }
         }
 
@@ -599,7 +599,16 @@ class LlmClient {
             socket = null
         }
 
-        private fun failOnce(message: String, cause: Throwable? = null) {
+        /**
+         * Fail the session exactly once. The message is what the user sees.
+         *
+         * Takes no exception parameter: the only two callers that once passed one
+         * already fold it into the message (`e.message`) or deliberately replace
+         * it with a key-free string, so the throwable never reached the user and
+         * was never logged. A parameter that is accepted and dropped invites a
+         * caller to believe the cause is being preserved somewhere.
+         */
+        private fun failOnce(message: String) {
             if (failed || isTerminalState()) return
             failed = true
             setState(LiveSessionState.NETWORK_FAILURE)
@@ -773,7 +782,7 @@ class LlmClient {
         val attempt = LiveAttemptCallbacks(deferred, transcript, lastTranscriptMs)
         return LiveSocket(
             host = host,
-            path = livePath(baseUrl, key),
+            path = livePath(key),
             onText = { text -> attempt.onText(text) },
             onClosed = { _, _ -> attempt.completeDone(closeSocket = false) },
             onFailure = { t -> deferred.complete(attempt.mapFailure(t)) },
