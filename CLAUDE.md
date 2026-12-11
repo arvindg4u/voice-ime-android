@@ -198,8 +198,8 @@ even if tests pass:
 ## Release flow
 
 A `v*` tag runs `release.yml`, which **fails unless the tag equals
-`versionName`** in `app/build.gradle.kts` (currently `1.6.4`, `versionCode`
-17). Bump both there before tagging. Commit style is conventional commits
+`versionName`** in `app/build.gradle.kts` (currently `1.7.0`, `versionCode`
+18). Bump both there before tagging. Commit style is conventional commits
 (`feat:` / `fix:` / `test:` / `docs:` / `refactor:` / `chore:`).
 
 ## Stale sources — don't trust these

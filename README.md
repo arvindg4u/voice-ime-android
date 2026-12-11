@@ -491,7 +491,7 @@ Issues and PRs are welcome — this is a small, focused codebase and it shows.
 ./gradlew assembleDebug       # must build
 ```
 
-- **Issues:** include device, Android version, app version (`1.6.4`), model,
+- **Issues:** include device, Android version, app version (`1.7.0`), model,
   and the exact toast/error string.
 - **PRs:** keep the voice-only concept; match M3 dynamic-color tokens; add or
   update unit tests for logic changes; keep functions focused and state explicit.

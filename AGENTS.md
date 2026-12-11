@@ -91,7 +91,7 @@ an environment failure as a code failure.
   the API keys and clipboard history. Don't bump it or swap it out without a
   deliberate migration — see the comment in `app/build.gradle.kts`.
 - Release flow: a `v*` tag runs `release.yml`, which fails unless the tag equals
-  `versionName` in `app/build.gradle.kts` (currently `1.6.4`, `versionCode` 17).
+  `versionName` in `app/build.gradle.kts` (currently `1.7.0`, `versionCode` 18).
   Bump both there.
 - Commit style: conventional commits (`feat:` / `fix:` / `test:` / `docs:` …).
 
