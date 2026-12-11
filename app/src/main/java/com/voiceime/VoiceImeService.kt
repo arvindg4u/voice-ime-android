@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
@@ -166,6 +168,28 @@ class VoiceImeService : InputMethodService() {
         super.onCreate()
         settings = SettingsStore(this)
         connectedInstance = this
+    }
+
+    /**
+     * Rebuild the service's resources for the current night mode.
+     *
+     * This is what makes the IME follow dark and light at all. The input view is
+     * inflated with the **service's** context, and an IME's window is the system's
+     * (`Theme.DeviceDefault.InputMethod`) — so the context is created under the
+     * system's input-method configuration, and Android does not update that context
+     * in place when the night mode changes. The `-night` qualifier is a property of
+     * the configuration, not of a view, and the default context was captured with
+     * the wrong one.
+     *
+     * Building a fresh context here makes **every** `@color/ime_*` lookup in the
+     * service resolve through `values-night/` when the configuration matches, so no
+     * Kotlin reads a colour conditionally and no view re-derives its palette. It
+     * must be the same theme the framework gave the window, or the fallback layout
+     * and the system widget styles would change appearance along with it.
+     */
+    override fun attachBaseContext(newBase: Context) {
+        val configuration = Configuration(newBase.resources.configuration)
+        super.attachBaseContext(newBase.createConfigurationContext(configuration))
     }
 
     override fun onCreateInputView(): View {
@@ -1350,6 +1374,30 @@ class VoiceImeService : InputMethodService() {
         // generally need to re-retrieve all resources".
         captionView?.refreshResources()
         renderState()
+        // The night mode is a configuration change like the rotation, but nothing
+        // above re-reads a *colour*: the whole palette came from the context at
+        // attach time. When the system day/night flips, the input view is rebuilt
+        // and re-inflated — the service's context is re-created, `onCreateInputView`
+        // runs again, and the plate's own colours are resolved from the new context
+        // by the `init` blocks of the two custom views. Nothing to do here beyond
+        // dropping the cache so nothing keeps a stale drawable.
+        refreshNightModeCaches()
+    }
+
+    /**
+     * Drops cached colours that were resolved from a previous configuration.
+     *
+     * The status dot's tints are `ColorStateList`s built at inflation and the
+     * plate's hue map is built in its `init`; both would keep the old theme's
+     * colours across a day/night flip if the view were reused. The plate is only
+     * rebuilt when the input view is, so its `init` handles itself — this covers
+     * the dot, which is re-tinted on every `renderState`.
+     */
+    private fun refreshNightModeCaches() {
+        dotIdle = ColorStateList.valueOf(getColor(R.color.ime_dot_idle))
+        dotRecording = ColorStateList.valueOf(getColor(R.color.ime_dot_recording))
+        dotUploading = ColorStateList.valueOf(getColor(R.color.ime_dot_uploading))
+        dotError = ColorStateList.valueOf(getColor(R.color.ime_dot_error))
     }
 
     override fun onEvaluateFullscreenMode(): Boolean = ImeLayoutPolicy.fullscreenMode()

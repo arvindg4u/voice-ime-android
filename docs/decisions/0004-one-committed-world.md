@@ -1,10 +1,16 @@
 ---
-status: accepted
+status: superseded in part by 0011
 date: 2026-12-10
 deciders: owner, agent
 ---
 
 # One committed world, and no light mode
+
+> **Superseded in part by [ADR 0011](0011-the-plate-under-light.md), 2026-12-11.** The
+> decision to *replace* a fashionable light/dark pair with one committed world stands, and
+> so does the rejection of wallpaper-driven plate colour. What changed is the last
+> paragraph below: the light variant it left open has been taken. Read the reasoning here
+> as the constraint 0011 works inside, not as a decision that was reversed.
 
 ## Context and Problem Statement
 

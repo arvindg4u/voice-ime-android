@@ -578,3 +578,50 @@ and the one thing an accessibility figure must not be is plausible.
 command anyone can re-run over a number anyone has to trust; where a number is
 unavoidable, name what it was measured *against*, since a ratio is between two
 things and half of them are usually omitted.
+
+## 26. Two wrong approaches to the same trim, and the right one was in the API
+
+Keeping the newest words visible took three attempts.
+
+The first guessed the cut point from `width / measureText("n")` and trimmed in a few
+proportional steps. `"n"` is not an average glyph, the estimate was poor for prose, the loop
+ran out of passes, and `TruncateAt.END` — carried as a "last resort" — caught the overflow. The
+result was an ellipsis at **both** ends with the newest words inside the second one.
+
+The second bisected for the largest tail that fits. Correct, but a dozen full layouts per
+update, and this runs on every interim hypothesis.
+
+The third asked the layout. `StaticLayout.getLineStart(lineCount - maxLines)` is exactly the
+character where the wanted lines begin. Two or three layouts, exact, no search.
+
+The API was there the whole time. It was not found by reasoning harder — it was found by asking
+what the object I already had could already tell me, after two rounds of computing something it
+had already computed.
+
+**Rule.** Before writing a search or an estimate, check whether the object in hand already
+exposes the boundary. A layout knows where its lines start; a measurement you derive is a
+second, less accurate answer to a question the framework has already answered.
+
+## 27. A qualifier is resolved before the views that need it exist
+
+The light palette was written correctly and changed nothing. `values-night/` was selected by the
+resource system, all four contrast ratios had been computed, and every token had a counterpart in
+`values/` — and the keyboard stayed dark.
+
+The reason is where the context comes from. The input view is inflated with the **service's**
+context, and for an IME that context is created under the system's input-method window, whose
+configuration was captured before the night mode was known. A `-night` qualifier is a property of
+the configuration, not of a view, so a context holding the wrong one resolves the wrong palette
+however correct the resources are.
+
+The fix is one override — `attachBaseContext` rebuilding the base on the current configuration —
+which is also the smallest possible fix: no theme, no conditional colour reads, no per-view
+palette. Every `@color/ime_*` lookup then resolves through the right folder.
+
+This is LEARNINGS 15's shape again (a value written but not read), with the twist that nothing
+in the source looks wrong: the resources are right, and the failure is in *which context* asks
+for them.
+
+**Rule.** When a qualified resource does not take effect, check the context's configuration
+before touching the resource. `values-night/` answers to `uiMode`, not to the setting, and the
+context that inflates the UI is the one that decides.

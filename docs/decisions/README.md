@@ -20,10 +20,11 @@ proves the two agree.
 | 0001 | [Record decisions as MADR files, and check the index](0001-record-decisions-as-madr.md) | accepted |
 | 0002 | [The NODAL plate is drawn, not themed](0002-the-plate-is-drawn-not-themed.md) | accepted |
 | 0003 | [The walk's stop tolerance is not the measurement tolerance](0003-two-tolerances-not-one.md) | accepted |
-| 0004 | [One committed world, and no light mode](0004-one-committed-world.md) | accepted |
+| 0004 | [One committed world, and no light mode](0004-one-committed-world.md) | superseded in part by 0011 |
 | 0005 | [Only the gates that can run here; the app is proven on CI](0005-only-the-gate-that-can-run-here.md) | accepted |
 | 0006 | [A rolling snapshot release, and a release-variant build that proves the keep rules](0006-rolling-snapshot-and-the-r8-gap.md) | accepted |
 | 0007 | [Two lanes instead of a transport bar](0007-two-lanes-not-a-transport-bar.md) | superseded by 0008 |
 | 0008 | [Silence commits, not release](0008-silence-commits-not-release.md) | superseded by 0009 |
 | 0009 | [One turn per take, and the transcript is a subtitle](0009-one-turn-per-take.md) | proposed |
 | 0010 | [The text block's height is budgeted, not guessed](0010-the-text-block-is-budgeted.md) | accepted |
+| 0011 | [The plate gets a light variant, as a second material](0011-the-plate-under-light.md) | accepted |

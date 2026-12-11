@@ -7,7 +7,12 @@
      the plate's status dot would put a fifth hue next to a figure whose four hues
      each mean a specific vibration, and the dot would then disagree with the
      plate it sits on — the exact thing ADR 0004 forbids. Those tokens resolve
-     from values/ on every API level. -->
+     from values/ in night mode and values-night/ otherwise, on every API level.
+
+     Everything in values/ that a night variant overrides must also exist in
+     values-night/ *and* here, because a device can match `night` and `v31`
+     together and would otherwise fall back to the wallpaper token in light mode
+     only. See values-night/ and values-night-v31/. -->
 <resources>
     <color name="ime_surface">@android:color/system_neutral1_900</color>
     <color name="ime_text_primary">@android:color/system_neutral1_50</color>

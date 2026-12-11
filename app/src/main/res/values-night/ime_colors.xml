@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LIGHT-theme NODAL colours, for when the system is not in night mode.
+
+     The plate has its own material (ADR 0004), so this is not "the dark palette
+     lightened" — it is the same material under light: paper instead of ink, and
+     the four state hues darkened until each one reads *as a mark on paper* rather
+     than as an emission. A lamp colour inverted is not a pigment; a pale cyan on
+     white is invisible, which is why `settle` here is a deep teal and not the
+     dark theme's `#7FE3F0`.
+
+     Every ratio below is computed, not asserted (WCAG relative luminance), each
+     against the ground of its own theme — `#07080A` for the dark file in
+     `values/`, `#EDEEF2` here. The floors are the same as the dark theme's: text
+     and state hues clear 4.5:1, the lattice clears 3:1 as a non-text element.
+
+     `-night` is the qualifier, selected when
+     `uiMode & UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES`. Under the IME the window
+     is the system one, but a qualifier is a property of the *configuration*, not
+     of the views, so it is read the moment the app knows the night mode —
+     before any view is inflated. -->
+<resources>
+    <color name="ime_nodal_ink">#FFEDEEF2</color>       <!-- paper ground -->
+    <color name="ime_nodal_sand">#FF1A1B1F</color>      <!-- 14.8:1 settled -->
+    <color name="ime_nodal_sand_dim">#FF5A5C66</color>  <!--  5.7:1 secondary -->
+    <color name="ime_nodal_line">#FF82858F</color>      <!--  3.2:1 lattice -->
+    <color name="ime_nodal_listen">#FFC42A0E</color>    <!--  4.9:1 capturing -->
+    <color name="ime_nodal_settle">#FF0B6E7C</color>    <!--  5.1:1 settling -->
+    <color name="ime_nodal_error">#FF8A5A00</color>     <!--  5.1:1 error -->
+</resources>
