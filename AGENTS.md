@@ -42,8 +42,10 @@ an environment failure as a code failure.
   Use MockK/Mockito only to isolate network or hardware; `MockWebServer` for
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
-- Baseline: ~179 `@Test` methods across 16 files (`LlmClientTest` is the
-  largest, ~60). `NodalPlateView` is intentionally not unit-tested — its maths
+- Baseline: 237 `@Test` methods across 18 files (`LlmClientTest` is the
+  largest, 60). Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`;
+  this number rots silently like every other count in prose. `NodalPlateView` is
+  intentionally not unit-tested — its maths
   (settle, dust, the level follower, the frame cadence) lives in
   `NodalModePolicy`, which is.
 
@@ -89,15 +91,17 @@ an environment failure as a code failure.
   the API keys and clipboard history. Don't bump it or swap it out without a
   deliberate migration — see the comment in `app/build.gradle.kts`.
 - Release flow: a `v*` tag runs `release.yml`, which fails unless the tag equals
-  `versionName` in `app/build.gradle.kts` (currently `1.6.3`, `versionCode` 16).
+  `versionName` in `app/build.gradle.kts` (currently `1.6.4`, `versionCode` 17).
   Bump both there.
 - Commit style: conventional commits (`feat:` / `fix:` / `test:` / `docs:` …).
 
 ## Stale sources
 
-`README.md` lags the code (source/test counts, a "5-min" vs "10-min" auto-stop
-contradiction, version `1.6.2`). Trust `app/build.gradle.kts` and the code: the
-recording cap is `AudioRecorder.MAX_DURATION_MS = 600_000` (10 min).
+A count or a version written into prose is a fact with a shelf life, and this
+repo has had several wrong at once — the README's auto-stop figure and version
+string, and this file's own test count. Trust `app/build.gradle.kts` and the
+code: the recording cap is `AudioRecorder.MAX_DURATION_MS = 600_000` (10 min).
+When a document states a number, check it against the source before repeating it.
 `docs/superpowers/plans/*.md` are historical task plans (and `.superpowers/` is
 gitignored), not current instructions.
 

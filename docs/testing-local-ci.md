@@ -44,6 +44,18 @@ Rules:
 - CI (`.github/workflows/android.yml`, `release.yml`) runs the same
   `testDebugUnitTest` task — if it passes locally on JDK 17, it passes on CI.
 
-Baseline (2026-09-15): 106 tests, 0 failures — AudioRecorderTest 13,
-ClipboardPolicyTest 18, ClipboardStoreTest 9, ImeLayoutPolicyTest 9,
-LiveSessionGuardTest 3, LlmClientTest 53, RobolectricSetupTest 1.
+Baseline (2026-12-11): 237 tests across 18 files, 0 failures —
+LlmClientTest 60, NodalModePolicyTest 36, ClipboardPolicyTest 24,
+NodalCaptionPolicyTest 23, AudioRecorderTest 16, ClipboardStoreTest 16,
+FloatingMicPolicyTest 15, ImeLayoutPolicyTest 8, HistoryCryptoTest 6,
+LiveCommitPolicyTest 6, SettingsStoreTest 6, FloatingEditorResolverTest 5,
+MicPermissionPolicyTest 4, AudioRecorderCaptureTest 3,
+LiveSessionGuardTest 3, PermissionSurfaceTest 3, ClipboardToggleTest 2,
+RobolectricSetupTest 1.
+
+A count in a document is a fact with a shelf life, so it is written as one:
+recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`, and treat
+the number here as a spot-check rather than a target. The earlier
+"Baseline (2026-09-15): 106 tests" line had rotted to less than half the real
+suite without anyone noticing, which is what a stale count does — it is only
+wrong in the direction that makes a shrinking suite look fine.

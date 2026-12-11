@@ -799,3 +799,49 @@ sign flipped (there, a policy no caller called; here, a policy whose only caller
 **Rule.** When a feature is removed, remove the tests that assert it, and do not let "the test still
 passes" stand in for "the behaviour is still wanted". Ask what would have to be true for the test to
 fail, and whether that thing is the defect being fixed.
+
+## 36. A document that agrees with an old commit is not a document that is wrong by accident
+
+The README said "5-min auto-stop" and the code said `MAX_DURATION_MS = 600_000L`. The obvious
+reading is "someone wrote the wrong number". The git history says otherwise, and the difference
+matters for how it gets fixed.
+
+`300_000L` was committed on 2026-09-11, in a commit whose message says "5-min long audio". The
+README's line was written to match it. Then on 2026-09-29 the constant became `600_000L` in
+`1d40e6b` — *"extend recording lifecycle"* — and the README line was rewritten **in that same
+commit, still saying 5-min**. So the document was correct for eighteen days and has been wrong for
+two and a half months, and the commit that broke it is the one that can be blamed for it precisely.
+
+That trace is worth the two minutes it costs, because it changes both the fix and the wording of
+the fix. The fix is not "correct a typo"; it is "update a fact that had a shelf life and outlived
+it", and saying so in the document is what stops the next reader from trusting the number's
+existence. A doc that is *wrong* invites a patch; a doc that was *right once* invites an
+institution, and only one of those is what a stale count deserves.
+
+**Rule.** Before rewriting a stale fact, find the commit that changed the thing it describes and the
+commit that wrote the fact. If they are the same commit, the drift is a review gap at that change
+and worth a note there; if they are far apart, the fact simply aged out. Either way, write down what
+the fact *is* — a pointer to the source — rather than only restating it, so the next reader has
+somewhere to check instead of another number to trust.
+
+## 37. Correcting a document can leave the correction stale in the same edit
+
+Fixing the README's "5-min auto-stop" made the *warning about it* stale. `CLAUDE.md` carried a
+section headed "Stale sources — don't trust these" whose first bullet was precisely "`README.md`
+lags the code: it says "5-min auto-stop" … and version `1.6.2`". The moment the README was corrected
+that bullet described a file that no longer had the defect — a false alarm instructing every future
+agent to distrust a document that was by then accurate.
+
+The same edit also exposed a second one nobody had noticed: `AGENTS.md` stated the version as
+`1.6.3` / `versionCode 16`, while `app/build.gradle.kts` says `1.6.4` / `17`. So the two agent
+guides had diverged from each other *and* from the code, and only one of the three was being
+warned about.
+
+This is the shape LEARNINGS 28 and 29 share: the check's *scope* was wrong. A stale-facts section
+scoped to "the README" misses the stale facts in itself, and it is the section most likely to go
+stale because its content is a snapshot of what was wrong on the day it was written.
+
+**Rule.** When you fix a fact, grep every document for that fact — including the documents that
+warn about facts. A correctness note is itself a claim with a shelf life, and a "don't trust X"
+bullet that outlives its cause is worse than no bullet, because it teaches distrust of something
+that has been fixed.

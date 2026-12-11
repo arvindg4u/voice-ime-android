@@ -190,8 +190,10 @@ even if tests pass:
   network or hardware; `MockWebServer` for `LlmClient`.
 - `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources` are already
   enabled in `app/build.gradle.kts`.
-- Baseline: ~179 `@Test` methods across 16 files; `LlmClientTest` is the
-  largest (~60) and covers key rotation and raw WebSocket finalization frames.
+- Baseline: 237 `@Test` methods across 18 files; `LlmClientTest` is the
+  largest (60) and covers key rotation and raw WebSocket finalization frames.
+  Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt` — this
+  number rots, and it rots *silently*.
 
 ## Release flow
 
@@ -202,13 +204,14 @@ A `v*` tag runs `release.yml`, which **fails unless the tag equals
 
 ## Stale sources — don't trust these
 
-- `README.md` lags the code: it says "5-min auto-stop" in the pipeline section
-  and architecture tree, and version `1.6.2` in the contributing section.
-  Neither is current. The real cap is `AudioRecorder.MAX_DURATION_MS =
-  600_000L` (10 min), and the version is in `app/build.gradle.kts`.
-- The source counts in `README.md` and in `docs/testing-local-ci.md`'s
-  "Baseline (2026-09-15): 106 tests" line are both out of date.
 - `docs/superpowers/plans/*.md` are historical task plans, not current
   instructions (and `.superpowers/` is gitignored).
+- A count or a version written into prose is a fact with a shelf life. The
+  README's "5-min auto-stop", its version string, and this file's own test
+  baseline have each been wrong at the same time as the others — so when a
+  document and the code disagree, the code wins, and when a document states a
+  number, check it against the source before repeating it.
+- The real recording cap is `AudioRecorder.MAX_DURATION_MS = 600_000L` (10 min),
+  and the version is in `app/build.gradle.kts`.
 
 Trust `app/build.gradle.kts` and the code over any prose document.

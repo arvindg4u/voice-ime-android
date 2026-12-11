@@ -239,8 +239,8 @@ flowchart LR
    `ClipboardStore` history → copied to clipboard → `commitText` into the
    editor. `LiveSessionGuard` + `FinalAccumulator` protect the live tail from
    overwriting the final text.
-5. **Stop** — Stop button or 5-min auto-stop; mic teardown runs off the UI
-   thread so Stop never janks.
+5. **Stop** — Stop button or the 10-min auto-stop (`AudioRecorder.MAX_DURATION_MS`); mic teardown
+   runs off the UI thread so Stop never janks.
 
 ### State machine
 
@@ -248,7 +248,7 @@ flowchart LR
 stateDiagram-v2
     [*] --> IDLE : onStartInputView
     IDLE --> RECORDING : mic tap (+ permission)
-    RECORDING --> UPLOADING : stop / 5-min auto-stop
+    RECORDING --> UPLOADING : stop / 10-min auto-stop
     RECORDING --> IDLE : cancel
     UPLOADING --> IDLE : commitText ✅
     UPLOADING --> ERROR : empty / network / 429-all / no-speech
@@ -491,7 +491,7 @@ Issues and PRs are welcome — this is a small, focused codebase and it shows.
 ./gradlew assembleDebug       # must build
 ```
 
-- **Issues:** include device, Android version, app version (`1.6.2`), model,
+- **Issues:** include device, Android version, app version (`1.6.4`), model,
   and the exact toast/error string.
 - **PRs:** keep the voice-only concept; match M3 dynamic-color tokens; add or
   update unit tests for logic changes; keep functions focused and state explicit.
