@@ -94,6 +94,26 @@ class NodalCaptionView @JvmOverloads constructor(
     /** Width the cached layouts were built for, to detect a reflow. */
     private var laidOutWidth = 0
 
+    /**
+     * The remembered cut for one block.
+     *
+     * Text only grows during a take, so the cut that fitted a moment ago usually
+     * still fits. Reusing it means the common update builds one layout and returns:
+     * the block does not move at all until it has to, and then moves by as few
+     * characters as the overflow needs — which is the continuous slide the
+     * single-line version had for free and this one has to be told to do.
+     *
+     * **One of these per block, not one shared.** The blocks are laid out with
+     * different line budgets, so a cut that fitted the caption's budget says
+     * nothing about where the text has to be cut — and a single shared pair also
+     * compared the text's length against the caption's, which reset the hint on
+     * every update. See [layoutTail].
+     */
+    private class TailHint(var start: Int = 0, var length: Int = 0)
+
+    private val textHint = TailHint()
+    private val captionHint = TailHint()
+
     /** Vertical gap between the caption block and the text block. */
     private val blockGap = dp(BLOCK_GAP_DP).toInt()
 
@@ -213,15 +233,22 @@ class NodalCaptionView @JvmOverloads constructor(
      * to yield.
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val avail = (width - paddingLeft - paddingRight).coerceAtLeast(1)
+        // Resolve the width **first**, then derive the text width from it. Doing it
+        // the other way round — reading the spec size, laying out for that, and only
+        // then resolving — would rebuild twice and, when the resolved width differed,
+        // lay the second time out against a width that still had the padding in it.
+        // The parent may give less than the spec allows (a max-width cap, a
+        // split-screen divider), and a real `wrap_content` view reports the lesser of
+        // the two rather than claiming the spec's size back.
+        val resolvedWidth = resolveSize(MeasureSpec.getSize(widthMeasureSpec), widthMeasureSpec)
+        val avail = (resolvedWidth - paddingLeft - paddingRight).coerceAtLeast(1)
         if (avail != laidOutWidth) {
             laidOutWidth = avail
             rebuildLayouts()
         }
         applyLineBudget(budgetLinesFor(textBlockCeilingPx()))
         val contentHeight = contentHeightPx() + paddingTop + paddingBottom
-        setMeasuredDimension(width, resolveSize(contentHeight, heightMeasureSpec))
+        setMeasuredDimension(resolvedWidth, resolveSize(contentHeight, heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -286,9 +313,9 @@ class NodalCaptionView @JvmOverloads constructor(
     private fun rebuildLayouts() {
         val avail = laidOutWidth.coerceAtLeast(1)
         textLayout = text.takeIf { it.isNotEmpty() }
-            ?.let { layoutTail(it, textPaint, avail, declaredTextLines) }
+            ?.let { layoutTail(it, textPaint, avail, declaredTextLines, textHint) }
         captionLayout = caption.takeIf { it.isNotEmpty() }
-            ?.let { layoutTail(it, captionPaint, avail, declaredCaptionLines) }
+            ?.let { layoutTail(it, captionPaint, avail, declaredCaptionLines, captionHint) }
         applyLineBudget(budgetLinesFor(textBlockCeilingPx()))
     }
 
@@ -337,67 +364,94 @@ class NodalCaptionView @JvmOverloads constructor(
      *
      * `TextView` documents the same limit: "If setMaxLines has been used to set two
      * or more lines, only END and MARQUEE are supported (other ellipsizing types will
-     * not do anything)".
+     * not do anything)". The single-line status text this replaced got that behaviour
+     * for free; the multi-line block has to provide it.
      *
-     * **Ask the layout, do not guess.** Two cheaper approaches were tried and both
-     * were wrong here:
+     * **Drop as few characters as will do, and remember where that was.** The wanted
+     * motion is the old one — new words arriving at the end, old ones leaving the
+     * start — and it has to be continuous. Two earlier attempts got the motion wrong:
      *
-     * 1. A character-width estimate (`width / measureText("n")`) plus a few
-     *    proportional trims. The estimate is poor for prose, the loop ran out of
-     *    passes with the text still two lines tall, and the layout's own
-     *    end-ellipsis caught the overflow — which is what put an ellipsis at
-     *    **both** ends in landscape, with the newest words inside the second one.
-     * 2. Bisecting for the largest tail that fits. Correct, but a dozen full layouts
-     *    per update, and this runs on every interim hypothesis.
+     * 1. Estimating the cut from `width / measureText("n")` and trimming in a few
+     *    proportional steps. The estimate is poor for prose, the loop ran out of
+     *    passes, and the layout's own end-ellipsis caught the overflow — an ellipsis
+     *    at **both** ends, with the newest words inside the second one.
+     * 2. Cutting at `getLineStart(lineCount - maxLines)`. Correct and cheap, but it
+     *    always drops a **whole line** when the overflow was usually a few
+     *    characters, so the block jumped a row at a time instead of sliding — the
+     *    reported "completely hiding complete row".
      *
-     * Instead: lay the text out once and ask it where its last [maxLines] lines
-     * begin. Wrapping is deterministic and the width has not changed, so that
-     * substring occupies exactly those lines — no search, two or three layouts, and
-     * the newest words are kept to the character rather than to an estimate's
-     * accuracy.
+     * So: bisect for the *smallest* cut that fits, and keep the accepted cut as a
+     * hint. Text only grows during a take, so the hint is usually still valid and
+     * the common path builds **one** layout and returns — the text does not move
+     * until it has to, and then moves by as little as possible.
      *
-     * `buildLayout` no longer ellipsizes at the end at all. This function guarantees
-     * the result fits, so there is nothing for an end-ellipsis to catch — and a
-     * clamp cannot silently cut words this function has already measured. If it were
-     * ever wrong, `onDraw` clips to the measured height, which is a visible bound
-     * rather than a silent rewrite of the text.
+     * **The search range is the whole suffix, and it has to be.** A tempting upper
+     * bound is `getLineStart(lineCount - maxLines)`, which fits the *bare* suffix;
+     * but what is laid out is `ELLIPSIS + suffix`, and the ellipsis takes columns of
+     * its own. On a one-line budget those columns are enough to wrap the suffix onto
+     * a second line, so the "guaranteed to fit" bound could be the one value in a
+     * range where **nothing** fits and the block spilled past its budget. Over the
+     * full range the predicate is monotone — dropping more characters can never
+     * need more lines — so a plain lower-bound bisect is correct and cannot miss.
+     * The falling line count is what makes this cheap: the answer is usually just
+     * past the hint.
      */
     private fun layoutTail(
         source: String,
         paint: TextPaint,
         width: Int,
         maxLines: Int,
+        hint: TailHint,
     ): StaticLayout {
         if (source.isEmpty() || maxLines <= 0) return buildLayout(source, paint, width, maxLines)
 
-        // The common case: it all fits, so nothing is dropped and there is no
-        // leading ellipsis.
-        val whole = buildLayout(source, paint, width, maxLines)
-        if (whole.lineCount <= maxLines) return whole
+        // The text got shorter — a new take, or a SMART replacement — so any
+        // remembered cut is meaningless. Start again with nothing dropped.
+        if (source.length < hint.length) hint.start = 0
+        hint.length = source.length
 
-        // Exactly where the last `maxLines` lines of the full layout begin. This is
-        // the boundary wanted, read off the layout that was just built rather than
-        // searched for.
-        var start = whole.getLineStart(whole.lineCount - maxLines)
-        if (start > 0) {
-            // Cut on a word boundary if one is close by; a layout's line start falls
-            // between words but not necessarily where the ellipsis wants it.
-            val space = source.indexOf(' ', start)
-            if (space in start until (start + NO_BREAK_SEARCH)) start = space + 1
+        val whole = buildLayout(source, paint, width, maxLines)
+        if (whole.lineCount <= maxLines) {
+            hint.start = 0
+            return whole
         }
-        var layout = buildLayout(prefixFor(start) + source.substring(start), paint, width, maxLines)
-        var guard = 0
-        // The ellipsis is a word the tail did not have, so it can push the first word
-        // onto a line of its own. Retreat one word at a time — bounded, and in
-        // practice it happens once or not at all.
-        while (layout.lineCount > maxLines && guard < MAX_TAIL_PASSES && start < source.length - 1) {
-            guard++
-            val prev = source.lastIndexOf(' ', (start - 1).coerceAtLeast(0))
-            start = if (prev in 0 until start) prev + 1 else start + 1
-            layout = buildLayout(prefixFor(start) + source.substring(start), paint, width, maxLines)
+
+        // Reuse the last accepted cut when it still fits: the usual case while
+        // someone is speaking, and it costs one layout.
+        val start = hint.start.coerceIn(0, source.length - 1)
+        if (lineCountAt(source, paint, width, maxLines, start) <= maxLines) {
+            hint.start = start
+            return buildLayout(tailAt(source, start), paint, width, maxLines)
         }
-        return layout
+
+        // It has to move. Find the smallest cut that fits. `hi` is the last
+        // character, which always fits — a one-character tail cannot wrap.
+        var lo = start
+        var hi = source.length - 1
+        while (lo < hi) {
+            val mid = (lo + hi) / 2
+            if (lineCountAt(source, paint, width, maxLines, mid) <= maxLines) {
+                hi = mid
+            } else {
+                lo = mid + 1
+            }
+        }
+        hint.start = lo
+        return buildLayout(tailAt(source, lo), paint, width, maxLines)
     }
+
+    /** The text that would be laid out if the first [dropped] characters went. */
+    private fun tailAt(source: String, dropped: Int): String =
+        prefixFor(dropped) + source.substring(dropped)
+
+    /** Line count of the tail cut at [dropped], built only to be measured. */
+    private fun lineCountAt(
+        source: String,
+        paint: TextPaint,
+        width: Int,
+        maxLines: Int,
+        dropped: Int,
+    ): Int = buildLayout(tailAt(source, dropped), paint, width, maxLines).lineCount
 
     /** Mark dropped text, so a cut is visible rather than looking like the start. */
     private fun prefixFor(droppedChars: Int): String = if (droppedChars > 0) ELLIPSIS else ""
@@ -482,21 +536,6 @@ class NodalCaptionView @JvmOverloads constructor(
          * `TruncateAt.START` would have drawn, had it worked on multiple lines.
          */
         const val ELLIPSIS = "… "
-
-        /** Bound on the trim pass, so a pathological width cannot spin. */
-        /**
-         * Bound on the retreat loop after the ellipsis is prepended. A cap, not a
-         * fixed cost: it exits as soon as the block fits, and the first attempt
-         * usually does.
-         */
-        const val MAX_TAIL_PASSES = 3
-
-        /**
-         * How far ahead to look for a space when choosing a cut point. Bounded on
-         * purpose: searching the whole string for a nearby word boundary would
-         * sometimes leave the block well short of the space it was given.
-         */
-        const val NO_BREAK_SEARCH = 24
 
         /** Chrome the ceiling subtracts; mirrors the dimens the layout uses. */
         const val ROOT_VERTICAL_PADDING_DP = 8

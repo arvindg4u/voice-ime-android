@@ -20,13 +20,20 @@
     android:paddingTop="@dimen/voice_row_spacing"
     android:paddingBottom="@dimen/voice_row_spacing">
 
+    <!-- `android:maxWidth` on a LinearLayout does nothing. It is a TextView
+         attribute (`TextView#setMaxWidth`); ViewGroup.LayoutParams reads only
+         `layout_width` and `layout_height`, so this line never capped anything and
+         every strip ran edge to edge on a tablet. The cap is applied in code
+         instead — `VoiceImeService` sets this container's width from
+         `ImeLayoutPolicy.contentWidthPx(availablePx, @dimen/voice_content_max_width)`,
+         which is centred by the parent's `center_horizontal`. Do not re-add the
+         attribute expecting it to work. -->
     <LinearLayout
+        android:id="@+id/imeContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:maxWidth="@dimen/voice_content_max_width"
         android:orientation="vertical">
-
     <!-- Notice row: errors and transient hints (mic blocked, password confirm).
          GONE by default and takes no space.
 

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablet overrides for the transport pill's internal sizing.
+
+     The pill's own height already grows on a tablet (values-sw600dp/dimens.xml), but
+     nothing scaled what sits *inside* it, so the key ended up with a 36dp icon centre
+     in a 52dp bar — 69% of the height, against 41% on a phone. That reads as a picture
+     with a label squeezed beside it rather than as a key.
+
+     22dp restores the phone's proportion rather than merely shrinking the gap: 42% of
+     the 52dp tablet bar against the phone's 41%, and exactly 50% of the 44dp
+     tablet-landscape bar (values-sw600dp-land/dimens.xml) against phone landscape's
+     50%. A 24dp icon would have been 46% and 55% — closer than the old value but
+     still visibly heavier than the phone in both orientations, because the pill only
+     scales 1.18x while the icon would have scaled 1.33x.
+
+     Only the two values that scale are repeated here; the radius and the gap are
+     already right on a large screen and stay in values/ime_transport.xml. -->
+<resources>
+    <dimen name="voice_transport_icon">22dp</dimen>
+    <dimen name="voice_transport_padding">22dp</dimen>
+</resources>

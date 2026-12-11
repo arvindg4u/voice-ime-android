@@ -671,3 +671,64 @@ cannot merge them and emits a resource merge error."
 **Rule.** Scope a duplicate check to the namespace that actually collides. For Android `values/`
 that is the **folder and its qualifier**, not the file — and for the same reason, check that
 namespace in both the default and every qualifier directory, since each is its own namespace.
+
+## 30. A search range's upper bound must satisfy the predicate it bounds
+
+`layoutTail` bisects for the smallest cut that fits the block's line budget. Its upper bound was
+`whole.getLineStart(whole.lineCount - maxLines)` — the line start that guarantees dropping a whole
+line, which *is* guaranteed to fit the **bare** suffix. But what gets laid out is
+`ELLIPSIS + suffix`, and `"… "` takes columns of its own. On a one-line budget those two columns
+are enough to push the suffix onto a second line, so the one value the algorithm trusted was the
+one value in the range where nothing fitted. The bisect then returned its fallback — a layout two
+lines tall in a one-line box — and the block spilled into the plate below it.
+
+The guard that would have caught it passed. Every step of the simulation asserted
+`lines <= maxLines` on the value the function *returned at the hint*, which was fine; the overflow
+appeared only on the path that moved the cut, and that path was not asserted until the flag was
+instrumented and printed per step. A range whose upper bound does not itself satisfy the predicate
+is not a range the search can be correct over, no matter how sound the loop is.
+
+**Rule.** Before bisecting, check the bound, not just the loop: build the layout at `hi` and
+confirm it satisfies the predicate. If `hi` is chosen for a *different* string than the one being
+measured — a prefix, an ellipsis, a decorator — it is not a bound. Over the full range the
+predicate (shorter suffix ⇒ never more lines) is monotone, so a plain lower-bound bisect is both
+correct and cheap.
+
+## 31. Attributes belong to the class that reads them, so a wrong one fails silently
+
+`ime_voice_view.xml` capped its content column with `android:maxWidth` on a `LinearLayout`, and had
+done since the strip was first written. It never capped anything. `android:maxWidth` is a
+`TextView` attribute (`TextView#setMaxWidth`); `ViewGroup.LayoutParams` reads exactly
+`layout_width` and `layout_height`, and an attribute a view's LayoutParams does not declare is
+dropped at inflation with no warning, no log, and no lint error. On a phone the column was narrower
+than the cap anyway, so the defect was invisible; on a tablet every strip ran edge to edge.
+
+The same shape appeared twice more in this change. The line budgets went into an `<integer>` for
+years while the only reader was a test — `ImeLayoutPolicy.contentWidthPx` was tested and never
+called from `src/main` at all (this is LEARNINGS 14's shape). And `android:maxWidth`'s intended
+replacement is applied from Kotlin precisely *because* the check that the XML "looks right" cannot
+see an attribute that was never read.
+
+**Rule.** When a layout attribute has no effect, verify the view class declares it before checking
+the value. `?attr/`, `maxWidth`, `ems`, `letterSpacing` and their relatives are read by specific
+classes; on any other class they are inert text. An inert attribute is indistinguishable from a
+correct one by grep, by the parser, and by CI.
+
+## 32. An unspecified qualifier is not a neutral one
+
+Tablet responsiveness needed one combination neither existing folder covered:
+`values-sw600dp/` carried the tablet strip heights and `values-land/` the landscape ones, and each
+specifies one axis while leaving the other unspecified. On a tablet in landscape the platform
+preferred the folder that specified the **higher-precedence** qualifier — smallest width ranks
+above orientation in Table 2, which is titled "in order of precedence" — so the tablet portrait
+values won and the device got a 52dp transport bar and a 40dp plate inside the shortest IME on the
+platform.
+
+The natural reading of two override folders is "these compose", which is why this is easy to miss.
+They do not compose: a folder with an unspecified qualifier is merely *not excluded* on that axis,
+and the tie is broken by precedence, not by combining. Nothing is added; one folder is chosen.
+
+**Rule.** Treat an unspecified qualifier as "don't care", never as "default". When two override
+folders each specify a different axis, add the folder that specifies both (`values-sw600dp-land/`)
+rather than assuming they layer — and apply Google's "precedence is more important than the number
+of qualifiers that exactly match" to predict which one a given device gets.

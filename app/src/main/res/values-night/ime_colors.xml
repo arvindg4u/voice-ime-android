@@ -14,4 +14,9 @@
     <color name="ime_nodal_listen">#FFFF4D2E</color>    <!--  6.1:1 capturing -->
     <color name="ime_nodal_settle">#FF7FE3F0</color>    <!-- 13.5:1 settling -->
     <color name="ime_nodal_error">#FFFFC466</color>     <!-- 12.7:1 error -->
+    <!-- The top-of-plate light. A constant in the view while the plate was dark-only;
+         it has to follow the theme, because a dark wash across a paper plate is the
+         shadow that was hiding the grains. -->
+    <color name="ime_nodal_glow">#FF0F1217</color>
+
 </resources>

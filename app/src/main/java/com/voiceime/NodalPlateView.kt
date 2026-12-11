@@ -72,6 +72,14 @@ class NodalPlateView @JvmOverloads constructor(
     private val ink: Int = color(R.color.ime_nodal_ink, DEFAULT_INK)
     private val sand: Int = color(R.color.ime_nodal_sand, DEFAULT_SAND)
 
+    /**
+     * The top-of-plate light. Was a hardcoded dark constant while the plate was
+     * dark-only; on paper that same wash is a shadow lying across the figure, which
+     * is what hid the grains in light mode. Read from the theme so each ground gets
+     * a lift in its own direction.
+     */
+    private val glow: Int = color(R.color.ime_nodal_glow, DEFAULT_GLOW)
+
     /** Phase hue per state, resolved once — not per frame. */
     private val hueForPhase: Map<NodalModePolicy.Phase, Int> = mapOf(
         NodalModePolicy.Phase.IDLE to color(R.color.ime_nodal_line, DEFAULT_LINE),
@@ -220,7 +228,7 @@ class NodalPlateView @JvmOverloads constructor(
             // no reason to start on the deprecated form).
             groundPaint.shader = RadialGradient(
                 width / 2f, 0f, width.toFloat(),
-                intArrayOf(GLOW, ink), null, Shader.TileMode.CLAMP,
+                intArrayOf(glow, ink), null, Shader.TileMode.CLAMP,
             )
         }
         buildLattice()
@@ -307,13 +315,22 @@ class NodalPlateView @JvmOverloads constructor(
             }
         }
 
-        // Centre mark: where the finger rests. Swells with the voice rather than on
-        // a fixed sine, so the plate reads as driven by the speaker.
-        dustPaint.color = hue
+        /**
+         * Centre mark: where the finger rests.
+         *
+         * Drawn in the **figure's** colour, not the phase hue. The phase hue is
+         * opaque and the mark sits where the sand is densest, so in light mode it
+         * was a solid dark disc in the middle of the nodal lines — the "one red
+         * point in the centre" that read as a hole rather than a mark. The head
+         * of the figure is already the accent; a second, louder dot on top of it
+         * adds nothing and covers the thing being shown.
+         *
+         * It still swells with the voice, so the plate reads as driven by the
+         * speaker without the mark competing with them.
+         */
         val pulse = 1f + if (drifting) level * CENTRE_PULSE_GAIN else 0f
         val r = kotlin.math.min(w, h) * CENTRE_MARK_FRACTION * pulse
         canvas.drawCircle(w / 2f, h / 2f, r, dustPaint)
-        dustPaint.color = sand
 
         if (drifting) {
             // Speed follows the voice: the grains travel further apart per frame as
@@ -341,17 +358,17 @@ class NodalPlateView @JvmOverloads constructor(
         /** Idle lattice alpha; capturing uses NodalModePolicy's level-scaled range. */
         private const val LATTICE_ALPHA = 34
 
-        /** Slightly lifted ink painted as the top-of-plate glow; the vignette
-         *  that seats the figure in a room rather than on a flat rectangle. */
-        private const val GLOW = 0xFF0F1217.toInt()
-
-        // Fallbacks mirror values/ime_colors.xml, for the (unlikely) case that a
-        // resource lookup fails on a system input-method theme.
-        private const val DEFAULT_INK = 0xFF07080A.toInt()
-        private const val DEFAULT_SAND = 0xFFE8E0D0.toInt()
-        private const val DEFAULT_LINE = 0xFF5C616C.toInt()
-        private const val DEFAULT_LISTEN = 0xFFFF4D2E.toInt()
-        private const val DEFAULT_SETTLE = 0xFF7FE3F0.toInt()
-        private const val DEFAULT_ERROR = 0xFFFFC466.toInt()
+        /**
+         * Fallbacks mirror values/ime_colors.xml / values-night/ime_colors.xml, for
+         * the unlikely case that a resource lookup fails under the system
+         * input-method theme. These are the *light* values, matching `values/`.
+         */
+        private const val DEFAULT_GLOW = 0xFFFBFCFF.toInt()
+        private const val DEFAULT_INK = 0xFFEDEEF2.toInt()
+        private const val DEFAULT_SAND = 0xFF1A1B1F.toInt()
+        private const val DEFAULT_LINE = 0xFF82858F.toInt()
+        private const val DEFAULT_LISTEN = 0xFFC42A0E.toInt()
+        private const val DEFAULT_SETTLE = 0xFF0B6E7C.toInt()
+        private const val DEFAULT_ERROR = 0xFF8A5A00.toInt()
     }
 }

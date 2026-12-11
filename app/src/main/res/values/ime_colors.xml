@@ -37,4 +37,9 @@
     <!-- Kept for WaveformView, which the plate replaced but which is still in the
          tree; remove both together. -->
     <color name="ime_wave_bar">@color/ime_nodal_listen</color>
+    <!-- The top-of-plate light. A constant in the view while the plate was dark-only;
+         it has to follow the theme, because a dark wash across a paper plate is the
+         shadow that was hiding the grains. -->
+    <color name="ime_nodal_glow">#FFFBFCFF</color>
+
 </resources>

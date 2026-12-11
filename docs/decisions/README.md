@@ -28,3 +28,4 @@ proves the two agree.
 | 0009 | [One turn per take, and the transcript is a subtitle](0009-one-turn-per-take.md) | proposed |
 | 0010 | [The text block's height is budgeted, not guessed](0010-the-text-block-is-budgeted.md) | accepted |
 | 0011 | [The plate gets a light variant, as a second material](0011-the-plate-under-light.md) | accepted |
+| 0012 | [The tablet strip is capped and centred, and landscape is its own folder](0012-the-strip-on-a-tablet.md) | accepted |

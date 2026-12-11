@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablet held in landscape: the one combination neither existing folder covers.
+
+     A resource qualifier only overrides when its folder is a *better* match, and
+     `values-sw600dp/` and `values-land/` each win one axis and leave the other
+     unspecified. On a tablet in landscape the platform prefers the folder that
+     specifies the higher-precedence qualifier, and smallest-width ranks above
+     orientation (Table 2, "in order of precedence"), so the tablet values won and
+     this device got the *portrait* strip heights — a 52dp transport bar and a 40dp
+     plate inside the shortest IME on the platform. That is backwards: landscape is
+     where a tablet has the least vertical room, because the app above the IME keeps
+     most of the height.
+
+     So these rows keep the tablet's *horizontal* generosity — the wider padding and
+     row spacing that stop the strip looking cramped on a large display — and give the
+     height back to the app. The plate and the transport bar are the two elements that
+     cost vertical space, so they are the two that shrink.
+
+     `values-night` and `values-v31` are not repeated here: those axies are orthogonal,
+     the folder only needs to change the lengths. -->
+<resources>
+    <!-- 40dp -> 30dp: still a band worth looking at, no longer a paragraph's height. -->
+    <dimen name="voice_wave_height">30dp</dimen>
+    <!-- 52dp -> 44dp: the phone height, on a wider bar. -->
+    <dimen name="voice_transport_height">44dp</dimen>
+</resources>
