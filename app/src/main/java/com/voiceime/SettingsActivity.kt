@@ -3,7 +3,6 @@ package com.voiceime
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
-import android.graphics.ColorUtils
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
@@ -19,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -44,6 +44,13 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         private val MODEL_PATTERN = Regex("^[A-Za-z0-9._-]+$")
+
+        /** Pill corner and the alpha its tint sits at: a chip, not a filled badge. */
+        private const val PILL_CORNER_DP = 6f
+        private const val PILL_ALPHA = 0x26
+
+        /** Readable mid grey, used only when a theme attribute cannot resolve. */
+        private const val FALLBACK_TINT = 0xFF82858F.toInt()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -190,20 +197,15 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * State is encoded in **form** as well as in text: the strip colour and the
+     * State is encoded in **form** as well as text: the strip colour and the
      * pill carry it, so the surface reads at a glance before the sentence does.
      *
-     * Three tones, from the theme rather than from literals, so dynamic colour
-     * keeps working: `colorPrimary` for the thing that is blocking, the tertiary
-     * role for a healthy state, and `colorError` for a stopped service.
+     * Three tones, taken from the theme rather than from literals, so dynamic
+     * colour keeps working.
      */
     private fun refreshPills(floatingEnabled: Boolean, floatingStatusRes: Int) {
         val disabled = keyboardStatus.text == getString(R.string.settings_keyboard_status_disabled)
-        val stripColor = if (disabled) {
-            attrColor(com.google.android.material.R.attr.colorPrimary)
-        } else {
-            tertiaryColor()
-        }
+        val stripColor = if (disabled) attrColor("colorPrimary") else attrColor("colorTertiary")
         findViewById<View>(R.id.settingsKeyboardStrip)?.setBackgroundColor(stripColor)
         setPill(
             R.id.settingsKeyboardPill,
@@ -213,9 +215,9 @@ class SettingsActivity : AppCompatActivity() {
 
         val stalled = floatingStatusRes == R.string.settings_floating_status_stalled
         val floatingColor = when {
-            stalled -> attrColor(com.google.android.material.R.attr.colorError)
-            floatingEnabled -> tertiaryColor()
-            else -> attrColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+            stalled -> attrColor("colorError")
+            floatingEnabled -> attrColor("colorTertiary")
+            else -> attrColor("colorOnSurfaceVariant")
         }
         setPill(
             R.id.settingsFloatingPill,
@@ -224,26 +226,38 @@ class SettingsActivity : AppCompatActivity() {
         )
     }
 
-    /** A pill: the tint in the text, the tint at low alpha behind it. */
+    /** A pill: the tint in the text, the same tint at low alpha behind it. */
     private fun setPill(id: Int, textRes: Int, color: Int) {
         val pill = findViewById<TextView>(id) ?: return
         pill.setText(textRes)
         pill.setTextColor(color)
         pill.background = GradientDrawable().apply {
-            cornerRadius = resources.displayMetrics.density * 6f
-            setColor(ColorUtils.setAlphaComponent(color, 0x26))
+            cornerRadius = resources.displayMetrics.density * PILL_CORNER_DP
+            setColor(ColorUtils.setAlphaComponent(color, PILL_ALPHA))
         }
     }
 
-    /** Resolve a theme attribute to an ARGB colour, for runtime state tints. */
-    private fun attrColor(attr: Int): Int {
+    /**
+     * Resolve a theme attribute to an ARGB colour, **by name**.
+     *
+     * By name rather than as `androidx.appcompat.R.attr.colorPrimary`, because
+     * this module sets `android.nonTransitiveRClass=true`: a library's R class is
+     * not on this module's compile classpath, so a direct reference does not
+     * compile. Attribute names are global in the merged resource table at runtime,
+     * so the lookup is exact — and it does not care which library declares the
+     * attribute, which matters because several of these are AppCompat's, not
+     * Material's.
+     *
+     * The fallback is a mid grey, so a missing attribute degrades to a readable
+     * pill rather than a transparent one.
+     */
+    private fun attrColor(name: String): Int {
+        val id = resources.getIdentifier(name, "attr", packageName)
+        if (id == 0) return FALLBACK_TINT
         val typed = TypedValue()
-        if (!theme.resolveAttribute(attr, typed, true)) return 0
+        if (!theme.resolveAttribute(id, typed, true)) return FALLBACK_TINT
         return if (typed.resourceId != 0) getColor(typed.resourceId) else typed.data
     }
-
-    /** The theme's tertiary role — the colour this design uses for "healthy". */
-    private fun tertiaryColor(): Int = attrColor(com.google.android.material.R.attr.colorTertiary)
 
     /** The value column answers "is my key set?" without opening anything. */
     private fun refreshValueColumns() {
