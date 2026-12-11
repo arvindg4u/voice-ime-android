@@ -6,7 +6,7 @@ needs to change the code safely.
 
 ## Build & test
 
-JDK **17** is required (Kotlin 1.9.24, AGP 8.5.2, Gradle 8.7 wrapper).
+JDK **17** is required (Kotlin 2.2.21, AGP 8.11.1, Gradle 8.13 wrapper).
 
 ```bash
 ./gradlew :app:testDebugUnitTest --stacktrace                     # CI-parity test command
@@ -27,8 +27,8 @@ JDK **17** is required (Kotlin 1.9.24, AGP 8.5.2, Gradle 8.7 wrapper).
 `docs/testing-local-ci.md` documents a machine-specific toolchain
 (`/teamspace/studios/this_studio/.android-toolchain/` + a Gradle proxy on
 `127.0.0.1:18104`). That path may not exist on your box. On a host with only
-JDK 25 and no Android SDK, Gradle 8.7 will not run at all — provision JDK 17 +
-Android SDK `platforms;android-34` + `build-tools;34.0.0` first, and don't treat
+JDK 25 and no Android SDK, Gradle 8.13 will not run at all — provision JDK 17 +
+Android SDK `platforms;android-35` + `build-tools;35.0.0` first, and don't treat
 an environment failure as a code failure.
 
 ## Testing conventions
@@ -111,7 +111,7 @@ Only two things are provable on a bare machine (JDK 25, no Android SDK): the **d
 (`make check`) and the **pure-JVM policies** — `NodalModePolicy` and `ImeLayoutPolicy` have
 no Android imports, so their maths can be executed directly. Everything else waits for CI:
 
-| Runs locally | Needs CI (JDK 17 + platform-34) |
+| Runs locally | Needs CI (JDK 17 + platform-35) |
 | --- | --- |
 | `make check` — docs gate, stdlib Python | Kotlin compilation of all of `app/src/main` |
 | `NodalModePolicyTest`, `ImeLayoutPolicyTest` (pure JVM) | `aapt2` resource linking of every `res/values*/` edit |

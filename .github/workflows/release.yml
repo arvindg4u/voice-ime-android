@@ -26,7 +26,7 @@ jobs:
         # (the obsolete `tools` package is gone upstream).
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Verify release tag matches app version
         run: |
@@ -65,7 +65,7 @@ jobs:
       - name: Verify APK signature
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | head -5
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | head -5
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3

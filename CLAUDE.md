@@ -15,20 +15,20 @@ Gemini → `commitText` into the focused field. Kotlin, one Gradle module
 
 ## Toolchain: assume the build will not run yet
 
-JDK **17** is mandatory (Kotlin 1.9.24, AGP 8.5.2, Gradle 8.7 wrapper). Gradle
-8.7 does not run on a newer JDK.
+JDK **17** is mandatory (Kotlin 2.2.21, AGP 8.11.1, Gradle 8.13 wrapper). AGP
+8.11 does not run on a newer JDK.
 
 Before blaming the code for a build failure, check:
 
 ```bash
 java -version                                    # must be 17, not 21/25
-echo "${ANDROID_HOME:-unset}"                    # must point at an SDK with platform-34
+echo "${ANDROID_HOME:-unset}"                    # must point at an SDK with platform-35
 ```
 
 On a host with only JDK 25 and no Android SDK, **nothing will build** —
 `./gradlew` fails during configuration, before compiling a single file. That
 is an environment failure, not a code failure. Provision JDK 17 +
-`platforms;android-34` + `build-tools;34.0.0` first, or use CI.
+`platforms;android-35` + `build-tools;35.0.0` first, or use CI.
 
 `docs/testing-local-ci.md` documents one specific studio machine's toolchain
 (`/teamspace/studios/this_studio/.android-toolchain/` plus a Gradle proxy on
@@ -72,7 +72,7 @@ Two things are therefore unproven locally and must be caught before pushing:
   in an editor.
 
 **GitHub CI is the authority for the app**: `.github/workflows/android.yml` runs
-`testDebugUnitTest` then `assembleDebug` on JDK 17 with `platforms;android-34`, and
+`testDebugUnitTest` then `assembleDebug` on JDK 17 with `platforms;android-35`, and
 `release.yml` will not publish a tag whose version does not match. See ADR 0005 and
 LEARNINGS 5-6 — three resource-level defects in the NODAL change were found by grep and
 reading, because CI was the first place they could have failed.

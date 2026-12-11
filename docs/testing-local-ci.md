@@ -1,7 +1,7 @@
 # Local + CI Testing
 
 Toolchain lives under `/teamspace/studios/this_studio/.android-toolchain/`
-(JDK 17 + Android SDK platform-34) — persistent, studio-local, nothing
+(JDK 17 + Android SDK platform-35) — persistent, studio-local, nothing
 installed globally. Export before every Gradle invocation:
 
 ```bash

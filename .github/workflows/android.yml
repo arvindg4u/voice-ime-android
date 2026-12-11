@@ -65,7 +65,7 @@ jobs:
         # the action's, not the SDK manager's, and nothing here depends on it.)
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       # A runner that silently built a debug-keyed snapshot would look green and
       # then fail to install over a release build. Say which key this build uses.
