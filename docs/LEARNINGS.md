@@ -845,3 +845,30 @@ stale because its content is a snapshot of what was wrong on the day it was writ
 warn about facts. A correctness note is itself a claim with a shelf life, and a "don't trust X"
 bullet that outlives its cause is worse than no bullet, because it teaches distrust of something
 that has been fixed.
+
+## 38. A caveat is a claim too, and it expires like any other
+
+Three ADRs were carrying "not verified, and therefore not claimed" paragraphs about hardware: 0012
+that no-one had looked at the four strip heights on a real display, 0013 that the unbounded measure
+was unobserved, and 0009 an open question about a finalization sequence. Then the owner used the
+build on his device and reported it "working fantastic" — and every one of those paragraphs became a
+false statement about the current state of knowledge, in the same direction, at the same moment.
+
+The ADR log had a rule for superseding a *decision* (write a new record, mark the old one), and none
+for expiring a *caveat*. So the honest-looking "not verified" lines, which are exactly what makes the
+log trustworthy, were the part that rotted — and they rotted into the more damaging of the two
+possible errors. A missing caveat understates what was checked; a stale caveat overstates the work
+still to do, and it does it in the voice of rigour, which is why nobody re-examines it.
+
+What the fix has to preserve is the distinction inside the claim. A device report settles the
+*shape* of a thing — that the strip stretches, that landscape gives height back, that a caption
+renders — and does not settle its *values*, because it is one device owned by one person. Writing
+"verified" with no qualification would have traded one wrong claim for another. So each of the three
+now says what the report settles, what it does not, and which option to reach for if the unobserved
+case turns out badly.
+
+**Rule.** When evidence arrives, revisit every caveat that evidence touches, not only the decision it
+was about — and split the claim rather than upgrading it wholesale. Say which part is now settled,
+which part remains open, and why the report does not reach it (here: one device, its owner, not the
+10in). A "not verified" paragraph with no date and no revisit-trigger is a claim that has already
+started expiring.

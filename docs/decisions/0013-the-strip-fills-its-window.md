@@ -87,9 +87,18 @@ the wrong surface**, and that borrowing is what this decision corrects.
 * **`.git` history still contains the cap**, and ADR 0012 still describes it in full. That is the
   point of the pair — the reasoning is kept, and the reversal is kept next to it.
 
+**Device-verified (2026-12-11).** The owner reported the build "working fantastic" on hardware. That
+is the check this decision most needed, because its whole argument was that the earlier reasoning
+had been borrowed from the wrong surface — a claim about *fit* rather than about arithmetic, and
+therefore not provable by any test this repository can run. Rendering the edge-to-edge strip on a
+real display is what confirms the reading.
+
 **Not verified, and therefore not claimed:** that the unbounded measure reads well on a 10in tablet
-in landscape. Nobody has looked at this build on that hardware; the argument for removing the cap is
-about which surface the guidance applies to, not about a measurement of the resulting line length.
+in landscape. The device report is from the owner's own device, which the earlier work treated as a
+phone-and-tablet pair rather than the 10in specifically; the argument for removing the cap is about
+which surface the guidance applies to, not about a measurement of the resulting line length. If a
+10in landscape rendering ever reads badly, option 3 above is the shape the fix takes, applied to
+`imeCaption` alone — `NodalCaptionView` already carries the width handling that would need.
 
 ## Verified
 

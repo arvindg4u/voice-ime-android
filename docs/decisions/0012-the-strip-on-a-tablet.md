@@ -118,11 +118,20 @@ constraint ADR 0010 was written for.
 * **A larger tablet is still uncapped per device.** `sw720dp` (10in) uses the same 560dp cap as
   `sw600dp`. That is deliberate — the cap is a readable measure, and a readable measure does not
   grow with the screen — but it means the 10in layout is *more* inset relative to its width than
-  the 7in one. Unverified on hardware: nobody has looked at a 10in tablet with this build.
+  the 7in one.
 
-**Not verified, and therefore not claimed:** which of the four strip heights is *right* on real
-hardware. The landscape values follow the existing ratio rather than a measurement; the plateau is
-that they are now changeable per configuration, in the obvious folder, with no code.
+**Device-verified (2026-12-11), and what that does and does not settle.** The owner reported the
+build "working fantastic" on hardware, which was the one thing this decision could not establish
+locally and the reason the caveat below existed. It settles the *shape* — the four strip heights
+render as one family, and landscape gives height back in both families. It does not settle the
+*values*: the report is a single device the owner keeps, so "44dp and 30dp look right" is not
+"44dp and 30dp are right on every tablet", and the 10in inset above is still unobserved by anyone.
+
+**Not verified, and therefore not claimed:** which of the four strip heights is *optimal*. The
+landscape values follow the existing ratio rather than a measurement. What the device report buys
+is that the ratio is not wrong to the eye that uses it daily — not that a better set does not
+exist. The plateau is that they are changeable per configuration, in the obvious folder, with no
+code.
 
 ## Verified
 

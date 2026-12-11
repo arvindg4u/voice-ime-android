@@ -1,10 +1,17 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-10
 deciders: owner, agent
 ---
 
 # One turn per take, and the transcript is a subtitle
+
+> **Accepted 2026-12-11.** Recorded as `proposed` because it was written as a correction to ADR 0008
+> and the implementation was still landing when it was committed. It has since landed and been
+> device-verified: the turn boundary is the mic tap / Stop in the shipped build, the caption renders
+> from `interim_input_transcription`, and the mode-dependent buffer discipline is the only path the
+> service takes (`NodalCaptionPolicy.nextBuffer`). The two open questions below are unchanged and are
+> not blockers — neither affects what shipped.
 
 ## Context and Problem Statement
 

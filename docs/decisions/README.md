@@ -25,7 +25,7 @@ proves the two agree.
 | 0006 | [A rolling snapshot release, and a release-variant build that proves the keep rules](0006-rolling-snapshot-and-the-r8-gap.md) | accepted |
 | 0007 | [Two lanes instead of a transport bar](0007-two-lanes-not-a-transport-bar.md) | superseded by 0008 |
 | 0008 | [Silence commits, not release](0008-silence-commits-not-release.md) | superseded by 0009 |
-| 0009 | [One turn per take, and the transcript is a subtitle](0009-one-turn-per-take.md) | proposed |
+| 0009 | [One turn per take, and the transcript is a subtitle](0009-one-turn-per-take.md) | accepted |
 | 0010 | [The text block's height is budgeted, not guessed](0010-the-text-block-is-budgeted.md) | accepted |
 | 0011 | [The plate gets a light variant, as a second material](0011-the-plate-under-light.md) | accepted |
 | 0012 | [The tablet strip is capped and centred, and landscape is its own folder](0012-the-strip-on-a-tablet.md) | superseded in part by 0013 |
