@@ -482,3 +482,30 @@ from the leaf is the honest fix, and it obliges the rest of the chain to follow.
 a frame that actually reads it, and delete it from every frame in between. A warning that
 moves rather than disappears is an unfinished fix — CI is the place it shows up, so re-read
 the build output after a warning fix instead of assuming the count went to zero.
+
+## 22. The warning named four actions; five had the problem
+
+The CI deprecation warning listed exactly what ran:
+
+```
+Node.js 20 is deprecated. The following actions target Node.js 20 ... :
+actions/checkout@v4, actions/setup-java@v4, actions/upload-artifact@v4,
+android-actions/setup-android@v3
+```
+
+Four actions, all real. But `softprops/action-gh-release@v2` declares `using: node20` too —
+confirmed by reading its `action.yml`, the same way as the others — and it does not appear
+on that list, because its step carries `if: github.ref == 'refs/heads/main'` and the branch
+being built is not `main`. The warning is a report about the *executed path*, not about the
+workflow.
+
+Left alone, it would have surfaced later as a fresh warning on the first push to `main`,
+looking like a new problem introduced by whatever that push contained.
+
+The general shape: **a linter, a compiler, or a CI annotation reports on what it reached.**
+That is usually the same set as "what you have", which is why the gap is so easy to miss —
+and never quite the same set for anything conditional, dead-code-eliminated, or behind a flag.
+
+**Rule.** Read a warning list as an upper bound on the problem, not a census of it. Before
+calling a warning clean-up finished, grep the same construct across the whole file — every
+`uses:` in the workflow, not the ones the last run happened to exercise.

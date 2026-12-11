@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Stdlib-only Python: no pip, no JDK. It belongs in its own job because the
       # build job needs it, so an unindexed decision or a lost LEARNINGS tail fails
@@ -48,20 +48,22 @@ jobs:
       VOICEIME_KEY_PASSWORD: ${{ secrets.VOICEIME_KEY_PASSWORD }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
 
       - name: Set up Android SDK
-        # setup-android@v3's default `packages` includes the obsolete `tools`
+        # setup-android's default `packages` includes the obsolete `tools`
         # package, which no longer exists upstream ("Failed to find package
         # 'tools'", 2026-09-15). Override with exactly what compileSdk 34 needs.
-        uses: android-actions/setup-android@v3
+        # (This override was needed at v3 and is kept at v4: the default list is
+        # the action's, not the SDK manager's, and nothing here depends on it.)
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
 
@@ -101,7 +103,7 @@ jobs:
         # Artifact retention is useful but must not hide a successful build when
         # the repository-level Actions storage quota is temporarily exhausted.
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -116,7 +118,7 @@ jobs:
       # that the tag equals versionName.
       - name: Publish rolling snapshot release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: snapshot
           name: Latest build (snapshot)
