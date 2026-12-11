@@ -399,3 +399,36 @@ visible row makes a stale message look intentional.
 both in sync. And when a view's visibility changes from always-on to conditional, audit every
 writer: an always-visible surface forgives a write that never gets cleared, and a conditional one
 does not.
+
+## 19. A test that failed was the defect, not the code
+
+CI came back red on the amplitude work with one failure out of 230:
+
+```
+NodalModePolicyTest > the level falls back gradually, not instantly FAILED
+    java.lang.AssertionError at NodalModePolicyTest.kt:281
+```
+
+The assertion was `afterSilence > 0.5f`. The follower's attack is 0.55, so one step
+from 0 to 0.9 lands at 0.495 — below the threshold before the release even runs. The
+release then keeps 82% of what was there, which is exactly the behaviour the test was
+written to protect. The code was right and the number was invented.
+
+`0.5` is a threshold that *looks* like a specification. It is close to the value the
+code produces, it is round, and it reads as "most of the level survives" — so nothing
+about it invites checking. It had no source: not a measurement, not a documented rate,
+not a previous failure. It was chosen to be true of an implementation that does not
+exist.
+
+Rewritten as a share of the level that actually arrived (`afterSilence > attack * 0.5f`),
+it tests the property rather than a coincidence, and it would still hold if either rate
+were retuned — which is what a test of a smoothing curve should survive.
+
+The same idea as LEARNINGS 11 (a precise-looking statistic is not evidence) applied to
+a test rather than to a claim, and the same fix as LEARNINGS 7 (measure a thing against
+itself, not against a number you assumed).
+
+**Rule.** When a test fails and the code looks right, suspect the threshold before the
+implementation, and ask what *source* the expected number has. A constant an author
+picked to be satisficed by an imagined implementation is not a spec; assert a
+relationship between measured values instead.

@@ -273,13 +273,23 @@ class NodalModePolicyTest {
 
     @Test
     fun `the level falls back gradually, not instantly`() {
-        // Release is slower than attack: a plate that snapped to zero between
-        // every word would read as flicker, which is the classic visualizer
-        // defect the smoothing exists to prevent.
+        // A plate that snapped to zero between every word would read as flicker,
+        // which is the classic visualizer defect the smoothing exists to prevent.
+        //
+        // Asserted as a *share* of what the level was, not as an absolute number:
+        // the earlier version of this test required the value to stay above 0.5,
+        // which was a threshold with nothing behind it. One attack step from 0 to
+        // 0.9 lands at 0.495, so the test failed while the behaviour was correct.
+        // The property that matters is that one quiet step removes less than half
+        // of the level, whatever the rates are.
         val attack = NodalModePolicy.followLevel(0f, 0.9f)
+        assertTrue("attack should have raised the level, was $attack", attack > 0f)
         val afterSilence = NodalModePolicy.followLevel(attack, 0f)
-        assertTrue("must not collapse to zero in one step", afterSilence > 0.5f)
         assertTrue("must have fallen", afterSilence < attack)
+        assertTrue(
+            "one quiet step must keep most of the level, dropped to $afterSilence from $attack",
+            afterSilence > attack * 0.5f,
+        )
     }
 
     @Test
