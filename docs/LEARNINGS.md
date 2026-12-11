@@ -647,3 +647,27 @@ defect was *direction*.
 **Rule.** Before trusting a qualifier folder, state in one sentence which configuration it matches
 and then read its top-level value: `-night` holds what a *night* device should see. If the file
 opens with the palette you would want in daylight, the folders are swapped.
+
+## 29. A duplicate check scoped to one file misses the duplicate that fails the build
+
+The light/dark fix moved the legacy tokens (`ime_surface`, `ime_accent`, …) into
+`ime_transport.xml`, and left the same declarations in `ime_colors.xml`. Both files are in
+`values/`, so aapt2 refused the build:
+
+```
+ERROR: [color/ime_accent] values/ime_colors.xml  values/ime_transport.xml:
+       Resource and asset merger: Duplicate resources
+```
+
+The check that should have caught it ran on every commit and reported clean, because it compared
+resource names **within each file** and never **across the folder**. A `values/` folder is a
+flat namespace: file names are arbitrary, and two files declaring one name collide. Nothing about
+"no duplicates in this file" implies "no duplicates in this folder", and the passing check made
+the gap invisible.
+
+Google states the rule plainly: "If identical resources appear in the same source set, Gradle
+cannot merge them and emits a resource merge error."
+
+**Rule.** Scope a duplicate check to the namespace that actually collides. For Android `values/`
+that is the **folder and its qualifier**, not the file — and for the same reason, check that
+namespace in both the default and every qualifier directory, since each is its own namespace.

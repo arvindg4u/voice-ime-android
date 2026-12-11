@@ -1,19 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- NIGHT-theme NODAL colours.
+<!-- NODAL plate tokens, NIGHT (dark) configuration.
 
      `-night` is selected when `uiMode & UI_MODE_NIGHT_MASK == UI_MODE_NIGHT_YES`,
-     so this file holds the dark palette and `values/` holds the light one.
+     so this file holds the dark palette and `values/` holds the light one. See
+     values/ime_colors.xml for the full note, including why the direction matters.
 
-     **That is the opposite of how this started, and the first version was wrong.**
-     The dark palette was left in `values/` and the light one was put here, which
-     inverted the feature: a device in dark mode got the paper palette and a device
-     in light mode got the ink one, so switching the system theme changed nothing
-     the user could recognise. A qualifier folder is named for the configuration it
-     matches, not for the variant it happens to contain.
-
-     Every ratio is computed, not asserted (WCAG relative luminance), each against
-     the ground of its own theme. The floors match the light file's: text and state
-     hues clear 4.5:1, the lattice clears 3:1 as a non-text element. -->
+     Every ratio is computed against this theme's own ground `#07080A`. -->
 <resources>
     <color name="ime_nodal_ink">#FF07080A</color>       <!-- ink ground -->
     <color name="ime_nodal_sand">#FFE8E0D0</color>      <!-- 15.3:1 settled -->

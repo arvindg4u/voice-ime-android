@@ -1,31 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- IME colour tokens.
+<!-- NODAL plate tokens, LIGHT configuration.
 
-     Legacy M3 tokens (ime_surface, ime_text_*, ime_accent, ime_mic_disabled) are
-     still used by the settings and clipboard screens. On API 31+
-     values-v31/ime_colors.xml overrides them with wallpaper-driven
-     @android:color/system_* refs (crash-free under the system input-method theme
-     — no ?attr/, no M3).
+     Only the plate's own colours live here. The legacy M3 tokens
+     (ime_surface, ime_text_*, ime_accent, ime_on_accent, ime_mic_disabled) are in
+     `ime_transport.xml` — one file per token group, so a name is declared exactly
+     once in this folder. aapt2 rejects duplicates, and two files in the same
+     folder each declaring `ime_accent` is a merge error, not a warning: "if
+     identical resources appear in the same source set, Gradle cannot merge them".
 
-     The NODAL tokens below are deliberately NOT overridden there: a plate has its
-     own material and does not take the wallpaper's hue (ADR 0004). -->
+     One committed material in two lights: paper or ink ground, a figure that reads
+     as sand or as pigment, and four state hues that mean vibration rather than
+     decorate. `values/` holds the LIGHT set and `values-night/` the dark one,
+     because `-night` is named for the configuration it matches.
+
+     Every ratio is computed, not asserted, against this theme's own ground
+     `#EDEEF2`: text and state hues clear 4.5:1, the lattice clears 3:1 as a
+     non-text element. See ADR 0004 and ADR 0011. -->
 <resources>
-    <!-- legacy M3 tokens -->
-    <color name="ime_surface">#FF1F1F1F</color>
-    <color name="ime_text_primary">#FFF2F2F2</color>
-    <color name="ime_text_secondary">#FFC7C7C7</color>
-    <color name="ime_accent">#FF6750A4</color>
-    <color name="ime_on_accent">#FFFFFFFF</color>
-    <color name="ime_mic_disabled">#FF3C3C3C</color>
-
-    <!-- NODAL plate tokens (see docs/decisions/0004-one-committed-world.md).
-         One committed material in two lights: paper or ink ground, a figure that
-         reads as sand or as pigment, and four state hues that mean vibration rather
-         than decorate. `values/` holds the LIGHT set and values-night/ the dark one,
-         because `-night` is named for the configuration it matches.
-         that mean vibration rather than decorate. Every ratio is measured against
-         ime_nodal_ink; the tokens that carry text clear 4.5:1 and the lattice
-         clears 3:1. -->
     <color name="ime_nodal_ink">#FFEDEEF2</color>       <!-- paper ground -->
     <color name="ime_nodal_sand">#FF1A1B1F</color>      <!-- 14.8:1 settled -->
     <color name="ime_nodal_sand_dim">#FF5A5C66</color>  <!--  5.7:1 secondary -->
@@ -34,15 +25,16 @@
     <color name="ime_nodal_settle">#FF0B6E7C</color>    <!--  5.1:1 settling -->
     <color name="ime_nodal_error">#FF8A5A00</color>     <!--  5.1:1 error -->
 
-    <!-- The status dot carries the same state as the plate, so it must agree
-         with the figure it sits on: same four hues, no fifth colour invented for
-         a fifth mood (ADR 0004). -->
+    <!-- The status dot carries the same state as the plate, so it must agree with
+         the figure it sits on: same four hues, no fifth colour invented for a
+         fifth mood. Aliases rather than copies, so they follow the theme with no
+         second declaration per configuration. -->
     <color name="ime_dot_idle">@color/ime_nodal_line</color>
     <color name="ime_dot_recording">@color/ime_nodal_listen</color>
     <color name="ime_dot_uploading">@color/ime_nodal_settle</color>
     <color name="ime_dot_error">@color/ime_nodal_error</color>
 
     <!-- Kept for WaveformView, which the plate replaced but which is still in the
-         tree; remove both together (ADR 0005). -->
+         tree; remove both together. -->
     <color name="ime_wave_bar">@color/ime_nodal_listen</color>
 </resources>

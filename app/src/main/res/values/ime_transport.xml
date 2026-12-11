@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Key's own tokens, for the **light** configuration.
+<!-- The legacy M3 tokens and the Key's own tokens, LIGHT configuration.
+
+     The legacy tokens live here rather than in `ime_colors.xml` so that each name
+     is declared exactly once in this folder — two files in the same folder both
+     declaring `ime_accent` is a merge error, and this was one.
+
+     The Key's tokens, for the **light** configuration.
 
      Kept in the accent's family rather than the plate's: the plate is a material
      with its own committed world (ADR 0004, ADR 0011), and the control that drives
