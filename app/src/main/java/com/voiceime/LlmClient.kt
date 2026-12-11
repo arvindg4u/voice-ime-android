@@ -659,7 +659,7 @@ class LlmClient {
         val start = rotationStart(startIndex, keys.size)
         for (i in keys.indices) {
             val idx = (start + i) % keys.size
-            val outcome = liveAttempt(host, baseUrl, keys[idx], model, pcm, smartMode)
+            val outcome = liveAttempt(host, keys[idx], model, pcm, smartMode)
             when (outcome) {
                 is LiveOutcome.Done -> {
                     debugLog("live", "transcript key=$idx chars=${outcome.text.length}")
@@ -728,7 +728,6 @@ class LlmClient {
      */
     private suspend fun liveAttempt(
         host: String,
-        baseUrl: String,
         key: String,
         model: String,
         pcm: ByteArray,
@@ -738,7 +737,7 @@ class LlmClient {
         liveResult = deferred
         val transcript = StringBuilder()
         val lastTranscriptMs = AtomicLong(0L)
-        val raw = buildLiveAttemptSocket(host, baseUrl, key, deferred, transcript, lastTranscriptMs)
+        val raw = buildLiveAttemptSocket(host, key, deferred, transcript, lastTranscriptMs)
         inFlightRaw = raw
         // Everything after the aliases are published runs inside the try so
         // the finally below always unpublishes them. An early return from a
@@ -770,10 +769,13 @@ class LlmClient {
      * Builds the raw socket for one attempt, wiring server callbacks to
      * [deferred]: interim hypotheses replace the running text, finals append,
      * turn-complete and close commit, failures map to rotate/fail outcomes.
+     *
+     * Takes the already-resolved [host] and no base URL: the caller derives the
+     * host with [liveHost] and the path is fixed, so a base URL here would be a
+     * parameter nothing downstream can use.
      */
     private fun buildLiveAttemptSocket(
         host: String,
-        baseUrl: String,
         key: String,
         deferred: CompletableDeferred<LiveOutcome>,
         transcript: StringBuilder,

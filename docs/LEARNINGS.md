@@ -459,3 +459,26 @@ the functions do not have.
 API will be removed — read *why* it was deprecated before deciding the fix is cosmetic. And when
 a conversion has two steps, ask what unit the value is in at the midpoint: an expression that
 cancels out to roughly the right answer hides whichever half is wrong.
+
+## 21. Fixing a warning can move it instead of removing it
+
+The `baseUrl` warning was "Parameter 'baseUrl' is never used" on
+`livePath(baseUrl, key)`. Removing it from that function moved the same warning one
+ring up the chain: `buildLiveAttemptSocket(host, baseUrl, key, …)` no longer used its
+`baseUrl`, and past that `liveAttempt(host, baseUrl, key, …)` no longer used its own.
+Three functions carried the parameter; only the leaf ever failed to read it.
+
+CI caught this, not the local checks. A grep for `scaledDensity` or a brace balance says
+nothing about whether a parameter became unused one call away, and the only other signal
+would have been reading the whole call chain — which is exactly what the warning's own
+text is a shortcut for.
+
+The lesson is about the shape of a pass-through parameter. `liveTranscribe` genuinely uses
+its `baseUrl` (it calls `liveHost(baseUrl)`), so the value is real at the top of the chain;
+everything below it was handed the original argument and never consulted it. Removing it
+from the leaf is the honest fix, and it obliges the rest of the chain to follow.
+
+**Rule.** When you delete a parameter, follow the value up the call chain until it reaches
+a frame that actually reads it, and delete it from every frame in between. A warning that
+moves rather than disappears is an unfinished fix — CI is the place it shows up, so re-read
+the build output after a warning fix instead of assuming the count went to zero.
