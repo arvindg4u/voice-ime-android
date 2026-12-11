@@ -19,4 +19,9 @@
     <dimen name="clip_popup_height">320dp</dimen>
     <dimen name="clip_popup_row_min_height">48dp</dimen>
     <dimen name="clip_popup_text_size">14sp</dimen>
+
+    <!-- Settings screen: the horizontal gutter on the outer column. 16dp is the
+         Material 3 default body inset; the rows inside a card add their own 16dp
+         so text lines up with the card's inner padding, not with its edge. -->
+    <dimen name="settings_gutter">16dp</dimen>
 </resources>

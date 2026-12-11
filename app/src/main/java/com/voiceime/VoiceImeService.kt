@@ -1023,6 +1023,11 @@ class VoiceImeService : InputMethodService() {
         }
         lastWav = null
         val capped = ClipboardPolicy.truncateCommit(text)
+        // Hand the transcript to the settings screen's "last heard" line, so the
+        // mic can be proven from outside a text field. Memory only — nothing is
+        // written to disk. This is the committed text, not an interim hypothesis:
+        // it is evidence of what the recogniser actually heard.
+        LastTranscript.put(this, capped)
         val saveJob = maybeSaveClip(capped)
         copyTranscriptToClipboard(capped)
         commitTranscriptToInput(capped)

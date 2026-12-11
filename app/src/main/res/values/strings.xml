@@ -97,4 +97,37 @@
     <string name="clipboard_unpinned">Unpinned</string>
     <string name="clipboard_too_large">Clip too large — not saved</string>
     <string name="ime_commit_truncated">Long transcript truncated to 32k characters</string>
+
+    <!-- Expressive redesign: row labels, group headers, and status surfaces.
+         The status/notice copy above is unchanged and still used; these are the
+         labels the new rows read from. -->
+    <string name="settings_group_setup">Setup</string>
+    <string name="settings_group_connection">Connection</string>
+    <string name="settings_group_endpoint">Endpoint</string>
+    <string name="settings_group_prompt">Prompt</string>
+    <string name="settings_last_heard">Last heard</string>
+    <string name="settings_last_heard_empty">Nothing recorded yet. Hold the mic in the keyboard and speak to test it.</string>
+    <string name="settings_row_api_key">API key</string>
+    <string name="settings_row_model">Model</string>
+    <string name="settings_row_advanced">Advanced</string>
+    <string name="settings_row_base_url">Base URL</string>
+    <string name="settings_row_base_url_hint">Leave empty for Google\'s default</string>
+    <string name="settings_row_custom_prompt">Custom instruction</string>
+    <string name="settings_row_custom_prompt_hint">Sent with every take</string>
+    <string name="settings_row_floating">Floating button</string>
+    <string name="settings_row_clipboard">Save clipboard history</string>
+    <string name="settings_value_set">Set</string>
+    <string name="settings_value_unset">Not set</string>
+    <string name="settings_value_empty">Empty</string>
+    <string name="settings_value_default">Default</string>
+    <string name="settings_unsaved">Unsaved changes</string>
+    <string name="settings_all_saved">All saved</string>
+    <string name="settings_pill_live">Live</string>
+    <string name="settings_pill_off">Off</string>
+    <string name="settings_pill_ok">Ready</string>
+    <string name="settings_test_ready">Key set, model valid</string>
+    <string name="settings_test_needs_key">Add an API key to test</string>
+    <string name="settings_open_settings_action">Open settings</string>
+    <string name="settings_keyboard_title">Keyboard</string>
+    <string name="settings_floating_title">Floating button</string>
 </resources>

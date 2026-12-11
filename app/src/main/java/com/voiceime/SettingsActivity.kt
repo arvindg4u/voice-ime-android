@@ -3,14 +3,19 @@ package com.voiceime
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.ColorUtils
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.TypedValue
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -34,6 +39,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var keyboardStatus: TextView
     private val llm by lazy { LlmClient() }
 
+    /** Set once the initial values are loaded, so loading them is not an "edit". */
+    private var dirtyTracking = false
+
     companion object {
         private val MODEL_PATTERN = Regex("^[A-Za-z0-9._-]+$")
     }
@@ -51,10 +59,17 @@ class SettingsActivity : AppCompatActivity() {
         keyboardStatus = findViewById(R.id.settingsKeyboardStatus)
         protectApiKeyField()
 
-        baseUrlField.setText(settings.baseUrl)
-        apiKeyField.setText(settings.apiKeys.joinToString("\n"))
-        modelField.setText(settings.model)
-        customPromptField.setText(settings.customPrompt)
+        // Snapshot of the stored values, so "unsaved" means "differs from disk"
+        // rather than "someone typed and deleted a character".
+        savedBaseUrl = settings.baseUrl
+        savedApiKeys = settings.apiKeys.joinToString("\n")
+        savedModel = settings.model
+        savedPrompt = settings.customPrompt
+
+        baseUrlField.setText(savedBaseUrl)
+        apiKeyField.setText(savedApiKeys)
+        modelField.setText(savedModel)
+        customPromptField.setText(savedPrompt)
 
         findViewById<MaterialButton>(R.id.settingsSave).setOnClickListener { save() }
         findViewById<MaterialButton>(R.id.settingsTest).setOnClickListener { test() }
@@ -80,6 +95,213 @@ class SettingsActivity : AppCompatActivity() {
         smartSwitch.setOnCheckedChangeListener { _, checked ->
             settings.smartMode = checked
         }
+
+        wireRows()
+        wireDirtyTracking()
+        refreshValueColumns()
+        refreshLastHeard()
+        dirtyTracking = true
+        refreshDirtyState()
+    }
+
+    /** Stored values, kept so [refreshDirtyState] can compare against them. */
+    private var savedBaseUrl = ""
+    private var savedApiKeys = ""
+    private var savedModel = ""
+    private var savedPrompt = ""
+
+    /**
+     * Rows open a sheet that hosts the field. The field itself never moves: the
+     * sheet's EditText *is* the one in this layout, re-parented into the sheet's
+     * container and put back when the sheet closes, so there is one source of
+     * truth and the save path is untouched.
+     */
+    private fun wireRows() {
+        findViewById<View>(R.id.settingsRowApiKey).setOnClickListener {
+            showFieldSheet(R.id.settingsApiKeyLayout, R.string.settings_row_api_key)
+        }
+        findViewById<View>(R.id.settingsRowModel).setOnClickListener {
+            showFieldSheet(R.id.settingsModel, R.string.settings_row_model)
+        }
+        findViewById<View>(R.id.settingsRowAdvanced).setOnClickListener {
+            showAdvancedSheet()
+        }
+    }
+
+    /** Re-parent one field into a sheet, then hand it back on dismiss. */
+    private fun showFieldSheet(fieldId: Int, titleRes: Int) {
+        val host = findViewById<ViewGroup>(R.id.settingsFieldHost)
+        val field = findViewById<View>(fieldId)
+        val originalParent = field.parent as ViewGroup
+        val originalIndex = originalParent.indexOfChild(field)
+        originalParent.removeView(field)
+        field.visibility = View.VISIBLE
+        host.addView(field, matchWidthParams())
+        host.visibility = View.VISIBLE
+        MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setView(host)
+            .setPositiveButton(android.R.string.ok) { _, _ -> }
+            .setOnDismissListener {
+                host.removeView(field)
+                host.visibility = View.GONE
+                originalParent.addView(field, originalIndex)
+                field.visibility = View.GONE
+                refreshValueColumns()
+            }
+            .show()
+    }
+
+    private fun matchWidthParams() =
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+
+    private fun showAdvancedSheet() {
+        val host = findViewById<ViewGroup>(R.id.settingsFieldHost)
+        host.removeAllViews()
+        host.visibility = View.VISIBLE
+        val rows = listOf(
+            findViewById<View>(R.id.settingsBaseUrl),
+            findViewById<View>(R.id.settingsCustomPrompt),
+        )
+        val parents = rows.map { it.parent as ViewGroup }
+        val indices = rows.mapIndexed { i, v -> parents[i].indexOfChild(v) }
+        rows.forEachIndexed { i, v ->
+            parents[i].removeView(v)
+            v.visibility = View.VISIBLE
+            host.addView(v, matchWidthParams())
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_row_advanced)
+            .setView(host)
+            .setPositiveButton(android.R.string.ok) { _, _ -> }
+            .setOnDismissListener {
+                rows.forEachIndexed { i, v ->
+                    host.removeView(v)
+                    parents[i].addView(v, indices[i])
+                    v.visibility = View.GONE
+                }
+                host.visibility = View.GONE
+                refreshValueColumns()
+            }
+            .show()
+    }
+
+    /**
+     * State is encoded in **form** as well as in text: the strip colour and the
+     * pill carry it, so the surface reads at a glance before the sentence does.
+     *
+     * Three tones, from the theme rather than from literals, so dynamic colour
+     * keeps working: `colorPrimary` for the thing that is blocking, the tertiary
+     * role for a healthy state, and `colorError` for a stopped service.
+     */
+    private fun refreshPills(floatingEnabled: Boolean, floatingStatusRes: Int) {
+        val disabled = keyboardStatus.text == getString(R.string.settings_keyboard_status_disabled)
+        val stripColor = if (disabled) {
+            attrColor(com.google.android.material.R.attr.colorPrimary)
+        } else {
+            tertiaryColor()
+        }
+        findViewById<View>(R.id.settingsKeyboardStrip)?.setBackgroundColor(stripColor)
+        setPill(
+            R.id.settingsKeyboardPill,
+            if (disabled) R.string.settings_pill_off else R.string.settings_pill_ok,
+            stripColor,
+        )
+
+        val stalled = floatingStatusRes == R.string.settings_floating_status_stalled
+        val floatingColor = when {
+            stalled -> attrColor(com.google.android.material.R.attr.colorError)
+            floatingEnabled -> tertiaryColor()
+            else -> attrColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+        }
+        setPill(
+            R.id.settingsFloatingPill,
+            if (floatingEnabled) R.string.settings_pill_live else R.string.settings_pill_off,
+            floatingColor,
+        )
+    }
+
+    /** A pill: the tint in the text, the tint at low alpha behind it. */
+    private fun setPill(id: Int, textRes: Int, color: Int) {
+        val pill = findViewById<TextView>(id) ?: return
+        pill.setText(textRes)
+        pill.setTextColor(color)
+        pill.background = GradientDrawable().apply {
+            cornerRadius = resources.displayMetrics.density * 6f
+            setColor(ColorUtils.setAlphaComponent(color, 0x26))
+        }
+    }
+
+    /** Resolve a theme attribute to an ARGB colour, for runtime state tints. */
+    private fun attrColor(attr: Int): Int {
+        val typed = TypedValue()
+        if (!theme.resolveAttribute(attr, typed, true)) return 0
+        return if (typed.resourceId != 0) getColor(typed.resourceId) else typed.data
+    }
+
+    /** The theme's tertiary role — the colour this design uses for "healthy". */
+    private fun tertiaryColor(): Int = attrColor(com.google.android.material.R.attr.colorTertiary)
+
+    /** The value column answers "is my key set?" without opening anything. */
+    private fun refreshValueColumns() {
+        findViewById<TextView>(R.id.settingsApiKeyValue)?.setText(
+            if (apiKeyField.text.isNullOrBlank()) {
+                R.string.settings_value_unset
+            } else {
+                R.string.settings_value_set
+            },
+        )
+        val model = modelField.text?.toString().orEmpty()
+        findViewById<TextView>(R.id.settingsModelValue)?.text =
+            model.ifEmpty { getString(R.string.settings_value_default) }
+    }
+
+    /**
+     * The last transcript, if the keyboard produced one since this process
+     * started. Memory only — nothing is written to disk, and the line is what the
+     * service already had for the take.
+     */
+    private fun refreshLastHeard() {
+        val line = LastTranscript.get(this)
+        val view = findViewById<TextView>(R.id.settingsLastHeard) ?: return
+        view.text = line.ifEmpty { getString(R.string.settings_last_heard_empty) }
+    }
+
+    /** Every field edit re-evaluates the bar. One listener, not a framework. */
+    private fun wireDirtyTracking() {
+        baseUrlField.onTextChanged { refreshDirtyState() }
+        apiKeyField.onTextChanged { refreshDirtyState() }
+        modelField.onTextChanged { refreshDirtyState() }
+        customPromptField.onTextChanged { refreshDirtyState() }
+    }
+
+    private fun TextInputEditText.onTextChanged(block: () -> Unit) {
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) =
+                block()
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+    }
+
+    /**
+     * The bar carries the state, so Save is disabled while clean. Comparing
+     * against the loaded values rather than counting edits means undoing a change
+     * returns to clean, which is what a person expects.
+     */
+    private fun refreshDirtyState() {
+        if (!dirtyTracking) return
+        val dirty = baseUrlField.text?.toString().orEmpty() != savedBaseUrl ||
+            apiKeyField.text?.toString().orEmpty() != savedApiKeys ||
+            modelField.text?.toString().orEmpty() != savedModel ||
+            customPromptField.text?.toString().orEmpty() != savedPrompt
+        findViewById<MaterialButton>(R.id.settingsSave)?.isEnabled = dirty
+        findViewById<TextView>(R.id.settingsDirtyLabel)?.setText(
+            if (dirty) R.string.settings_unsaved else R.string.settings_all_saved,
+        )
     }
 
     override fun onResume() {
@@ -95,6 +317,8 @@ class SettingsActivity : AppCompatActivity() {
             else -> R.string.settings_floating_status_on
         }
         findViewById<TextView>(R.id.settingsFloatingStatus)?.setText(floatingStatusRes)
+        refreshLastHeard()
+        refreshPills(floatingEnabled, floatingStatusRes)
         findViewById<MaterialButton>(R.id.settingsEnableFloating)?.setText(
             if (floatingEnabled) {
                 R.string.settings_manage_floating
