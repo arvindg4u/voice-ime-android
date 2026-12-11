@@ -7,7 +7,6 @@ import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
@@ -325,9 +324,8 @@ class NodalCaptionView @JvmOverloads constructor(
      * One wrapped block for the **newest** words that fit, with a leading ellipsis
      * when earlier words were dropped.
      *
-     * `TextUtils.TruncateAt.START` cannot do this, and the failure is silent.
-     * AOSP's `StaticLayout` only ellipsizes from the start when the layout is a
-     * single line:
+     * `TextUtils.TruncateAt.START` cannot do this, and the failure is silent. AOSP's
+     * `StaticLayout` only start-ellipsizes when the layout is a single line:
      *
      * ```
      * // We only support start ellipsis on a single line
@@ -337,17 +335,32 @@ class NodalCaptionView @JvmOverloads constructor(
      * }
      * ```
      *
-     * `TextView` documents the same limit from the other side: "If setMaxLines has
-     * been used to set two or more lines, only END and MARQUEE are supported (other
-     * ellipsizing types will not do anything)". So with a multi-line budget the
-     * old ellipsize call did nothing at all and the block simply grew — the
-     * reported "just continuing", with the third line spilling past its space.
+     * `TextView` documents the same limit: "If setMaxLines has been used to set two
+     * or more lines, only END and MARQUEE are supported (other ellipsizing types will
+     * not do anything)".
      *
-     * The tail is therefore trimmed in the *source* before the layout is built.
-     * The trim is estimated from the paint and then verified, because measuring a
-     * fitting estimate is cheaper than laying the whole transcript out and asking
-     * it where the last lines begin: this runs on every interim update, which can
-     * be several times a second.
+     * **Ask the layout, do not guess.** Two cheaper approaches were tried and both
+     * were wrong here:
+     *
+     * 1. A character-width estimate (`width / measureText("n")`) plus a few
+     *    proportional trims. The estimate is poor for prose, the loop ran out of
+     *    passes with the text still two lines tall, and the layout's own
+     *    end-ellipsis caught the overflow — which is what put an ellipsis at
+     *    **both** ends in landscape, with the newest words inside the second one.
+     * 2. Bisecting for the largest tail that fits. Correct, but a dozen full layouts
+     *    per update, and this runs on every interim hypothesis.
+     *
+     * Instead: lay the text out once and ask it where its last [maxLines] lines
+     * begin. Wrapping is deterministic and the width has not changed, so that
+     * substring occupies exactly those lines — no search, two or three layouts, and
+     * the newest words are kept to the character rather than to an estimate's
+     * accuracy.
+     *
+     * `buildLayout` no longer ellipsizes at the end at all. This function guarantees
+     * the result fits, so there is nothing for an end-ellipsis to catch — and a
+     * clamp cannot silently cut words this function has already measured. If it were
+     * ever wrong, `onDraw` clips to the measured height, which is a visible bound
+     * rather than a silent rewrite of the text.
      */
     private fun layoutTail(
         source: String,
@@ -355,35 +368,33 @@ class NodalCaptionView @JvmOverloads constructor(
         width: Int,
         maxLines: Int,
     ): StaticLayout {
-        val perLine = (width / paint.measureText("n").coerceAtLeast(1f))
-            .toInt()
-            .coerceAtLeast(1)
-        // Generous: the margin pays for the leading ellipsis and for the estimate
-        // being wrong on the optimistic side. Over-long tails are trimmed below.
-        var start = (source.length - (perLine * maxLines + perLine / 2)).coerceAtLeast(0)
+        if (source.isEmpty() || maxLines <= 0) return buildLayout(source, paint, width, maxLines)
+
+        // The common case: it all fits, so nothing is dropped and there is no
+        // leading ellipsis.
+        val whole = buildLayout(source, paint, width, maxLines)
+        if (whole.lineCount <= maxLines) return whole
+
+        // Exactly where the last `maxLines` lines of the full layout begin. This is
+        // the boundary wanted, read off the layout that was just built rather than
+        // searched for.
+        var start = whole.getLineStart(whole.lineCount - maxLines)
         if (start > 0) {
-            // Prefer a word boundary, but only a nearby one — searching far would
-            // leave the block short of the space it was given.
+            // Cut on a word boundary if one is close by; a layout's line start falls
+            // between words but not necessarily where the ellipsis wants it.
             val space = source.indexOf(' ', start)
-            if (space in start until (start + perLine)) start = space + 1
+            if (space in start until (start + NO_BREAK_SEARCH)) start = space + 1
         }
-        var tail = source.substring(start)
-        var layout = buildLayout(prefixFor(start) + tail, paint, width, maxLines)
-        var passes = 0
-        while (layout.lineCount > maxLines && passes < MAX_TAIL_PASSES && tail.length > 1) {
-            passes++
-            // Drop the *excess* lines' share, not a whole extra line's: the tail
-            // is `layout.lineCount` lines long, so `over` of them is
-            // `over / lineCount` of its characters. Using `over + 1` here dropped
-            // everything but the last word on a one-line budget, which is how a
-            // landscape strip ended up showing a single character.
-            val over = layout.lineCount - maxLines
-            val drop = ((over.toLong() * tail.length) / layout.lineCount)
-                .toInt()
-                .coerceAtLeast(1)
-            start += drop.coerceAtMost(tail.length - 1)
-            tail = source.substring(start)
-            layout = buildLayout(prefixFor(start) + tail, paint, width, maxLines)
+        var layout = buildLayout(prefixFor(start) + source.substring(start), paint, width, maxLines)
+        var guard = 0
+        // The ellipsis is a word the tail did not have, so it can push the first word
+        // onto a line of its own. Retreat one word at a time — bounded, and in
+        // practice it happens once or not at all.
+        while (layout.lineCount > maxLines && guard < MAX_TAIL_PASSES && start < source.length - 1) {
+            guard++
+            val prev = source.lastIndexOf(' ', (start - 1).coerceAtLeast(0))
+            start = if (prev in 0 until start) prev + 1 else start + 1
+            layout = buildLayout(prefixFor(start) + source.substring(start), paint, width, maxLines)
         }
         return layout
     }
@@ -392,11 +403,12 @@ class NodalCaptionView @JvmOverloads constructor(
     private fun prefixFor(droppedChars: Int): String = if (droppedChars > 0) ELLIPSIS else ""
 
     /**
-     * One wrapped block, ellipsized at the end only as a last resort.
+     * One wrapped block. **No ellipsize mode**, deliberately.
      *
-     * `TruncateAt.END` is the one truncation mode multi-line layouts implement, so
-     * it is the safety net: [layoutTail] has already trimmed the tail to fit, and
-     * this catches the case where it could not.
+     * [layoutTail] trims the source until it fits and measures the result, so a
+     * layout returned from there is known to fit; an ellipsize mode would only be a
+     * second, invisible truncation on top of a measurement that already happened —
+     * and it was the one that cut the newest words. See the note there.
      */
     private fun buildLayout(
         source: String,
@@ -409,7 +421,6 @@ class NodalCaptionView @JvmOverloads constructor(
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(false)
             .setMaxLines(maxLines)
-            .setEllipsize(TextUtils.TruncateAt.END)
             .build()
 
     private fun contentHeightPx(): Int {
@@ -473,7 +484,19 @@ class NodalCaptionView @JvmOverloads constructor(
         const val ELLIPSIS = "… "
 
         /** Bound on the trim pass, so a pathological width cannot spin. */
+        /**
+         * Bound on the retreat loop after the ellipsis is prepended. A cap, not a
+         * fixed cost: it exits as soon as the block fits, and the first attempt
+         * usually does.
+         */
         const val MAX_TAIL_PASSES = 3
+
+        /**
+         * How far ahead to look for a space when choosing a cut point. Bounded on
+         * purpose: searching the whole string for a nearby word boundary would
+         * sometimes leave the block well short of the space it was given.
+         */
+        const val NO_BREAK_SEARCH = 24
 
         /** Chrome the ceiling subtracts; mirrors the dimens the layout uses. */
         const val ROOT_VERTICAL_PADDING_DP = 8
