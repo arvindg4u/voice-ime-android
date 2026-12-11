@@ -13,9 +13,16 @@
      still visibly heavier than the phone in both orientations, because the pill only
      scales 1.18x while the icon would have scaled 1.33x.
 
-     Only the two values that scale are repeated here; the radius and the gap are
-     already right on a large screen and stay in values/ime_transport.xml. -->
+     The radius is a length like any other and has to scale with the pill, or the key
+     stops being a lozenge. On a phone the radius is exactly half the 44dp height, so
+     the ends are true semicircles; left at 22dp under a 52dp pill the ends would be
+     flatter than semicircles and the key would read as a rounded rectangle. 26dp
+     makes it half of 52dp again, keeping the shape's identity as the height changes.
+
+     Only the values that scale are repeated here; the gap is already right on a large
+     screen and stays in values/ime_transport.xml. -->
 <resources>
     <dimen name="voice_transport_icon">22dp</dimen>
     <dimen name="voice_transport_padding">22dp</dimen>
+    <dimen name="voice_transport_radius">26dp</dimen>
 </resources>

@@ -23,4 +23,11 @@
     <dimen name="voice_wave_height">30dp</dimen>
     <!-- 52dp -> 44dp: the phone height, on a wider bar. -->
     <dimen name="voice_transport_height">44dp</dimen>
+    <!-- The pill's corner radius has to follow its height, because a lozenge is one
+         whose radius is exactly half the height. values-sw600dp/ime_transport.xml
+         raises it to 26dp for the 52dp portrait pill; left at 26dp under this 44dp
+         one the ends would be flatter than semicircles, and the key would read as a
+         rounded rectangle rather than as the oblong the design is built on. 22dp is
+         half of 44dp, so the shape survives the height change. -->
+    <dimen name="voice_transport_radius">22dp</dimen>
 </resources>
