@@ -19,6 +19,11 @@
 <resources>
     <color name="ime_nodal_ink">#FFEDEEF2</color>       <!-- paper ground -->
     <color name="ime_nodal_sand">#FF1A1B1F</color>      <!-- 14.8:1 settled -->
+    <!-- The plate's particles, which are decorative and NOT the transcript's text.
+         Sharing ime_nodal_sand made them near-black on paper, because that token is
+         tuned for words. Warm tan, 4.52:1 on the light ground: visible, softer than
+         the text it sits under, and still reads as sand. -->
+    <color name="ime_nodal_grain">#FF7A6A50</color>     <!--  4.5:1 grains -->
     <color name="ime_nodal_sand_dim">#FF5A5C66</color>  <!--  5.7:1 secondary -->
     <color name="ime_nodal_line">#FF82858F</color>      <!--  3.2:1 lattice -->
     <color name="ime_nodal_listen">#FFC42A0E</color>    <!--  4.9:1 capturing -->

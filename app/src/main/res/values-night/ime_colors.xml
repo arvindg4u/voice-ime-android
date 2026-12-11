@@ -9,6 +9,10 @@
 <resources>
     <color name="ime_nodal_ink">#FF07080A</color>       <!-- ink ground -->
     <color name="ime_nodal_sand">#FFE8E0D0</color>      <!-- 15.3:1 settled -->
+    <!-- The plate's particles. Same value as ime_nodal_sand here on purpose: on the
+         dark ground that token already reads as a lit scatter rather than as type, so
+         the role only needed splitting where the two disagreed (values/, light). -->
+    <color name="ime_nodal_grain">#FFE8E0D0</color>     <!-- 15.3:1 grains -->
     <color name="ime_nodal_sand_dim">#FFA8A296</color>  <!--  7.9:1 secondary -->
     <color name="ime_nodal_line">#FF5C616C</color>      <!--  3.2:1 lattice -->
     <color name="ime_nodal_listen">#FFFF4D2E</color>    <!--  6.1:1 capturing -->

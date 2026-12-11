@@ -732,3 +732,26 @@ and the tie is broken by precedence, not by combining. Nothing is added; one fol
 folders each specify a different axis, add the folder that specifies both (`values-sw600dp-land/`)
 rather than assuming they layer — and apply Google's "precedence is more important than the number
 of qualifiers that exactly match" to predict which one a given device gets.
+
+## 33. One token serving two roles fails at the role no one was looking at
+
+`ime_nodal_sand` was the transcript's **body text** — deliberately near-black, and the file's own
+comment recorded its ratio on paper, 14.8:1, because a comment must show the work. `NodalPlateView`
+also painted its particles with it. On a dark ground that coincidence is invisible: the two roles
+want nearly the same colour anyway, so a shared token costs nothing and looks deliberate. In light
+mode the same sharing hands a decorative scatter the one colour a decorative scatter must not be —
+the darkest thing on the screen — and the plate reads as though its particles had been switched off
+or drawn in ink. The reported symptom was "particles are now black in light mode", which sounds
+like a wrong colour and is actually a wrong *model*: one token, two roles, and the roles only
+diverge in the theme nobody had rendered yet.
+
+The fix is a second token (`ime_nodal_grain`), not a different value in the first. Giving
+`ime_nodal_sand` a mid-tone would have fixed the plate by breaking the text — the two roles need
+opposite contrast (14.8:1 for words read for meaning, 4.5:1 for a decorative field the eye should
+not catch on), and no single value satisfies both.
+
+**Rule.** When two elements share a colour token, name the role out loud for each. If the roles
+answer to different constraints — legibility versus decoration, content versus ornament — they are
+two tokens, even where they happen to hold the same value in one theme. Test it per theme: a shared
+token that is transitional rather than a decision will look correct in whichever theme was built
+first, which is exactly the theme least likely to be re-examined.

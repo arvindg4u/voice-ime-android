@@ -73,6 +73,24 @@ class NodalPlateView @JvmOverloads constructor(
     private val sand: Int = color(R.color.ime_nodal_sand, DEFAULT_SAND)
 
     /**
+     * The sand's own colour, separate from [sand].
+     *
+     * These were one token, and that is what made the grains black in light mode:
+     * `ime_nodal_sand` is the **transcript's body text**, so it is a near-black
+     * tuned for 14.8:1 on paper — correct for words, far too heavy for a decorative
+     * scatter that covers the whole plate. The plate leads the room's accent and is
+     * decorative (`importantForAccessibility = NO`); the text is the content. Two
+     * roles, two tokens.
+     *
+     * A warm tan rather than a grey, so it still reads as sand: `#7A6A50` sits at
+     * 4.52:1 on the light ground, against the near-black's 14.8:1 and the lattice
+     * line's 3.18:1 — visible, and softer than the words it sits under. On the dark
+     * ground the same role is already right (`#E8E0D0`, 15.3:1), so only the light
+     * value moves.
+     */
+    private val grain: Int = color(R.color.ime_nodal_grain, DEFAULT_GRAIN)
+
+    /**
      * The top-of-plate light. Was a hardcoded dark constant while the plate was
      * dark-only; on paper that same wash is a shadow lying across the figure, which
      * is what hid the grains in light mode. Read from the theme so each ground gets
@@ -129,7 +147,7 @@ class NodalPlateView @JvmOverloads constructor(
         // The plate is decorative; the transport pill carries the real state for
         // assistive tech.
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        dustPaint.color = sand
+        dustPaint.color = grain
         groundPaint.color = ink
     }
 
@@ -366,6 +384,7 @@ class NodalPlateView @JvmOverloads constructor(
         private const val DEFAULT_GLOW = 0xFFFBFCFF.toInt()
         private const val DEFAULT_INK = 0xFFEDEEF2.toInt()
         private const val DEFAULT_SAND = 0xFF1A1B1F.toInt()
+        private const val DEFAULT_GRAIN = 0xFF7A6A50.toInt()
         private const val DEFAULT_LINE = 0xFF82858F.toInt()
         private const val DEFAULT_LISTEN = 0xFFC42A0E.toInt()
         private const val DEFAULT_SETTLE = 0xFF0B6E7C.toInt()
