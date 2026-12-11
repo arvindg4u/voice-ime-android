@@ -251,6 +251,60 @@ object NodalModePolicy {
         return Mode(m = COARSE_M + band, n = COARSE_N + band * 2)
     }
 
+    // ── live amplitude ───────────────────────────────────────────────────
+
+    /**
+     * One step of the level follower: fast attack, gradual release.
+     *
+     * The recorder pushes a level per audio chunk, and the amplitude inside a
+     * single syllable swings several times, so driving the plate with the raw value
+     * makes it strobe rather than move. Attack is immediate so a word lights the
+     * plate on its first chunk; release is gradual so it fades instead of snapping
+     * back. That asymmetry is what makes the plate read as driven by a voice rather
+     * than as a needle on a meter.
+     */
+    fun followLevel(current: Float, next: Float): Float {
+        val from = current.coerceIn(0f, 1f)
+        val target = next.coerceIn(0f, 1f)
+        val rate = if (target > from) ATTACK_RATE else RELEASE_RATE
+        return from + (target - from) * rate
+    }
+
+    /**
+     * Movement of the grain field at [level]: the phase's base jitter, scaled by how
+     * loud the voice is.
+     *
+     * **The figure deliberately does not change with loudness.** A plate's nodal
+     * pattern is fixed by its mode; redrawing the pattern per syllable would read as
+     * noise and would make the plate lie about what it depicts. What a voice changes
+     * is how violently the *unsettled* grains are thrown — which is what
+     * [jitterForPhase] already models — so the level scales that.
+     *
+     * [LEVEL_FLOOR] is the fraction that survives at silence: a plate under a live
+     * microphone is never perfectly still, and one that froze whenever the speaker
+     * paused would look broken rather than attentive.
+     */
+    fun jitterForLevel(baseJitter: Float, level: Float): Float =
+        baseJitter * (LEVEL_FLOOR + (1f - LEVEL_FLOOR) * level.coerceIn(0f, 1f))
+
+    /**
+     * Lattice brightness at [level]. The nodal lines glow as the plate is driven, so
+     * the figure stays legible at a glance and the whole signal does not rest on
+     * grain motion — which is subtle when the plate is small.
+     */
+    fun latticeAlphaForLevel(level: Float): Int =
+        (LATTICE_ALPHA_MIN +
+            (LATTICE_ALPHA_MAX - LATTICE_ALPHA_MIN) * level.coerceIn(0f, 1f)).toInt()
+
+    /**
+     * Drift cadence at [level]. A driven plate needs a faster frame than a slowly
+     * settling one: at the settle cadence a loud syllable is over before it has been
+     * drawn, which is the difference between a plate that follows a voice and one
+     * that merely reacts to it.
+     */
+    fun frameDelayMs(level: Float): Long =
+        if (level.coerceIn(0f, 1f) > LEVEL_ACTIVE) FAST_FRAME_MS else DRIFT_FRAME_MS
+
     // ── helpers ──────────────────────────────────────────────────────────
 
     private fun clamp01(x: Float): Float = x.coerceIn(PLATE_MARGIN, 1f - PLATE_MARGIN)
@@ -313,4 +367,26 @@ object NodalModePolicy {
 
     private const val LCG_MULTIPLIER = 1664525
     private const val LCG_INCREMENT = 1013904223
+
+    /** Per-chunk rise of the level follower. Fast: a word lights the plate at once. */
+    private const val ATTACK_RATE = 0.55f
+
+    /** Per-chunk fall. Slower than the attack, so the plate fades rather than snaps. */
+    private const val RELEASE_RATE = 0.18f
+
+    /** Share of the phase's jitter that survives at silence — the live-mic tremor. */
+    private const val LEVEL_FLOOR = 0.25f
+
+    /** Lattice alpha at silence and at full level. */
+    private const val LATTICE_ALPHA_MIN = 16
+    private const val LATTICE_ALPHA_MAX = 64
+
+    /** At or above this level the drift runs at the fast cadence. */
+    const val LEVEL_ACTIVE = 0.12f
+
+    /** Drift cadence while a voice is driving the plate (~21fps). */
+    private const val FAST_FRAME_MS = 48L
+
+    /** Drift cadence for a slow scatter or a settle (~12fps). */
+    private const val DRIFT_FRAME_MS = 80L
 }

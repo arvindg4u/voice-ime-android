@@ -112,6 +112,8 @@ class VoiceImeService : InputMethodService() {
     private var transportLabel: TextView? = null
     private var backButton: View? = null
     private var statusText: TextView? = null
+    /** The row holding [statusText]; GONE unless there is a notice to show. */
+    private var statusRow: View? = null
     /** True when the input view is the programmatic minimal fallback (inflate failed). */
     private var fallbackMode = false
     private var timerText: TextView? = null
@@ -191,6 +193,7 @@ class VoiceImeService : InputMethodService() {
         transportIcon = view.findViewById(R.id.imeTransportIcon)
         transportLabel = view.findViewById(R.id.imeTransportLabel)
         statusText = view.findViewById(R.id.imeStatus)
+        statusRow = view.findViewById(R.id.imeStatusRow)
         timerText = view.findViewById(R.id.imeTimer)
         waveView = view.findViewById(R.id.imeWave)
         captionView = view.findViewById(R.id.imeCaption)
@@ -269,6 +272,10 @@ class VoiceImeService : InputMethodService() {
         timerText = null
         waveView = null
         captionView = null
+        // statusText is NOT nulled: the fallback provides one. Its row is, because
+        // the fallback has no row to hide it in — the fallback keeps the message
+        // permanently visible instead.
+        statusRow = null
         statusDot = null
         dotIdle = null
         dotRecording = null
@@ -358,6 +365,7 @@ class VoiceImeService : InputMethodService() {
         if (passwordField && !passwordArmed) {
             passwordArmed = true
             statusText?.setText(R.string.ime_password_confirm)
+            setVisible(statusRow, true)
             return
         }
         passwordArmed = false
@@ -478,7 +486,12 @@ class VoiceImeService : InputMethodService() {
         blockedHintShown = blocked
         if (blocked) {
             val hint = blockedHint ?: getString(R.string.ime_mic_blocked_hint).also { blockedHint = it }
-            statusText?.text = hint
+            showNotice(hint)
+        } else {
+            // The microphone recovered. Without this the blocked hint stayed on
+            // screen for the rest of the take, because nothing else writes this row
+            // while recording — the reported "extra line" that would not go away.
+            clearNotice()
         }
     }
 
@@ -527,7 +540,9 @@ class VoiceImeService : InputMethodService() {
         blockedHintShown = false
         lastBlockedCheckMs = 0L
         renderState()
-        statusText?.setText(R.string.ime_status_recording)
+        // No text write for the recording state: renderTransportPill already sets
+        // the pill's own label ("Tap to stop") and icon from the state, and the
+        // status line's copy of it was the second half of the duplicated row.
         startTimer()
         // 10 min hard cap in addition to the recorder's own auto-stop.
         // Named handle (not an anonymous lambda) so stopTimer() can remove
@@ -758,8 +773,8 @@ class VoiceImeService : InputMethodService() {
      * seam closes. Empty when no transcript text arrived, or when the stop
      * flow no longer owns the commit (an error or cancel took over).
      */
-    private fun resolveLiveText(): String = LiveCommitPolicy.resolveCommitText(
-        finalText = liveFinalParts.toString(),
+    private fun resolveLiveText(finalText: String): String = LiveCommitPolicy.resolveCommitText(
+        finalText = finalText,
         interimText = liveLastInterim,
         stillUploading = state == State.UPLOADING,
     )
@@ -786,13 +801,16 @@ class VoiceImeService : InputMethodService() {
         liveStopReason: LiveSessionState = LiveSessionState.USER_STOPPED,
     ) {
         stopTimer()
+        // Capture the take's text synchronously, before the coroutine below: none
+        // of the state writes in between clear it, but reading it here makes the
+        // commit independent of that, and of any `onFinal` that arrives later.
+        val committed = liveFinalParts.toString()
         val rec = recorder
         recorder = null
         val session = liveStreamingSession
         liveStreamingSession = null
         state = State.UPLOADING
         renderState()
-        statusText?.setText(R.string.ime_status_uploading)
         liveCommitJob?.cancel()
         liveCommitJob = serviceScope.launch {
             // session was captured synchronously above; only the recorder
@@ -819,7 +837,7 @@ class VoiceImeService : InputMethodService() {
                 return@launch
             }
             awaitLiveFinal(session, liveStopReason)
-            val text = resolveLiveText()
+            val text = resolveLiveText(committed)
             if (text.isEmpty()) {
                 // A failure that surfaced during finalization already owns the
                 // view (and may explain the empty text); don't overwrite it
@@ -854,7 +872,6 @@ class VoiceImeService : InputMethodService() {
         // the UI thread so Stop never janks, and show an intermediate state.
         state = State.UPLOADING
         renderState()
-        statusText?.setText(R.string.ime_status_uploading)
         serviceScope.launch {
             val (wav, peak) = try {
                 withContext(Dispatchers.IO) { rec?.stop() } ?: (ByteArray(0) to 0f)
@@ -923,7 +940,6 @@ class VoiceImeService : InputMethodService() {
         retryBackoffMs = (if (waitMs == 0L) 2000L else waitMs * 2).coerceAtMost(8000L)
         state = State.UPLOADING
         renderState()
-        statusText?.setText(R.string.ime_status_uploading)
         val baseUrl = settings.baseUrl
         val apiKeys = settings.apiKeys
         val model = settings.model
@@ -1014,13 +1030,46 @@ class VoiceImeService : InputMethodService() {
         } else {
             refreshClipStrip()
         }
-        statusText?.setText(R.string.ime_status_idle)
-        statusText?.announceForAccessibility(
+        // The confirmation is announced through the transport pill, which is
+        // visible in every state. Announcing through the notice row would be
+        // dropped here: `announceForAccessibility` is a no-op on a view with no
+        // parent, and at this point the row is GONE. The idle *text* needs no write
+        // either — renderState above already set the pill's label from the state.
+        transportLabel?.announceForAccessibility(
             getString(R.string.ime_announced_committed, text.take(120)),
         )
         hapticConfirm()
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
             Toast.makeText(this, R.string.ime_copied_paste, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * Show a message the transport pill cannot carry — a failure or a hint the
+     * user has to act on. The row is hidden again by [clearNotice] and on every
+     * IDLE render, so a notice can never outlive the state that produced it.
+     *
+     * The announcement goes through [statusText] rather than the row: the view is
+     * a child of the row, so it stays attached for accessibility even while the
+     * row is GONE. `announceForAccessibility` only fires when the view still has a
+     * parent, which is why the row is hidden rather than the TextView removed.
+     */
+    private fun showNotice(message: String) {
+        setVisible(statusRow, true)
+        statusText?.text = message
+        statusText?.announceForAccessibility(message)
+    }
+
+    /** Hide the notice row. Safe to call when there is nothing to hide. */
+    private fun clearNotice() {
+        setVisible(statusRow, false)
+        if (fallbackMode) {
+            // The fallback has no row to hide and no transport pill either, so its
+            // status text is the only label the user has. Show the idle state there
+            // rather than blanking the screen.
+            statusText?.setText(R.string.ime_status_idle)
+        } else {
+            statusText?.text = ""
         }
     }
 
@@ -1031,8 +1080,9 @@ class VoiceImeService : InputMethodService() {
         val entering = state != State.ERROR
         state = State.ERROR
         renderState()
-        statusText?.text = message
-        statusText?.announceForAccessibility(message)
+        // After renderState, which hides the row for IDLE — ERROR is not IDLE, so
+        // the notice survives; the ordering just keeps the two rules independent.
+        showNotice(message)
         if (entering) hapticTap()
     }
 
@@ -1128,7 +1178,7 @@ class VoiceImeService : InputMethodService() {
         renderActionsRow(recording, uploading, error)
         renderEnterKey(error)
         if (state == State.IDLE) {
-            statusText?.setText(R.string.ime_status_idle)
+            clearNotice()
             timerText?.text = "0:00"
             waveView?.reset()
             // The take's text has been committed into the field by now, so

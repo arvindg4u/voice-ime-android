@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Landscape overrides. An IME in landscape has far less vertical space than in
      portrait — the app above it keeps most of the screen — so the plate gives
-     height back and the text view keeps its own line budget. Qualifier-based, not
-     a branch on Configuration.ORIENTATION_LANDSCAPE in code: the platform already
-     selects these, and the view reads only the width it is given.
+     height back. Qualifier-based, not a branch on
+     Configuration.ORIENTATION_LANDSCAPE in code: the platform already selects
+     these, and the view reads only the size it is given.
+
+     The plate is a full-width band in both orientations and stretches with the
+     view; the figure's density comes from its mode numbers, not from its aspect
+     ratio, so landscape needs no figure-specific entry here.
 
      The caption view's line budgets are NOT here: a line count is not a length,
      so they live in values/integers.xml and values-land/integers.xml. The view

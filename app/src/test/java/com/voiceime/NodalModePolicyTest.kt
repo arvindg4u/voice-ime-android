@@ -256,4 +256,73 @@ class NodalModePolicyTest {
                 NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.SETTLING),
         )
     }
+
+    // ── the voice drives the plate ────────────────────────────────────────
+    //
+    // This is the half that was missing: the plate selected its listening phase
+    // from the amplitude but never used the value, so it reacted to *whether* the
+    // user spoke and not to *how loud*. These pin the response the eye reads.
+
+    @Test
+    fun `the level rises fast on a new syllable`() {
+        // Attack is immediate so a word lights the plate on its first chunks
+        // rather than fading in behind the speaker.
+        val afterOne = NodalModePolicy.followLevel(0f, 0.9f)
+        assertTrue("one chunk should carry most of the way, was $afterOne", afterOne > 0.4f)
+    }
+
+    @Test
+    fun `the level falls back gradually, not instantly`() {
+        // Release is slower than attack: a plate that snapped to zero between
+        // every word would read as flicker, which is the classic visualizer
+        // defect the smoothing exists to prevent.
+        val attack = NodalModePolicy.followLevel(0f, 0.9f)
+        val afterSilence = NodalModePolicy.followLevel(attack, 0f)
+        assertTrue("must not collapse to zero in one step", afterSilence > 0.5f)
+        assertTrue("must have fallen", afterSilence < attack)
+    }
+
+    @Test
+    fun `release is slower than attack over the same distance`() {
+        val up = NodalModePolicy.followLevel(0.5f, 1.0f) - 0.5f
+        val down = 0.5f - NodalModePolicy.followLevel(0.5f, 0.0f)
+        assertTrue("attack $up must exceed release $down", up > down)
+    }
+
+    @Test
+    fun `the level is clamped to the unit range`() {
+        // The recorder is trusted but not beyond its contract: a pushed value
+        // outside 0..1 must not drive a negative jitter or an alpha over 255.
+        assertEquals(0f, NodalModePolicy.followLevel(0f, -5f), 0f)
+        assertTrue(NodalModePolicy.followLevel(1f, 5f) <= 1f)
+        assertEquals(0f, NodalModePolicy.followLevel(0f, -1f), 0f)
+    }
+
+    @Test
+    fun `jitter scales with the level but never reaches zero while live`() {
+        val base = NodalModePolicy.jitterForPhase(NodalModePolicy.Phase.LISTENING)
+        val quiet = NodalModePolicy.jitterForLevel(base, 0f)
+        val loud = NodalModePolicy.jitterForLevel(base, 1f)
+        assertTrue("silence must still tremor, was $quiet", quiet > 0f)
+        assertTrue("loud $loud must exceed quiet $quiet", loud > quiet)
+        assertEquals("full level is the phase's own jitter", base, loud, 1e-6f)
+    }
+
+    @Test
+    fun `the lattice brightens within the byte range`() {
+        assertEquals(16, NodalModePolicy.latticeAlphaForLevel(0f))
+        assertEquals(64, NodalModePolicy.latticeAlphaForLevel(1f))
+        // Out-of-range input must not produce an alpha argb() would reject.
+        assertEquals(16, NodalModePolicy.latticeAlphaForLevel(-1f))
+        assertEquals(64, NodalModePolicy.latticeAlphaForLevel(2f))
+        assertTrue(NodalModePolicy.latticeAlphaForLevel(0.5f) in 17..63)
+    }
+
+    @Test
+    fun `a loud level asks for the faster frame`() {
+        // At the slow cadence a loud syllable is over before it has been drawn.
+        assertEquals(80L, NodalModePolicy.frameDelayMs(0f))
+        assertEquals(48L, NodalModePolicy.frameDelayMs(1f))
+        assertEquals(80L, NodalModePolicy.frameDelayMs(-1f))
+    }
 }

@@ -18,6 +18,19 @@ import androidx.core.content.ContextCompat
  * — the curves where the plate is still — once the sound stops. The figure is a
  * function of two mode numbers, so nothing is stored as an asset: it is drawn.
  *
+ * **A voice drives how violently the sand moves, not which figure it forms.** The
+ * nodal pattern is a property of the mode, so redrawing it per syllable would read
+ * as noise and would make the plate lie about what it depicts. What loudness
+ * changes is how hard the *unsettled* grains are thrown, how brightly the lattice
+ * reads, how far the centre mark swells, and how fast the loop runs — see
+ * [NodalModePolicy.jitterForLevel], [NodalModePolicy.latticeAlphaForLevel] and
+ * [NodalModePolicy.frameDelayMs]. The plate follows the voice; it does not
+ * re-invent itself four times a second.
+ *
+ * The view is a full-width band, and deliberately so in both orientations: the
+ * figure stretches with the view. Its two mode numbers are what make it dense or
+ * sparse, and a wider plate simply shows more of the same figure.
+ *
  * Why a hand-drawn view rather than a theme: the IME window runs under
  * `Theme.DeviceDefault.InputMethod`, where any `?attr/` or Material 3 reference
  * throws at inflation (see `ime_voice_view.xml`). Colours are plain resource
@@ -32,8 +45,8 @@ import androidx.core.content.ContextCompat
  * frame: a per-frame settle would cost the entire effect for no visual gain, and
  * doing it on the UI thread would hitch exactly when the user taps the mic.
  *
- * The service owns state; this view only holds a phase. The maths lives in
- * [NodalModePolicy], where it is JVM-tested.
+ * The service owns state; this view owns the phase and the followed level. The
+ * maths lives in [NodalModePolicy], where it is JVM-tested.
  */
 class NodalPlateView @JvmOverloads constructor(
     context: Context,
@@ -77,6 +90,14 @@ class NodalPlateView @JvmOverloads constructor(
     var crystallinity: Float = 0f
         private set
 
+    /**
+     * Followed input level, `0f..1f`. Not the raw pushed amplitude: the recorder's
+     * value swings several times within a single syllable, and rendering it
+     * unsmoothed makes the field flicker rather than move. The follower in
+     * [NodalModePolicy.followLevel] is what turns that into motion the eye reads.
+     */
+    private var level = 0f
+
     /** Geometry cached in onSizeChanged; never recomputed per frame. */
     private var padPx = 0f
     private var plateW = 0f
@@ -89,7 +110,7 @@ class NodalPlateView @JvmOverloads constructor(
     @Volatile
     private var detached = false
 
-    /** Sine phase of the idle drift; advanced one step per idle frame. */
+    /** Sine phase of the drift; advanced one step per drifting frame. */
     private var driftPhase = 0f
 
     /** True while a phase is capturing — the only time dust moves. */
@@ -97,8 +118,8 @@ class NodalPlateView @JvmOverloads constructor(
         get() = NodalModePolicy.jitterForPhase(phase) > 0f
 
     init {
-        // The plate is decorative; the transport pill and status text carry the
-        // real state for assistive tech.
+        // The plate is decorative; the transport pill carries the real state for
+        // assistive tech.
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         dustPaint.color = sand
         groundPaint.color = ink
@@ -155,24 +176,28 @@ class NodalPlateView @JvmOverloads constructor(
     }
 
     /**
-     * Legacy contract from the waveform: a pushed amplitude means capture is live.
+     * A pushed amplitude from the recorder: the plate follows it, and a push is
+     * itself the signal that capture is live.
      *
-     * The value is deliberately unused. The waveform *was* the signal, so it drew
-     * the level it was handed; a plate is driven by the mode, and the mode is a
-     * property of the phase, not of the instantaneous amplitude. Keeping the
-     * parameter preserves the service's call site — `waveView?.setAmplitude(level)`
-     * works unchanged — so the swap did not have to touch the recorder callback.
+     * The value **is** used now. In the version this replaced it was not — the
+     * plate was driven by phase alone and the amplitude only selected the
+     * listening phase, so it reacted to *whether* the user was speaking and never
+     * to *how loud*. That is the difference between a plate that echoes a voice
+     * and one that merely shows a state, and it was the reported defect.
      */
     @MainThread
-    @Suppress("UNUSED_PARAMETER") // intentional: see above. CI surfaces this as a warning otherwise.
     fun setAmplitude(amplitude: Float) {
-        if (drifting) return
-        setPhase(NodalModePolicy.Phase.LISTENING)
+        level = NodalModePolicy.followLevel(level, amplitude)
+        // A push means a live recorder. Only the phase is set here; while drifting
+        // the frame loop repaints at the cadence the level asks for, so no extra
+        // invalidate is posted per chunk.
+        if (!drifting) setPhase(NodalModePolicy.Phase.LISTENING)
     }
 
     /** The service's idle signal. */
     @MainThread
     fun reset() {
+        level = 0f
         setPhase(NodalModePolicy.Phase.IDLE)
     }
 
@@ -236,13 +261,24 @@ class NodalPlateView @JvmOverloads constructor(
 
         val hue = hueForPhase[phase] ?: sand
         linePaint.color = hue
-        linePaint.alpha = LATTICE_ALPHA
+        // The lattice brightens with the voice while capturing, so the figure
+        // stays legible without the whole signal resting on grain motion. Idle and
+        // settle keep the fixed alpha, so a resting plate looks exactly as before.
+        linePaint.alpha = if (drifting) {
+            NodalModePolicy.latticeAlphaForLevel(level)
+        } else {
+            LATTICE_ALPHA
+        }
         canvas.drawPath(lattice, linePaint)
         linePaint.alpha = 255
 
         val grains = dust
         if (grains != null) {
-            val jitter = if (drifting) NodalModePolicy.jitterForPhase(phase) else 0f
+            val jitter = if (drifting) {
+                NodalModePolicy.jitterForLevel(NodalModePolicy.jitterForPhase(phase), level)
+            } else {
+                0f
+            }
             val grainPx = GRAIN_PX * resources.displayMetrics.density
             var i = 0
             while (i < grains.size) {
@@ -262,10 +298,10 @@ class NodalPlateView @JvmOverloads constructor(
             }
         }
 
-        // Centre mark: where the finger rests. Grows a little on the drift so the
-        // plate reads as live without a spinner.
+        // Centre mark: where the finger rests. Swells with the voice rather than on
+        // a fixed sine, so the plate reads as driven by the speaker.
         dustPaint.color = hue
-        val pulse = 1f + if (drifting) kotlin.math.sin(driftPhase) * 0.25f else 0f
+        val pulse = 1f + if (drifting) level * CENTRE_PULSE_GAIN else 0f
         val r = kotlin.math.min(w, h) * CENTRE_MARK_FRACTION * pulse
         canvas.drawCircle(w / 2f, h / 2f, r, dustPaint)
         dustPaint.color = sand
@@ -274,9 +310,10 @@ class NodalPlateView @JvmOverloads constructor(
             driftPhase += DRIFT_PHASE_STEP
             // Self-driven drift with no timer or handler; each frame schedules the
             // next only while visible, and the loop restarts on its own when the
-            // view is shown again. Same pattern as the waveform it replaces.
+            // view is shown again. The cadence follows the level: a loud syllable
+            // must not be over before it has been drawn.
             if (visibility == VISIBLE && isAttachedToWindow) {
-                postInvalidateDelayed(DRIFT_FRAME_DELAY_MS)
+                postInvalidateDelayed(NodalModePolicy.frameDelayMs(level))
             }
         }
     }
@@ -285,10 +322,16 @@ class NodalPlateView @JvmOverloads constructor(
         private const val EDGE_PAD_DP = 8f
         private const val GRAIN_PX = 1.5f
         private const val CENTRE_MARK_FRACTION = 0.012f
+
+        /** How far the centre mark swells at full level. */
+        private const val CENTRE_PULSE_GAIN = 0.9f
+
+        /** Idle lattice alpha; capturing uses NodalModePolicy's level-scaled range. */
         private const val LATTICE_ALPHA = 34
-        /** Drift speed and cadence: ~12fps is smooth for a slow scatter. */
+
+        /** Drift phase advance per drifting frame. */
         private const val DRIFT_PHASE_STEP = 0.1f
-        private const val DRIFT_FRAME_DELAY_MS = 80L
+
         /** Slightly lifted ink painted as the top-of-plate glow; the vignette
          *  that seats the figure in a room rather than on a flat rectangle. */
         private const val GLOW = 0xFF0F1217.toInt()

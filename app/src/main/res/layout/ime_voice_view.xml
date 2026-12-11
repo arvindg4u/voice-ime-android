@@ -27,13 +27,26 @@
         android:maxWidth="@dimen/voice_content_max_width"
         android:orientation="vertical">
 
-    <!-- Live status: state dot + transcript preview (tail-follow: head
-         ellipsis keeps the latest words visible without height growth). -->
+    <!-- Notice row: errors and transient hints (mic blocked, password confirm).
+         GONE by default and takes no space.
+
+         The keyboard's *state* is not shown here any more. The transport pill
+         below already says "Tap to speak" / "Tap to stop" with its icon, timer and
+         accent colour, so a second row repeating it cost vertical space to say the
+         same thing twice. What remains is text the pill has no way to carry: a
+         failure the user must act on ("Mic seems blocked…", "No API key"), which
+         arrives only on error and disappears on the next successful state.
+
+         The id stays `imeStatus`, with its width weight and dot, because the
+         service writes through it and a TextView is still the right view for a
+         message. Only its role narrowed: always-on state line to error-only line. -->
     <LinearLayout
+        android:id="@+id/imeStatusRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:visibility="gone">
 
         <View
             android:id="@+id/imeStatusDot"
@@ -47,10 +60,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
-            android:ellipsize="start"
-            android:maxLines="1"
-            android:singleLine="true"
-            android:text="@string/ime_status_idle"
+            android:ellipsize="end"
+            android:maxLines="2"
             android:textColor="@color/ime_text_primary"
             android:textSize="@dimen/voice_status_text_size" />
     </LinearLayout>

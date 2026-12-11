@@ -349,3 +349,53 @@ this exact file.
 **Rule.** When new logic is arithmetic that no local test can reach, port it to a harness and run
 it before shipping — not to prove it, but to *see* it. A formula that reads fine and produces
 `"… w"` is a normal outcome of arithmetic written without looking at its output.
+
+## 17. An amplitude parameter that is deliberately unused is a decision, not a gap
+
+`NodalPlateView.setAmplitude` carried the recorder's level and threw it away — with a
+`@Suppress("UNUSED_PARAMETER")` and a paragraph explaining that a plate "is driven by the mode,
+and the mode is a property of the phase, not of the instantaneous amplitude". The reasoning was
+sound about *the figure* and wrong about *the plate*. A plate being driven by a voice is not only
+a shape; it is a shape plus how hard the sand is being thrown off the antinodes. Suppressing the
+value kept the figure honest and made the view look broken: it reacted to whether the user spoke
+and never to how loud, which is exactly what the report said — "not following my voice like the
+waveform did".
+
+The fix keeps the original insight and adds the missing half. Loudness still does not redraw the
+figure; it scales the grain motion, the lattice brightness, the centre mark's swell and the frame
+cadence. Both halves are now in `NodalModePolicy` and tested.
+
+**The unused parameter is what made this invisible.** A `@Suppress` with a justification reads as
+a considered choice, so no reviewer looks again — and it *was* considered, just not re-considered
+when the view's job changed underneath it. A suppression is a claim about the present; nothing
+re-checks it when the surrounding contract moves.
+
+**Rule.** Treat a documented unused parameter as a question to re-ask whenever the component's
+responsibility changes, and prefer the version of the design where the value is used for
+*something* — even something small — over the version that explains why it cannot be. Wire
+smoothing (fast attack, gradual release) is the standard shape for any live level, and the reason
+is the same one the visualizer literature gives: raw per-chunk amplitude flickers.
+
+## 18. The state row was saying what the pill already said
+
+The keyboard had two places that reported the same state: a status line ("Tap the mic and speak",
+"Recording… tap Stop when done") and the transport pill ("Tap to speak" / "Tap to stop", with the
+play/pause icon, the timer and the accent fill). Both were correct, both were visible, and the
+duplication cost a whole row of vertical space in a surface where vertical space is the scarce
+resource — an IME sits under an app that still has to be readable.
+
+This is LEARNINGS 13's shape again, one level up. There, a new view was added without removing the
+old write to the same data. Here, two views had always reported the same thing and one of them was
+redundant by construction. The giveaway is not a diff — nothing changed — but a *sentence that can
+be produced in two places*, which is a question you can only ask by reading the rendered surface,
+not the code.
+
+Consolidating exposed a real bug in the process: the mic-blocked hint was written to the status
+line and never cleared, so once the microphone recovered the warning stayed for the rest of the
+take. It only became visible when the row's visibility was made explicit, because a permanently
+visible row makes a stale message look intentional.
+
+**Rule.** When one surface can express a state completely, delete the other rather than keeping
+both in sync. And when a view's visibility changes from always-on to conditional, audit every
+writer: an always-visible surface forgives a write that never gets cleared, and a conditional one
+does not.

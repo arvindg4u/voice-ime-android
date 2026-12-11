@@ -43,8 +43,9 @@ an environment failure as a code failure.
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
 - Baseline: ~179 `@Test` methods across 16 files (`LlmClientTest` is the
-  largest, ~60). `WaveformView` is intentionally not unit-tested — its math
-  lives in `ImeLayoutPolicy`.
+  largest, ~60). `NodalPlateView` is intentionally not unit-tested — its maths
+  (settle, dust, the level follower, the frame cadence) lives in
+  `NodalModePolicy`, which is.
 
 ## Architecture (not obvious from filenames)
 

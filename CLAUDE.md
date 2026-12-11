@@ -138,8 +138,10 @@ wire `NoOpHistoryCrypto` in production code (tests pass it explicitly).
 `*Policy.kt` files (`ClipboardPolicy`, `FloatingMicPolicy`, `ImeLayoutPolicy`,
 `LiveCommitPolicy`, `MicPermissionPolicy`, `PasswordFieldPolicy`) are
 JVM-testable and carry the decision logic that would otherwise be buried in
-the two 1400-line service classes. `WaveformView` is intentionally not
-unit-tested — its math lives in `ImeLayoutPolicy`. When a new behaviour needs
+the two 1400-line service classes. `NodalPlateView` is intentionally not
+unit-tested — its maths (settle, dust, the level follower, the frame cadence)
+lives in `NodalModePolicy`, which is. (`WaveformView` is the retired
+predecessor of that view; its geometry helper still lives in `ImeLayoutPolicy`.) When a new behaviour needs
 a test, the expected move is to extract it into a policy, not to mock a
 Service.
 
