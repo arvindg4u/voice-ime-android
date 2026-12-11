@@ -380,10 +380,13 @@ class NodalCaptionView @JvmOverloads constructor(
      *    characters, so the block jumped a row at a time instead of sliding — the
      *    reported "completely hiding complete row".
      *
-     * So: bisect for the *smallest* cut that fits, and keep the accepted cut as a
-     * hint. Text only grows during a take, so the hint is usually still valid and
-     * the common path builds **one** layout and returns — the text does not move
-     * until it has to, and then moves by as little as possible.
+     * So: bisect for the *smallest* cut that fits, snap that cut forward to the next
+     * word start so the block never opens on half a word, and keep the result as a
+     * hint. Text only grows during a take, so the hint is usually still valid and the
+     * common path builds **one** layout and returns — the text does not move until it
+     * has to, and then moves by as little as possible. The word snap is the same rule
+     * the floating overlay's live preview already used
+     * (`FloatingMicPolicy.livePreviewTail`), so the two surfaces read alike.
      *
      * **The search range is the whole suffix, and it has to be.** A tempting upper
      * bound is `getLineStart(lineCount - maxLines)`, which fits the *bare* suffix;
@@ -436,8 +439,24 @@ class NodalCaptionView @JvmOverloads constructor(
                 lo = mid + 1
             }
         }
-        hint.start = lo
-        return buildLayout(tailAt(source, lo), paint, width, maxLines)
+        // Never open on half a word. Dropping *more* characters can never need more
+        // lines — the predicate is monotone — so snapping forward is safe without a
+        // second measurement, and it is what the floating overlay already does
+        // (`FloatingMicPolicy.livePreviewTail` drops the partial word and keeps from
+        // the next one). A cut that landed inside a word is the one thing that makes
+        // the block look broken rather than scrolled.
+        val snapped = nextWordStart(source, lo)
+        val cut = if (snapped < source.length) snapped else lo
+        hint.start = cut
+        return buildLayout(tailAt(source, cut), paint, width, maxLines)
+    }
+
+    /** The next word start at or after [index], skipping the partial word and its gap. */
+    private fun nextWordStart(source: String, index: Int): Int {
+        var i = index.coerceIn(0, source.length)
+        while (i < source.length && !source[i].isWhitespace()) i++
+        while (i < source.length && source[i].isWhitespace()) i++
+        return i
     }
 
     /** The text that would be laid out if the first [dropped] characters went. */
