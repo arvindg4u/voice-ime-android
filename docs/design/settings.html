@@ -1,0 +1,558 @@
+<title>Voice IME settings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A front-end concept for the Voice IME Android app's settings screen, which is the app's launcher and its only interface besides the keyboard. It proposes an instrument-panel layout: one live status surface at the top that answers whether the keyboard and floating button are actually working, a transcript of what the mic heard as the microphone proof, a two-tier settings list whose rows open one sheet each instead of stacking five text fields, and a bottom action bar that states whether there are unsaved changes. Also called voice keyboard settings redesign, Android settings concept, minimal toggle panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=DM+Mono:wght@300;400;500&display=swap">
+
+<style>
+:root{
+  /* Voice IME settings — the same plate world as nodal.html, read as an
+     instrument panel: an ink ground, sand for what is settled, one ember
+     for what is live, and a hairline for structure that isn't decoration. */
+  --ink:        #07080A;
+  --ink-2:      #0D0F13;
+  --ink-3:      #14171D;
+  --hairline:   #232830;
+  --sand:       #E8E0D0;
+  --sand-dim:   #A8A296;
+  --node-line:  #5C616C;
+  --ember:      #FF4D2E;
+  --cyan:       #7FE3F0;
+  --amber:      #FFC466;
+
+  --display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --body:    'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
+  --mono:    'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+  --col: 460px;
+  color-scheme: dark;
+}
+
+*{ box-sizing: border-box; }
+body{
+  margin:0;
+  background: var(--ink);
+  color: var(--sand);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── the page frame ─────────────────────────────────────────────── */
+.wrap{ max-width: 1120px; margin: 0 auto; padding: 0 var(--gutter-r) 0 var(--gutter); }
+section{ padding-block: 4.5rem; }
+section + section{ border-top: 1px solid var(--hairline); }
+
+.eyebrow{
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--node-line);
+  margin: 0 0 1rem;
+}
+h1,h2,h3{ font-family: var(--display); font-weight: 500; text-wrap: balance; margin: 0; }
+h1{ font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.05; letter-spacing: -.01em; }
+h2{ font-size: clamp(1.35rem, 3.4vw, 1.7rem); line-height: 1.2; }
+h3{ font-size: 1.05rem; font-weight: 600; }
+p{ margin: 0; max-width: 68ch; color: var(--sand-dim); }
+p + p{ margin-top: .8rem; }
+strong{ color: var(--sand); font-weight: 600; }
+code{ font-family: var(--mono); font-size: .86em; color: var(--sand); }
+
+/* ── hero ───────────────────────────────────────────────────────── */
+.hero{ padding-block: 5rem 3.5rem; }
+.hero h1{ max-width: 20ch; }
+.hero .lede{ margin-top: 1.25rem; font-size: 1.05rem; max-width: 60ch; }
+.hero .facts{
+  display:flex; flex-wrap: wrap; gap: 1.5rem 2.5rem;
+  margin-top: 2.25rem; font-family: var(--mono); font-size: 12px;
+  color: var(--node-line);
+}
+.hero .facts b{ display:block; color: var(--sand); font-weight: 400; font-size: 13px; margin-top:.2rem; }
+
+/* ── the phone mockups ──────────────────────────────────────────── */
+.rail{
+  display:grid; gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  align-items: start;
+  margin-top: 2.5rem;
+}
+.phone{ min-width:0; }
+.phone > figcaption{
+  margin: 0 0 .7rem;
+  font-family: var(--mono); font-size: 11px; letter-spacing:.12em;
+  text-transform: uppercase; color: var(--node-line);
+}
+.phone .frame{
+  border: 1px solid var(--hairline);
+  border-radius: 22px;
+  background: var(--ink-2);
+  padding: 10px;
+  box-shadow: 0 20px 50px -30px #000;
+}
+.screen{
+  border-radius: 14px;
+  background: var(--ink);
+  overflow: hidden;
+  font-size: 13.5px;
+}
+/* A mockup screen is UI, not prose: it may run wider than 68ch. */
+.screen p{ max-width:none; }
+
+/* ── app bar ────────────────────────────────────────────────────── */
+.appbar{
+  display:flex; align-items:center; gap:.75rem;
+  padding: 1rem 1rem .6rem;
+}
+.appbar .title{
+  font-family: var(--display); font-size: 1.15rem; color: var(--sand);
+}
+.appbar .dot{
+  width:7px; height:7px; border-radius:50%; background: var(--ember);
+  margin-left:auto; flex:none;
+}
+.appbar .dot.is-idle{ background: var(--node-line); }
+
+/* ── the status surface: the one element that carries state ─────── */
+.status{
+  margin: 0 1rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--ink-3);
+  overflow: hidden;
+}
+.status .strip{
+  height: 3px; background: var(--ember);
+}
+.status.is-ok .strip{ background: var(--cyan); }
+.status.is-warn .strip{ background: var(--amber); }
+.status .body{ padding: .85rem .95rem .95rem; }
+.status .row1{ display:flex; align-items:baseline; gap:.5rem; }
+.status h3{ font-size: .98rem; }
+.status .pill{
+  margin-left:auto; flex:none;
+  font-family: var(--mono); font-size: 10px; letter-spacing:.08em;
+  text-transform: uppercase; padding: .18rem .45rem; border-radius: 5px;
+}
+.pill.live{ background: color-mix(in oklab, var(--ember) 22%, transparent); color: var(--ember); }
+.pill.ok{ background: color-mix(in oklab, var(--cyan) 16%, transparent); color: var(--cyan); }
+.pill.warn{ background: color-mix(in oklab, var(--amber) 18%, transparent); color: var(--amber); }
+.pill.off{ background: var(--ink-2); color: var(--node-line); }
+.status .detail{ margin-top:.5rem; font-size: 12.5px; color: var(--sand-dim); }
+.status .detail a{ color: var(--cyan); text-decoration:none; border-bottom:1px solid color-mix(in oklab, var(--cyan) 40%, transparent); }
+
+/* ── audio settings: the second surface, quieter ────────────────── */
+.proof{ margin: 0 1rem 1.25rem; }
+.proof .heard{
+  font-family: var(--display); font-style: italic; font-size: 1.02rem;
+  color: var(--sand); line-height:1.45;
+}
+.proof .meta{
+  display:flex; align-items:center; gap:.55rem; margin-top:.6rem;
+  font-family: var(--mono); font-size: 11px; color: var(--node-line);
+}
+.bars{ display:flex; align-items:flex-end; gap:2px; height:14px; }
+.bars i{ width:2px; background: var(--ember); display:block; }
+.proof .meta .sep{ color: var(--hairline); }
+
+/* ── the list: two tiers, rows that open ────────────────────────── */
+.group{ padding: 0 1rem 1.25rem; }
+.group > h3{
+  font-family: var(--mono); font-size: 10.5px; font-weight:400;
+  letter-spacing:.14em; text-transform: uppercase; color: var(--node-line);
+  margin-bottom:.55rem;
+}
+.list{ border:1px solid var(--hairline); border-radius: 12px; overflow:hidden; }
+.row{
+  display:flex; align-items:center; gap:.75rem;
+  width:100%; text-align:left; font: inherit; color: inherit;
+  background: var(--ink-3);
+  border:0; border-top:1px solid var(--hairline);
+  padding: .72rem .85rem; cursor:pointer;
+}
+.row:first-child{ border-top:0; }
+.row:hover{ background: var(--ink-2); }
+.row:focus-visible{ outline:2px solid var(--cyan); outline-offset:-2px; }
+.row .label{ font-size:13.5px; color: var(--sand); }
+.row .sub{ display:block; font-size:11.5px; color: var(--node-line); margin-top:.15rem; }
+.row .value{
+  margin-left:auto; flex:none; font-family: var(--mono); font-size:11.5px;
+  color: var(--node-line); max-width: 11ch; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+.row .value.is-set{ color: var(--cyan); }
+.row .chev{ flex:none; color: var(--node-line); font-size:15px; margin-left:.35rem; }
+.row .sw{
+  margin-left:auto; flex:none; width:34px; height:20px; border-radius:11px;
+  background: var(--ember); position:relative;
+}
+.row .sw::after{
+  content:""; position:absolute; top:3px; right:3px; width:14px; height:14px;
+  border-radius:50%; background: var(--ink);
+}
+.row .sw.off{ background: var(--ink-2); box-shadow: inset 0 0 0 1px var(--hairline); }
+.row .sw.off::after{ right:auto; left:3px; background: var(--node-line); }
+
+/* ── the action bar: unsaved state lives here, not in a toast ───── */
+.actionbar{
+  display:flex; align-items:center; gap:.75rem;
+  border-top:1px solid var(--hairline); background: var(--ink-2);
+  padding: .7rem 1rem;
+}
+.actionbar .dirty{
+  font-family: var(--mono); font-size:11px; color: var(--amber);
+}
+.actionbar .dirty.is-clean{ color: var(--node-line); }
+.btn{
+  margin-left:auto; border:0; border-radius:9px; cursor:pointer;
+  font-family: var(--body); font-size:13px; font-weight:600;
+  padding: .5rem 1.05rem;
+}
+.btn.primary{ background: var(--sand); color: var(--ink); }
+.btn.primary:disabled{ background: var(--ink-3); color: var(--node-line); cursor:default; }
+.btn.ghost{ background: transparent; color: var(--sand-dim); box-shadow: inset 0 0 0 1px var(--hairline); }
+.btn:focus-visible{ outline:2px solid var(--cyan); outline-offset:2px; }
+
+/* ── comparison: today vs proposed ──────────────────────────────── */
+.compare{ display:grid; gap:1.25rem; grid-template-columns: 1fr; margin-top:2rem; }
+@media (min-width: 720px){ .compare{ grid-template-columns: 1fr 1fr; } }
+.cmp{ border:1px solid var(--hairline); border-radius:12px; padding:1.1rem 1.2rem; min-width:0; }
+.cmp.now{ background: color-mix(in oklab, var(--amber) 6%, transparent); }
+.cmp.next{ background: color-mix(in oklab, var(--cyan) 6%, transparent); }
+.cmp h3{ font-family: var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:400; }
+.cmp.now h3{ color: var(--amber); }
+.cmp.next h3{ color: var(--cyan); }
+.cmp ul{ margin:.8rem 0 0; padding-left:0; list-style:none; display:grid; gap:.5rem; }
+.cmp li{ padding-left:1.1rem; position:relative; font-size:13.5px; color: var(--sand-dim); }
+.cmp li::before{ position:absolute; left:0; top:0; color: var(--node-line); }
+.cmp.now li::before{ content:"—"; }
+.cmp.next li::before{ content:"→"; color: var(--cyan); }
+.cmp li b{ color: var(--sand); font-weight:600; }
+
+/* ── decisions table ────────────────────────────────────────────── */
+.dec{ width:100%; border-collapse: collapse; margin-top:2rem; font-size:13.5px; }
+.dec caption{ text-align:left; font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--node-line); padding-bottom:.7rem; }
+.dec th{ text-align:left; font-family:var(--mono); font-weight:400; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--node-line); padding:.5rem .9rem .5rem 0; border-bottom:1px solid var(--hairline); }
+.dec td{ padding:.75rem .9rem .75rem 0; border-bottom:1px solid var(--hairline); vertical-align: top; color: var(--sand-dim); }
+.dec td:first-child{ color: var(--sand); font-weight:600; }
+.table-scroll{ overflow-x:auto; }
+
+/* ── what this does not change ──────────────────────────────────── */
+.keeps{ display:grid; gap:.6rem; margin-top:1.5rem; padding:0; list-style:none; }
+.keeps li{ display:flex; gap:.7rem; align-items:flex-start; font-size:13.5px; color:var(--sand-dim); }
+.keeps .tick{ color: var(--cyan); flex:none; font-family:var(--mono); }
+
+footer{ padding-block: 3rem 4rem; color: var(--node-line); font-size:12.5px; }
+footer code{ color: var(--sand-dim); }
+
+@media (max-width: 720px){
+  section{ padding-block: 3rem; }
+  .hero{ padding-block: 3rem 2rem; }
+}
+</style>
+
+<div class="wrap">
+
+<!-- ══ hero ═══════════════════════════════════════════════════════ -->
+<header class="hero">
+  <p class="eyebrow">Voice IME · app surface</p>
+  <h1>The settings screen is the whole app</h1>
+  <p class="lede">
+    There is no keyboard to design and no feed to scroll. Everything a person
+    ever does outside the keys happens on one screen, so that screen is the
+    product. Today it stacks nine blocks in a scroller, five of them text
+    fields, and the answer to its most important question is three scrolls down.
+  </p>
+  <div class="facts">
+    <div>One screen<b>settings, clipboard, permission</b></div>
+    <div>Today<b>9 blocks · 5 fields · 1 toast</b></div>
+    <div>Proposed<b>1 status · 2 tiers · 1 negation</b></div>
+  </div>
+</header>
+
+<!-- ══ the concept, as two screens ════════════════════════════════ -->
+<section>
+  <p class="eyebrow">The concept</p>
+  <h2>A status surface, then a list that opens</h2>
+  <p>
+    The idea is taken from the thing the app actually is: a plate that rings.
+    So the screen is an <strong>instrument panel</strong>, not a form. Two
+    surfaces sit at the top — what the app <em>is doing</em> (the keyboard and
+    floating button, live), and what the mic <em>hears</em>, using the take's own
+    text as the proof that recording works. Everything that only has to be
+    configured once collapses into rows that open a sheet.
+  </p>
+
+  <div class="rail">
+
+    <!-- ── screen 1: home ── -->
+    <figure class="phone" style="margin:0">
+      <figcaption>Home — what the app is doing</figcaption>
+      <div class="frame">
+        <div class="screen">
+          <div class="appbar">
+            <span class="title">Voice IME</span>
+            <span class="dot" title="recording"></span>
+          </div>
+
+          <div class="status is-warn">
+            <div class="strip"></div>
+            <div class="body">
+              <div class="row1">
+                <h3>Keyboard</h3>
+                <span class="pill warn">Not enabled</span>
+              </div>
+              <p class="detail">
+                Turn on Voice IME in Android's keyboard settings, then pick it
+                from the system switcher.
+              </p>
+              <p class="detail" style="margin-top:.55rem">
+                <a href="#">Open keyboard settings</a>
+              </p>
+            </div>
+          </div>
+
+          <div class="proof">
+            <p class="eyebrow" style="margin-bottom:.5rem">Last heard</p>
+            <p class="heard">"…remind me to call the plumber tomorrow morning"</p>
+            <div class="meta">
+              <span class="bars">
+                <i style="height:5px"></i><i style="height:11px"></i><i style="height:7px"></i>
+                <i style="height:14px"></i><i style="height:9px"></i><i style="height:12px"></i>
+                <i style="height:6px"></i><i style="height:10px"></i><i style="height:4px"></i>
+              </span>
+              <span>2.4 s</span><span class="sep">/</span>
+              <span>Smart transcription</span>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Setup</h3>
+            <div class="list">
+              <button class="row" type="button">
+                <span>
+                  <span class="label">Floating button</span>
+                  <span class="sub">Focused-editor mic, across apps</span>
+                </span>
+                <span class="sw" role="img" aria-label="on"></span>
+              </button>
+              <button class="row" type="button">
+                <span>
+                  <span class="label">Save clipboard history</span>
+                  <span class="sub">On this device only · passwords never saved</span>
+                </span>
+                <span class="sw" role="img" aria-label="on"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Connection</h3>
+            <div class="list">
+              <button class="row" type="button">
+                <span class="label">API key</span>
+                <span class="value is-set">Set</span>
+                <span class="chev">›</span>
+              </button>
+              <button class="row" type="button">
+                <span class="label">Model</span>
+                <span class="value">gemini-3.5-…</span>
+                <span class="chev">›</span>
+              </button>
+              <button class="row" type="button">
+                <span class="label">Advanced</span>
+                <span class="sub">Base URL, custom prompt</span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="actionbar">
+            <span class="dirty is-clean">All saved</span>
+            <button class="btn primary" type="button" disabled>Save</button>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <!-- ── screen 2: advanced sheet ── -->
+    <figure class="phone" style="margin:0">
+      <figcaption>Advanced — the once-only tier</figcaption>
+      <div class="frame">
+        <div class="screen">
+          <div class="appbar">
+            <span class="title">Advanced</span>
+            <span class="dot is-idle"></span>
+          </div>
+
+          <div class="group" style="padding-top:.25rem">
+            <h3>Endpoint</h3>
+            <div class="list">
+              <button class="row" type="button">
+                <span>
+                  <span class="label">Base URL</span>
+                  <span class="sub">Leave empty for Google's default</span>
+                </span>
+                <span class="value">—</span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="group">
+            <h3>Prompt</h3>
+            <div class="list">
+              <button class="row" type="button">
+                <span>
+                  <span class="label">Custom instruction</span>
+                  <span class="sub">Sent with every take</span>
+                </span>
+                <span class="value">Empty</span>
+                <span class="chev">›</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="proof" style="margin-top:.25rem">
+            <p class="eyebrow" style="margin-bottom:.5rem">Test the connection</p>
+            <p class="heard" style="font-style:normal;font-size:.95rem;color:var(--sand-dim)">
+              Sends one short recording and shows what came back, without
+              touching the field you were typing in.
+            </p>
+            <div class="meta" style="margin-top:.85rem">
+              <span class="pill ok" style="margin-left:0">Ready</span>
+              <span>·</span>
+              <span>Key set, model valid</span>
+            </div>
+          </div>
+
+          <div class="actionbar">
+            <span class="dirty">Unsaved changes</span>
+            <button class="btn primary" type="button">Save</button>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ══ why, against what is there ═════════════════════════════════ -->
+<section>
+  <p class="eyebrow">Why this shape</p>
+  <h2>The two defects it answers</h2>
+  <p>
+    Neither of these is a matter of taste. Both are things the current build
+    gets wrong in a way a person feels on the first launch.
+  </p>
+
+  <div class="compare">
+    <div class="cmp now">
+      <h3>Today</h3>
+      <ul>
+        <li>Nine blocks in one scroller. Enabling the keyboard lives <b>below three text fields</b>, so the first-run answer needs a scroll.</li>
+        <li>Five fields are always on screen though <b>four are set once</b> and never touched again.</li>
+        <li>Saving is a button with a <b>toast</b>, so there is no way to know if there are unsaved edits until you tap.</li>
+        <li>The mic is never proven here; the only test writes into <b>whatever field you were typing in</b>.</li>
+        <li>Section labels are the same weight and colour as body text, so structure is <b>read, not seen</b>.</li>
+      </ul>
+    </div>
+    <div class="cmp next">
+      <h3>Proposed</h3>
+      <ul>
+        <li>Two live surfaces first: <b>keyboard + floating state</b>, and the last thing the mic heard.</li>
+        <li>Eight rows, each <b>one line with its value visible</b>, opening a sheet for the rare edit.</li>
+        <li>The action bar <b>carries the dirty state itself</b> and Save is disabled while clean.</li>
+        <li>Test happens <b>in a surface that shows the result</b>, and never types into the host app.</li>
+        <li>State is encoded in <b>form</b> — a status strip, a pill, a switch — so it reads at a glance.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══ the decisions, and their reasons ═══════════════════════════ -->
+<section>
+  <p class="eyebrow">The choices</p>
+  <h2>Each one has a reason, and a cost</h2>
+  <div class="table-scroll">
+    <table class="dec">
+      <caption>Design decisions</caption>
+      <thead>
+        <tr><th>Choice</th><th>Why</th><th>Cost, accepted</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Status surface first</td>
+          <td>Two facts decide whether the app works at all — is the keyboard selected, is the floating service alive. Both were text, three blocks down.</td>
+          <td>It is the tallest element and pushes Setup down. Worth it only because these are the first-run blockers.</td>
+        </tr>
+        <tr>
+          <td>"Last heard" as proof</td>
+          <td>A red dot says "recording"; the transcript says "recording <em>that I can hear you through</em>", which is the failure people actually hit.</td>
+          <td>Stores one line of transcript on screen. It is already in memory for the take, and never written to disk.</td>
+        </tr>
+        <tr>
+          <td>Issue is the summary</td>
+          <td>A count of green ticks makes a person read five rows to find the one that is red; the strip names the fault itself.</td>
+          <td>Two failures at once must pick one to lead with. The row below still shows the other.</td>
+        </tr>
+        <tr>
+          <td>Two tiers, not one list</td>
+          <td>Android's own guidance: frequently used settings on top, and no more than 10–15 items before the screen overwhelms.</td>
+          <td>Editing the model now costs a tap to open. It is set once per install.</td>
+        </tr>
+        <tr>
+          <td>Rows carry their value</td>
+          <td>The current screen answers "is my key set?" only by scrolling to a password field and remembering whether it looked filled.</td>
+          <td>Long model names must ellipsize in a narrow column.</td>
+        </tr>
+        <tr>
+          <td>Save state in the bar</td>
+          <td>Buttons that are always enabled teach people to tap them to find out if anything happened.</td>
+          <td>Every field edit has to invalidate the state. That is one listener, not a framework.</td>
+        </tr>
+        <tr>
+          <td>Keep system inset classes</td>
+          <td>One layout, three widths: bottom bar on a phone, rail on a foldable, two-pane on a tablet. No new dependency.</td>
+          <td>The landscape tablet split is the only part that needs its own layout file.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══ what this deliberately does not do ═════════════════════════ -->
+<section>
+  <p class="eyebrow">Scope</p>
+  <h2>What this keeps, and what it refuses</h2>
+  <p>
+    The request was for something simple that does not load the app with
+    machinery. That rules out more than it rules in, so the refusals are the
+    design.
+  </p>
+
+  <ul class="keeps">
+    <li><span class="tick">✓</span><span>The same <strong>Material 3 theme and dynamic colour</strong> already in <code>themes.xml</code>. No new palette to maintain.</span></li>
+    <li><span class="tick">✓</span><span>Framework list rows, switches and buttons. <strong>No new dependency</strong>, nothing added to the build.</span></li>
+    <li><span class="tick">✓</span><span><code>FLAG_SECURE</code> on settings, and every privacy invariant exactly as they are — this is a layout change.</span></li>
+    <li><span class="tick">✓</span><span>The copy already written for every status, including the Samsung battery warnings. It fits the rows, and it is hard-won.</span></li>
+    <li><span class="tick">✕</span><span><strong>Not</strong> Material 3 Expressive. In Views it needs library <code>1.14.0</code>, built against <code>compileSdk</code> 35 and AGP 8.11 — a toolchain bump for a settings screen.</span></li>
+    <li><span class="tick">✕</span><span><strong>Not</strong> Compose. Rewriting two activities to get a type scale is the heaviest possible reading of "make it look better".</span></li>
+    <li><span class="tick">✕</span><span><strong>Not</strong> an onboarding flow, no setup wizard, no first-run carousel. The status surface is the onboarding.</span></li>
+    <li><span class="tick">✕</span><span><strong>Not</strong> a dashboard. No history charts, no usage stats, no accounts. Nothing here needs a store.</span></li>
+  </ul>
+</section>
+
+<footer>
+  Static concept — no live data, no stored state. Copy is taken from
+  <code>app/src/main/res/values/strings.xml</code>; the screen it is drawn
+  against is <code>activity_settings.xml</code>. Times and values in the
+  mockups are examples.
+</footer>
+
+</div>
