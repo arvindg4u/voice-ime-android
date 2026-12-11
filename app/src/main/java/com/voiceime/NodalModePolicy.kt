@@ -271,6 +271,27 @@ object NodalModePolicy {
     }
 
     /**
+     * How lively the plate is, `0f..1f`, from the input [level].
+     *
+     * **Deliberately convex**, and squared rather than linear. A straight mapping
+     * makes a quiet room look busy: at a tenth of full volume it still asks for a
+     * tenth of the motion, which on a dense grain field reads as "something is
+     * happening" when nothing is. Squaring drops the low end hard — half volume
+     * gives a third of the motion, near-silence gives almost none — so the plate
+     * is still at rest until the speaker actually starts, and then moves *with*
+     * them. The reported complaint was the reverse: motion at rest and no
+     * difference between talking and not talking.
+     *
+     * [QUIET_FLOOR] is not zero on purpose: a plate under a live microphone is
+     * never perfectly still, and a plate frozen solid looks broken rather than
+     * attentive. It is small enough to read as rest.
+     */
+    fun intensityForLevel(level: Float): Float {
+        val l = level.coerceIn(0f, 1f)
+        return QUIET_FLOOR + (1f - QUIET_FLOOR) * l * l
+    }
+
+    /**
      * Movement of the grain field at [level]: the phase's base jitter, scaled by how
      * loud the voice is.
      *
@@ -278,14 +299,26 @@ object NodalModePolicy {
      * pattern is fixed by its mode; redrawing the pattern per syllable would read as
      * noise and would make the plate lie about what it depicts. What a voice changes
      * is how violently the *unsettled* grains are thrown — which is what
-     * [jitterForPhase] already models — so the level scales that.
-     *
-     * [LEVEL_FLOOR] is the fraction that survives at silence: a plate under a live
-     * microphone is never perfectly still, and one that froze whenever the speaker
-     * paused would look broken rather than attentive.
+     * [jitterForPhase] models — so the level scales that.
      */
     fun jitterForLevel(baseJitter: Float, level: Float): Float =
-        baseJitter * (LEVEL_FLOOR + (1f - LEVEL_FLOOR) * level.coerceIn(0f, 1f))
+        baseJitter * intensityForLevel(level)
+
+    /**
+     * How many of [totalGrains] to draw at [level].
+     *
+     * The field thins out as the voice drops, which is the other half of "less
+     * particle moving when I am not speaking": a sparse scatter at rest, the full
+     * settled figure once there is a voice driving it. Density is what makes the
+     * plate look busy, so it is the natural thing to vary — and drawing fewer grains
+     * is free, where generating a second field would not be. The subset is a
+     * prefix of the stored field, which the LCG places uniformly, so the grains that
+     * appear as the level rises are scattered across the plate rather than clumped.
+     */
+    fun visibleGrains(totalGrains: Int, level: Float): Int {
+        if (totalGrains <= 0) return 0
+        return (totalGrains * intensityForLevel(level)).toInt().coerceIn(0, totalGrains)
+    }
 
     /**
      * Lattice brightness at [level]. The nodal lines glow as the plate is driven, so
@@ -374,8 +407,11 @@ object NodalModePolicy {
     /** Per-chunk fall. Slower than the attack, so the plate fades rather than snaps. */
     private const val RELEASE_RATE = 0.18f
 
-    /** Share of the phase's jitter that survives at silence — the live-mic tremor. */
-    private const val LEVEL_FLOOR = 0.25f
+    /**
+     * Share of the motion and density that survives at silence. Small enough to
+     * read as rest, non-zero so the plate is not frozen. See [intensityForLevel].
+     */
+    private const val QUIET_FLOOR = 0.08f
 
     /** Lattice alpha at silence and at full level. */
     private const val LATTICE_ALPHA_MIN = 16

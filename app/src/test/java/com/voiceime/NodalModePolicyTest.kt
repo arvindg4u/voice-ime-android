@@ -318,6 +318,90 @@ class NodalModePolicyTest {
         assertEquals("full level is the phase's own jitter", base, loud, 1e-6f)
     }
 
+    // ── how much the plate moves ──────────────────────────────────────────
+
+    @Test
+    fun `the plate is nearly still at rest`() {
+        // The reported defect was the opposite: visible motion while nobody was
+        // talking. A live microphone is never perfectly quiet, so the floor is not
+        // zero — but it has to read as rest, not as activity.
+        val quiet = NodalModePolicy.intensityForLevel(0f)
+        assertTrue("a resting plate must barely move, was $quiet", quiet < 0.10f)
+        assertTrue("but must not be frozen solid", quiet > 0f)
+    }
+
+    @Test
+    fun `a quiet room costs more than a linear mapping would`() {
+        // Convex on purpose. Linear asks for a tenth of the motion at a tenth of
+        // the level, which on a dense grain field still looks like something is
+        // happening. Squaring is the difference between "at rest" and "busy".
+        assertEquals(1f, NodalModePolicy.intensityForLevel(1f), 1e-6f)
+        assertTrue(
+            "half volume must ask for less than half the motion",
+            NodalModePolicy.intensityForLevel(0.5f) < 0.5f,
+        )
+        assertTrue(
+            "a tenth of volume must ask for far less than a tenth of the motion",
+            NodalModePolicy.intensityForLevel(0.1f) < 0.1f,
+        )
+    }
+
+    @Test
+    fun `intensity rises with the level and clamps`() {
+        val levels = listOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f)
+        levels.zipWithNext { a, b ->
+            assertTrue(
+                "intensity must not fall from $a to $b",
+                NodalModePolicy.intensityForLevel(a) <= NodalModePolicy.intensityForLevel(b),
+            )
+        }
+        // A pushed value outside the contract must not drive an intensity the
+        // drawing cannot use.
+        assertEquals(NodalModePolicy.intensityForLevel(0f), NodalModePolicy.intensityForLevel(-3f), 1e-6f)
+        assertEquals(NodalModePolicy.intensityForLevel(1f), NodalModePolicy.intensityForLevel(9f), 1e-6f)
+    }
+
+    @Test
+    fun `fewer grains are drawn when the plate is quiet`() {
+        // Density is what makes the field look busy, so it is the natural thing to
+        // thin. The full settled figure returns at full level.
+        //
+        // The middle case derives its expectation from [intensityForLevel] instead
+        // of a literal, because the first draft of this test said 300 where the
+        // mapping produces 310 — a number picked to look plausible rather than one
+        // derived from the code, which is LEARNINGS 19 again.
+        //
+        // Deriving it is only sound here because `intensityForLevel` is pinned
+        // independently by the three tests above (floor, convexity, clamping). Had
+        // it not been, this assertion would be circular: both sides would share the
+        // same defect and agree with each other. The absolute bound below is the
+        // second anchor, so the pair cannot drift together unnoticed.
+        assertEquals(
+            (1000 * NodalModePolicy.intensityForLevel(0.5f)).toInt(),
+            NodalModePolicy.visibleGrains(1000, 0.5f),
+        )
+        assertEquals(1000, NodalModePolicy.visibleGrains(1000, 1f))
+        assertTrue(
+            "a quiet plate must draw far fewer grains",
+            NodalModePolicy.visibleGrains(1000, 0f) < 150,
+        )
+    }
+
+    @Test
+    fun `visibleGrains never exceeds what the field holds`() {
+        // The index loop walks a prefix of the stored array, so an over-count would
+        // read past the end.
+        for (level in listOf(0f, 0.3f, 0.7f, 1f, 2f, -1f)) {
+            assertTrue(
+                "level $level produced more grains than exist",
+                NodalModePolicy.visibleGrains(500, level) <= 500,
+            )
+            assertTrue(NodalModePolicy.visibleGrains(500, level) >= 0)
+        }
+        assertEquals(0, NodalModePolicy.visibleGrains(0, 1f))
+        assertEquals(0, NodalModePolicy.visibleGrains(-5, 1f))
+    }
+
     @Test
     fun `the lattice brightens within the byte range`() {
         assertEquals(16, NodalModePolicy.latticeAlphaForLevel(0f))

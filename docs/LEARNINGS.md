@@ -509,3 +509,43 @@ and never quite the same set for anything conditional, dead-code-eliminated, or 
 **Rule.** Read a warning list as an upper bound on the problem, not a census of it. Before
 calling a warning clean-up finished, grep the same construct across the whole file — every
 `uses:` in the workflow, not the ones the last run happened to exercise.
+
+## 23. I dropped a request because one half of it changed
+
+Two things were asked for in one message: make the plate "not too much wider" (compact), and
+make it respond to the voice. A report came back clarifying that the stretching was fine — so
+the square-plate plan was abandoned, and the compactness went with it. The plate stayed
+full-width for several commits, and the next report was "I told you to make it compact, but I
+can see that there are no changes".
+
+The two requests were independent. "The stretch is acceptable" answers the *shape* question; it
+says nothing about *size*. Treating one clarification as cancelling the whole change was the
+error, and it was invisible because the work that remained (the level response) was the part
+being discussed at the time — a dropped requirement leaves no trace in a diff.
+
+**Rule.** When a change carries more than one requirement and one of them is revised away,
+re-read the original request and account for every part of it explicitly before moving on.
+A clarification narrows a requirement; it does not retract the ones it did not mention.
+
+## 24. The motion was wrong at rest, which is a shape problem, not a level problem
+
+The plate's motion was scaled linearly from the input level, with a floor of a quarter. Both
+halves were wrong in the same direction: at silence it still asked for 25% of full motion, and a
+tenth of full volume asked for a tenth of the motion, which on a dense grain field still reads as
+"something is happening". The report — "when I'm not speaking, less particle moving" — describes
+the low end of the curve, not its range.
+
+Squaring the level fixes the low end without changing the top: half volume now asks for 0.31 of
+the motion instead of 0.5, a tenth asks for 0.09 instead of 0.1, and full volume is unchanged at
+1.0. Density is thinned by the same curve, so a resting plate draws 240 of its 3000 grains
+instead of all of them — which addresses the other half of "too much": the field looked busy
+because it was full, not only because it moved.
+
+Both are one-line changes to the mapping, and the mapping is what was wrong. Reaching for a lower
+animation rate or fewer frames would have hidden the symptom while leaving a resting plate
+proportionally as busy as a speaking one.
+
+**Rule.** When a live visual is "too reactive", check the shape of the level→motion curve before
+tuning its magnitude. A linear mapping is the default and it is almost never what a voice looks
+like; and if a resting state is supposed to look still, the floor is part of the curve, not a
+separate constant to nudge.

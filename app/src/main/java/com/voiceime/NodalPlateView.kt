@@ -280,8 +280,17 @@ class NodalPlateView @JvmOverloads constructor(
                 0f
             }
             val grainPx = GRAIN_PX * resources.displayMetrics.density
+            // Thin the field out as the voice drops: a sparse scatter at rest, the
+            // full settled figure once there is a voice driving it. Drawing fewer
+            // grains is free — the subset is a prefix of the stored field, which the
+            // LCG lays down uniformly, so the grains that appear as the level rises
+            // are spread across the plate rather than clumped in one corner.
+            val visible = NodalModePolicy.visibleGrains(
+                totalGrains = if (drifting) grains.size / 2 else Int.MAX_VALUE,
+                level = level,
+            )
             var i = 0
-            while (i < grains.size) {
+            while (i < grains.size && i / 2 < visible) {
                 var u = grains[i]
                 var v = grains[i + 1]
                 if (jitter > 0f) {
