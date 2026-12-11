@@ -4,7 +4,7 @@
 <resources>
     <dimen name="voice_wave_height">40dp</dimen>
     <dimen name="voice_button_min_height">56dp</dimen>
-    <dimen name="voice_transport_height">64dp</dimen>
+    <dimen name="voice_transport_height">52dp</dimen>
     <dimen name="voice_horizontal_padding">24dp</dimen>
     <dimen name="voice_row_spacing">6dp</dimen>
     <dimen name="voice_vertical_padding">12dp</dimen>

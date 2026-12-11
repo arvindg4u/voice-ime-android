@@ -107,6 +107,12 @@
             android:contentDescription="@string/ime_back_description"
             android:src="@drawable/ic_back" />
 
+        <!-- The voice key: one lozenge, icon and label inside it, centred as a group.
+             Pixel Recorder's Material 3 Expressive treatment is the precedent — an
+             "oblong Play or rectangular Pause", a "larger clock". Weight 1 with wrap
+             children means the pill takes exactly the room its content needs; the
+             first version used match_parent and left a wide empty band either side of
+             a short label, which is most of what made the bar feel loose. -->
         <LinearLayout
             android:id="@+id/imeTransport"
             android:layout_marginStart="4dp"
@@ -114,22 +120,25 @@
             android:layout_height="@dimen/voice_transport_height"
             android:layout_weight="1"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:gravity="center"
             android:background="@drawable/ime_transport_pill"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingStart="@dimen/voice_transport_padding"
+            android:paddingEnd="@dimen/voice_transport_padding">
 
             <ImageView
                 android:id="@+id/imeTransportIcon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="@dimen/voice_transport_icon"
+                android:layout_height="@dimen/voice_transport_icon"
                 android:src="@android:drawable/ic_btn_speak_now" />
 
             <TextView
                 android:id="@+id/imeTransportLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/voice_transport_gap"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.04"
+                android:maxLines="1"
                 android:text="@string/ime_transport_idle"
                 android:textColor="@color/ime_on_accent"
                 android:textSize="@dimen/voice_action_text_size" />
@@ -138,7 +147,8 @@
                 android:id="@+id/imeTimer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/voice_transport_gap"
+                android:includeFontPadding="false"
                 android:text="0:00"
                 android:textColor="@color/ime_on_accent"
                 android:textSize="@dimen/voice_timer_text_size"

@@ -15,5 +15,5 @@
      view across a rotation rather than re-inflating it. -->
 <resources>
     <dimen name="voice_wave_height">24dp</dimen>
-    <dimen name="voice_transport_height">48dp</dimen>
+    <dimen name="voice_transport_height">36dp</dimen>
 </resources>

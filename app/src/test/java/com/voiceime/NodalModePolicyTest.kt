@@ -403,6 +403,50 @@ class NodalModePolicyTest {
     }
 
     @Test
+    fun `a louder voice runs the drift faster`() {
+        // The gap this closes: sustained speech used to brighten the lattice and
+        // nothing else, so the plate looked lit rather than driven.
+        val rest = NodalModePolicy.driftStepForLevel(0f)
+        val loud = NodalModePolicy.driftStepForLevel(1f)
+        assertTrue("full level must outrun rest, was $rest vs $loud", loud > rest)
+        assertTrue("rest must still travel", rest > 0f)
+    }
+
+    @Test
+    fun `the speed range stays narrow`() {
+        // Deliberately under double. Across a slow scatter a fast one reads as
+        // noise, not as eagerness, and this is a keyboard someone reads while
+        // composing a sentence.
+        val rest = NodalModePolicy.driftStepForLevel(0f)
+        val loud = NodalModePolicy.driftStepForLevel(1f)
+        assertTrue(
+            "speed range ${loud / rest}x is too wide for a keyboard",
+            loud / rest < 2f,
+        )
+    }
+
+    @Test
+    fun `speed follows the level and clamps`() {
+        val levels = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+        levels.zipWithNext { a, b ->
+            assertTrue(
+                "speed must not fall from $a to $b",
+                NodalModePolicy.driftStepForLevel(a) <= NodalModePolicy.driftStepForLevel(b),
+            )
+        }
+        assertEquals(
+            NodalModePolicy.driftStepForLevel(0f),
+            NodalModePolicy.driftStepForLevel(-2f),
+            1e-6f,
+        )
+        assertEquals(
+            NodalModePolicy.driftStepForLevel(1f),
+            NodalModePolicy.driftStepForLevel(7f),
+            1e-6f,
+        )
+    }
+
+    @Test
     fun `the lattice brightens within the byte range`() {
         assertEquals(16, NodalModePolicy.latticeAlphaForLevel(0f))
         assertEquals(64, NodalModePolicy.latticeAlphaForLevel(1f))

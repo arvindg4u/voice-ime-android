@@ -316,7 +316,10 @@ class NodalPlateView @JvmOverloads constructor(
         dustPaint.color = sand
 
         if (drifting) {
-            driftPhase += DRIFT_PHASE_STEP
+            // Speed follows the voice: the grains travel further apart per frame as
+            // the speaker gets louder, so sustained speech reads as a driven plate
+            // rather than as a lattice that brightened.
+            driftPhase += NodalModePolicy.driftStepForLevel(level)
             // Self-driven drift with no timer or handler; each frame schedules the
             // next only while visible, and the loop restarts on its own when the
             // view is shown again. The cadence follows the level: a loud syllable
@@ -337,9 +340,6 @@ class NodalPlateView @JvmOverloads constructor(
 
         /** Idle lattice alpha; capturing uses NodalModePolicy's level-scaled range. */
         private const val LATTICE_ALPHA = 34
-
-        /** Drift phase advance per drifting frame. */
-        private const val DRIFT_PHASE_STEP = 0.1f
 
         /** Slightly lifted ink painted as the top-of-plate glow; the vignette
          *  that seats the figure in a room rather than on a flat rectangle. */

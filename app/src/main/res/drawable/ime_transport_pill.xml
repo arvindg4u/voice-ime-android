@@ -1,8 +1,94 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Transport pill: rounded accent container for mic/stop state.
-     Framework shape only — safe under the system input-method theme. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <corners android:radius="28dp" />
-    <solid android:color="@color/ime_accent" />
-</shape>
+<!-- The voice key: the one control this keyboard is built around.
+
+     Design direction — Pixel Recorder's Material 3 Expressive treatment, which is
+     Google's own voice app and therefore the closest precedent for this surface:
+     "oblong Play or rectangular Pause", "Pause and Stop horizontal lozenges", a
+     "larger clock". Premium here means *lozenge and restraint*, not ornament: one
+     accent shape, one icon, one label, a hairline rim, and a small light at the
+     leading edge that reports whether the mic is live. Gboard's refresh points the
+     same way — "rounded pill-style, larger text, refined".
+
+     The mic is a lozenge rather than a circle. A circle is the shape every
+     recording control uses and it reads as a generic media button; an oblong reads
+     as an instrument. It also gives the label room to sit *inside* the key, so the
+     key is one object instead of a shape with text floating next to it.
+
+     Structure, in draw order:
+       1. inset — one step darker than the key, so the key reads as seated in the
+          surface rather than pasted onto it
+       2. rim — a hairline of the accent at low alpha; this is what carries the
+          "crafted" read at small sizes, where a shadow cannot
+       3. body — the accent, as a lozenge
+       4. sheen — a top-down wash, lightest at the top, to give the lozenge the
+          hint of curvature a flat fill lacks
+
+     There is deliberately no `<stroke>` on the body: the rim is a separate inset
+     layer. A stroke straddles the shape's edge, so at a 1dp width it half-covers
+     the fill and muddies the accent. A layer behind is exact.
+
+     Framework shapes only — no `?attr/`, no Material 3, no elevation. The IME
+     window runs under `Theme.DeviceDefault.InputMethod`, where any theme reference
+     throws at inflation and the keyboard never appears (see ime_colors.xml and
+     ADR 0002). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 1. The seat. -->
+    <item
+        android:bottom="-1dp"
+        android:left="-1dp"
+        android:right="-1dp"
+        android:top="-1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/voice_transport_radius" />
+            <solid android:color="@color/ime_transport_seat" />
+        </shape>
+    </item>
+
+    <!-- 2. The rim, one step outside the body so it reads as a hairline edge. -->
+    <item
+        android:bottom="0dp"
+        android:left="0dp"
+        android:right="0dp"
+        android:top="0dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/voice_transport_radius" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/ime_transport_rim" />
+        </shape>
+    </item>
+
+    <!-- 3. The body. -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/voice_transport_radius" />
+            <gradient
+                android:angle="270"
+                android:endColor="@color/ime_transport_body_end"
+                android:startColor="@color/ime_transport_body_start"
+                android:type="linear" />
+        </shape>
+    </item>
+
+    <!-- 4. The sheen: lightest along the top edge, fading by a third of the way
+         down, so the key has a top without a second visible band. -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/voice_transport_radius" />
+            <gradient
+                android:angle="270"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/ime_transport_sheen"
+                android:type="linear" />
+        </shape>
+    </item>
+</layer-list>

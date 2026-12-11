@@ -549,3 +549,32 @@ proportionally as busy as a speaking one.
 tuning its magnitude. A linear mapping is the default and it is almost never what a voice looks
 like; and if a resting state is supposed to look still, the floor is part of the curve, not a
 separate constant to nudge.
+
+## 25. A measured assertion in a comment is still an assertion
+
+The new pill's token file opened with a contrast note:
+
+```
+ime_on_accent  #FFFFFFFF  8.6:1   the label and icon
+ime_key_rim    #59FFFFFF  1.9:1   a hairline; decorative, not text
+```
+
+Neither line was true. Computing them gave 9.6:1 and 5.1:1 for the label (against
+the gradient's two ends, which the note did not distinguish) and 7.0:1 for the rim —
+against the *seat*, not against white. The rim's colour was also named
+`ime_key_rim` in prose while the token is `ime_transport_rim`.
+
+Nothing failed, because a comment is not checked by anything. It is the same failure
+as LEARNINGS 11 (a precise-looking statistic is not evidence) with a smaller blast
+radius: a number written next to a value looks like a measurement, and the more
+specific it looks the less it is questioned. These were specific to a tenth of a
+point and invented.
+
+There is a second-order cost. A wrong ratio in a comment is worse than no ratio,
+because it will be trusted by the next person deciding whether a colour is legible —
+and the one thing an accessibility figure must not be is plausible.
+
+**Rule.** In a comment, either compute the figure or do not state one. Prefer a
+command anyone can re-run over a number anyone has to trust; where a number is
+unavoidable, name what it was measured *against*, since a ratio is between two
+things and half of them are usually omitted.

@@ -305,6 +305,23 @@ object NodalModePolicy {
         baseJitter * intensityForLevel(level)
 
     /**
+     * Phase advance per frame at [level] — how fast the grains travel.
+     *
+     * Separate from jitter and density on purpose: those control how *far* a grain
+     * wanders and how many are drawn, this controls how quickly it gets there. The
+     * reported gap was that sustained speech only brightened the lattice — the field
+     * was livelier but not visibly *faster*, and speed is what reads as a voice
+     * driving the plate rather than a light switching on.
+     *
+     * The range is deliberately narrow ([DRIFT_STEP_MIN] to [DRIFT_STEP_MAX], a
+     * little under double). Across a slow scatter, a fast one reads as noise rather
+     * than as eagerness, and this is a keyboard a person is looking at while
+     * composing a sentence.
+     */
+    fun driftStepForLevel(level: Float): Float =
+        DRIFT_STEP_MIN + (DRIFT_STEP_MAX - DRIFT_STEP_MIN) * intensityForLevel(level)
+
+    /**
      * How many of [totalGrains] to draw at [level].
      *
      * The field thins out as the voice drops, which is the other half of "less
@@ -412,6 +429,12 @@ object NodalModePolicy {
      * read as rest, non-zero so the plate is not frozen. See [intensityForLevel].
      */
     private const val QUIET_FLOOR = 0.08f
+
+    /** Phase advance at rest — the slow scatter the plate always had. */
+    private const val DRIFT_STEP_MIN = 0.10f
+
+    /** Phase advance at full level. Under double the resting value, on purpose. */
+    private const val DRIFT_STEP_MAX = 0.18f
 
     /** Lattice alpha at silence and at full level. */
     private const val LATTICE_ALPHA_MIN = 16
