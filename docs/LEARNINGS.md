@@ -755,3 +755,47 @@ answer to different constraints — legibility versus decoration, content versus
 two tokens, even where they happen to hold the same value in one theme. Test it per theme: a shared
 token that is transitional rather than a decision will look correct in whichever theme was built
 first, which is exactly the theme least likely to be re-examined.
+
+## 34. Guidance borrowed from the wrong surface is followed exactly and still wrong
+
+ADR 0012 capped the keyboard's strip at 560dp and centred it, citing Google's adaptive guidance that
+"text fields and boxes don't stretch to full width on large screens". Every mechanical part of that
+was right: the cap computed the value the policy said, the layout centred it, the tests passed, and
+the resulting device report was *"why not covering complete area in landscape in both device, want
+full stretch"* — visible side gaps on both form factors.
+
+The rule was quoted accurately and applied to something it is not about. Its own examples give it
+away: bottom sheets, buttons, text fields and boxes — every one is a *control inside a wide app
+window*, and the concern is a form element that has grown absurdly wide beside a single line of
+label. An IME is not a control inside a window; it **is** the bottom of the display, so its window
+width is its own width and an unpainted strip of it is a rendering fault rather than a margin.
+Every system keyboard fills that window in landscape on a tablet.
+
+What made this hard to catch is that no check could fail. The guidance was real, the quote was
+verbatim, the code did what the comment claimed, and a reviewer who shared the premise would have
+approved it — which is exactly the shape of the earlier defects in this log, a check pointed at the
+wrong thing. The only detector was the device, because the defect is in the *premise*, and a premise
+is not in the diff.
+
+**Rule.** When applying outside guidance, name the surface it was written about before applying it —
+and check the guidance's own examples, which usually name it. "Text fields don't stretch" is about a
+control in a window; the keyboard is the window. If the examples are all a different kind of thing
+than the one being changed, the rule is being borrowed.
+
+## 35. Removing a feature means removing its test too, and a passing test is not a reason to keep it
+
+Taking the cap out meant deleting `ImeLayoutPolicy.contentWidthPx` — and with it the test
+`content width capped at max`, which had asserted `contentWidthPx(1280, 560) == 560` and three
+sibling cases. The instinct is to keep it: it passes, it costs nothing, and deleting tests is the
+direction a careless change moves.
+
+It was not a reason to keep it. The test asserted the **arithmetic of a cap whose existence was the
+defect**. Had it been left in place it would have gone red on the next CI run anyway, because the
+function it calls would no longer exist — but the deeper point is that its four assertions could
+never have failed on the bug that mattered, which was that the cap was there at all. A test can be
+green, correct, well-named, and still be measuring the wrong quantity; that is LEARNINGS 14 with the
+sign flipped (there, a policy no caller called; here, a policy whose only caller was the test).
+
+**Rule.** When a feature is removed, remove the tests that assert it, and do not let "the test still
+passes" stand in for "the behaviour is still wanted". Ask what would have to be true for the test to
+fail, and whether that thing is the defect being fixed.

@@ -1,10 +1,18 @@
 ---
-status: accepted
+status: superseded in part by 0013
 date: 2026-12-11
 deciders: owner, agent
 ---
 
 # The tablet strip is capped and centred, and landscape is its own folder
+
+> **Superseded in part by [ADR 0013](0013-the-strip-fills-its-window.md), 2026-12-11.** The
+> second half of this decision stands: a tablet in landscape is its own configuration
+> (`values-sw600dp-land/`), and so does the finding that `android:maxWidth` on a
+> `ViewGroup` is inert. What was reversed is the cap itself — the strip is edge to edge
+> again on the owner's call, because a keyboard's window width *is* the keyboard's width.
+> Read the first half of this document as the argument 0013 answers, not as a decision that
+> still holds.
 
 ## Context and Problem Statement
 

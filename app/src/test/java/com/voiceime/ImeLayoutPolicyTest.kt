@@ -33,14 +33,6 @@ class ImeLayoutPolicyTest {
     }
 
     @Test
-    fun `content width capped at max`() {
-        assertEquals(560, ImeLayoutPolicy.contentWidthPx(1280, 560))
-        assertEquals(400, ImeLayoutPolicy.contentWidthPx(400, 560))
-        assertEquals(560, ImeLayoutPolicy.contentWidthPx(0, 560))
-        assertEquals(300, ImeLayoutPolicy.contentWidthPx(300, 0))
-    }
-
-    @Test
     fun `actions row follows child visibility`() {
         // Cancel alone keeps the row up mid-record/upload.
         assertTrue(ImeLayoutPolicy.actionsRowVisible(true, false, false))

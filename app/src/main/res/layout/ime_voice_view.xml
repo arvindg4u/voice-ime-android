@@ -20,19 +20,21 @@
     android:paddingTop="@dimen/voice_row_spacing"
     android:paddingBottom="@dimen/voice_row_spacing">
 
-    <!-- `android:maxWidth` on a LinearLayout does nothing. It is a TextView
-         attribute (`TextView#setMaxWidth`); ViewGroup.LayoutParams reads only
-         `layout_width` and `layout_height`, so this line never capped anything and
-         every strip ran edge to edge on a tablet. The cap is applied in code
-         instead — `VoiceImeService` sets this container's width from
-         `ImeLayoutPolicy.contentWidthPx(availablePx, @dimen/voice_content_max_width)`,
-         which is centred by the parent's `center_horizontal`. Do not re-add the
-         attribute expecting it to work. -->
+        <!-- Edge to edge, on purpose, and the reason is worth writing down because it
+         reverses an earlier attempt. The column was once capped with
+         `android:maxWidth` (a TextView attribute — ViewGroup.LayoutParams reads only
+         layout_width and layout_height, so it did nothing), and then capped from
+         Kotlin through ImeLayoutPolicy.contentWidthPx. Both are gone: an IME owns its
+         whole window, and every system keyboard fills it on a tablet in landscape.
+
+         Google's "don't stretch to fill extra space" guidance is about *app* content
+         — text fields, buttons, dialogs — inside a large app window. Applying it here
+         was a misread: it produced visible side gaps in landscape on both form
+         factors, which is what a keyboard must not have, because the window's width
+         is the keyboard's width. Do not re-add a cap. -->
     <LinearLayout
-        android:id="@+id/imeContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
         android:orientation="vertical">
     <!-- Notice row: errors and transient hints (mic blocked, password confirm).
          GONE by default and takes no space.

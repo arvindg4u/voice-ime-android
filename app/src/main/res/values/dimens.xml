@@ -11,7 +11,6 @@
     <dimen name="voice_status_text_size">13sp</dimen>
     <dimen name="voice_wave_bar_max_width">6dp</dimen>
     <dimen name="voice_vertical_padding">8dp</dimen>
-    <dimen name="voice_content_max_width">560dp</dimen>
     <dimen name="voice_timer_text_size">12sp</dimen>
     <dimen name="voice_action_text_size">13sp</dimen>
 

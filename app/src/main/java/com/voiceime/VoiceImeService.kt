@@ -110,17 +110,6 @@ class VoiceImeService : InputMethodService() {
 
     private var rootView: View? = null
 
-    /**
-     * The centred content column inside the root. Its **width** is set from
-     * [ImeLayoutPolicy.contentWidthPx] whenever the root is measured: a tablet is
-     * wide enough that an edge-to-edge strip loses the line-length discipline the
-     * phone layout has, so the column is capped at `voice_content_max_width` and the
-     * root's `gravity="center_horizontal"` centres it. Filling the remaining space
-     * with a pair of `Space` views is the one way to centre inside a `LinearLayout`
-     * without a theme, and it costs nothing when the cap does not bind.
-     */
-    private var contentColumn: LinearLayout? = null
-
     /** Transport pill (start/stop) in the normal view, plain Button in fallback. */
     private var micButton: View? = null
     private var transportIcon: android.widget.ImageView? = null
@@ -211,7 +200,6 @@ class VoiceImeService : InputMethodService() {
 
     private fun inflateInputView(): View {
         val view = layoutInflater.inflate(R.layout.ime_voice_view, null)
-        contentColumn = view.findViewById(R.id.imeContent)
         micButton = view.findViewById(R.id.imeTransport)
         transportIcon = view.findViewById(R.id.imeTransportIcon)
         transportLabel = view.findViewById(R.id.imeTransportLabel)
@@ -241,41 +229,14 @@ class VoiceImeService : InputMethodService() {
         wireInputViewListeners()
 
         rootView = view
-        // The root has no width until it is measured, so the cap is applied on the
-        // first measure rather than here.
-        view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyContentWidth() }
+        // The layout is edge to edge by construction: the root and its content column
+        // are both `match_parent`, so every strip fills the width the window gives it.
+        // Nothing caps or centres them — an IME owns its whole window, which is what
+        // every system keyboard does on a tablet in landscape. Google's "don't stretch
+        // to fill extra space" guidance is about *app* content (text fields, buttons,
+        // dialogs) inside a large window, not about the keyboard surface itself.
         renderState()
         return view
-    }
-
-    /**
-     * Cap the centred content column at `voice_content_max_width`.
-     *
-     * The layout used to rely on `android:maxWidth` on that `LinearLayout`, which is
-     * a `TextView` attribute and is silently ignored by `ViewGroup.LayoutParams` — so
-     * on a tablet every strip ran edge to edge. Google's guidance for large screens is
-     * that "content often needs to appear in a smaller area of the display instead of
-     * occupying entire screens", and a longer line is harder to read, so the cap is
-     * applied here instead.
-     *
-     * An exact child width plus the column's `layout_gravity="center_horizontal"` is
-     * all the centring this needs: the root is vertical, so `layout_gravity` places
-     * the narrower child in the middle of the row rather than at its start.
-     */
-    private fun applyContentWidth() {
-        val root = rootView as? ViewGroup ?: return
-        val column = contentColumn ?: return
-        val available = root.width - root.paddingLeft - root.paddingRight
-        if (available <= 0) return
-        val cap = resources.getDimensionPixelSize(R.dimen.voice_content_max_width)
-        val desired = ImeLayoutPolicy.contentWidthPx(available, cap)
-        val width = if (desired >= available) ViewGroup.LayoutParams.MATCH_PARENT else desired
-        if (column.layoutParams?.width == width) return
-        // A fresh LayoutParams rather than a mutation of the old one: `setLayoutParams`
-        // is what marks the parent for a re-measure, and assigning to the existing
-        // object's `width` field would change the value without ever re-laying out.
-        column.layoutParams =
-            LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     /** Wires the tap listeners for the inflated input view. */
@@ -1404,9 +1365,6 @@ class VoiceImeService : InputMethodService() {
         // impact the resource values seen by the application, so you will
         // generally need to re-retrieve all resources".
         captionView?.refreshResources()
-        // The window may have changed size (rotation, split-screen divider, fold), so
-        // the centred column's cap has to be re-evaluated against the new width.
-        applyContentWidth()
         // A day/night flip needs the same treatment as the rotation, for the same
         // reason and with one extra step: the cached view is re-inflated, because
         // the two custom views resolve their colours in `init` and a view that has

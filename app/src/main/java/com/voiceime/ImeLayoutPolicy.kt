@@ -53,13 +53,6 @@ object ImeLayoutPolicy {
         return minOf(base, (inputViewHeightPx * fraction.coerceIn(0f, 1f)).toInt().coerceAtLeast(1))
     }
 
-    /** Content-strip width: fill what is available, capped at the max width. */
-    fun contentWidthPx(availablePx: Int, maxWidthPx: Int): Int {
-        if (maxWidthPx <= 0) return availablePx.coerceAtLeast(0)
-        if (availablePx <= 0) return maxWidthPx
-        return minOf(availablePx, maxWidthPx)
-    }
-
     /** Fullscreen extract UI: always off so large-screen landscape keeps app context. */
     fun fullscreenMode(): Boolean = false
 
