@@ -170,27 +170,12 @@ class VoiceImeService : InputMethodService() {
         connectedInstance = this
     }
 
-    /**
-     * Rebuild the service's resources for the current night mode.
-     *
-     * This is what makes the IME follow dark and light at all. The input view is
-     * inflated with the **service's** context, and an IME's window is the system's
-     * (`Theme.DeviceDefault.InputMethod`) — so the context is created under the
-     * system's input-method configuration, and Android does not update that context
-     * in place when the night mode changes. The `-night` qualifier is a property of
-     * the configuration, not of a view, and the default context was captured with
-     * the wrong one.
-     *
-     * Building a fresh context here makes **every** `@color/ime_*` lookup in the
-     * service resolve through `values-night/` when the configuration matches, so no
-     * Kotlin reads a colour conditionally and no view re-derives its palette. It
-     * must be the same theme the framework gave the window, or the fallback layout
-     * and the system widget styles would change appearance along with it.
-     */
-    override fun attachBaseContext(newBase: Context) {
-        val configuration = Configuration(newBase.resources.configuration)
-        super.attachBaseContext(newBase.createConfigurationContext(configuration))
-    }
+    // NOTE: no `attachBaseContext` override. One was added here and removed again —
+    // it copied the configuration and called `createConfigurationContext`, which
+    // *pins* the configuration at service-creation time. A later theme change then
+    // never reaches the resources, which is the opposite of what it was for. The
+    // night qualifier resolves from the configuration the framework gives the
+    // service; nothing here needs to help it.
 
     override fun onCreateInputView(): View {
         // System may re-add the cached view on configuration change
@@ -1373,15 +1358,50 @@ class VoiceImeService : InputMethodService() {
         // impact the resource values seen by the application, so you will
         // generally need to re-retrieve all resources".
         captionView?.refreshResources()
-        renderState()
-        // The night mode is a configuration change like the rotation, but nothing
-        // above re-reads a *colour*: the whole palette came from the context at
-        // attach time. When the system day/night flips, the input view is rebuilt
-        // and re-inflated — the service's context is re-created, `onCreateInputView`
-        // runs again, and the plate's own colours are resolved from the new context
-        // by the `init` blocks of the two custom views. Nothing to do here beyond
-        // dropping the cache so nothing keeps a stale drawable.
+        // A day/night flip needs the same treatment as the rotation, for the same
+        // reason and with one extra step: the cached view is re-inflated, because
+        // the two custom views resolve their colours in `init` and a view that has
+        // already run `init` cannot be told to forget them. Google documents
+        // `setInputView` for exactly this — "you only need to call this when
+        // dynamically changing the view".
+        if (nightModeChanged(newConfig)) rebuildInputView()
         refreshNightModeCaches()
+        renderState()
+    }
+
+    /** Latest night mode seen, so a flip is told apart from a rotation. */
+    private var lastNightMode = Configuration.UI_MODE_NIGHT_UNDEFINED
+
+    private fun nightModeChanged(config: Configuration): Boolean {
+        val night = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val changed = night != lastNightMode
+        lastNightMode = night
+        return changed
+    }
+
+    /**
+     * Re-inflate the input view so every colour comes from the new configuration.
+     *
+     * The views are rebuilt rather than re-tinted because both custom views resolve
+     * their palette once, in `init`: the plate builds a hue map and the caption
+     * builds two paints. A refresh API on each would be more code and one more
+     * thing to keep in step with the `init` blocks; re-inflating reuses the path
+     * that already exists and is already exercised on every launch.
+     */
+    private fun rebuildInputView() {
+        val old = rootView ?: return
+        (old.parent as? ViewGroup)?.removeView(old)
+        // Clear the cache so onCreateInputView inflates instead of returning it.
+        rootView = null
+        try {
+            setInputView(onCreateInputView())
+        } catch (t: Throwable) {
+            // Re-inflation failing must not leave the keyboard with no view at all;
+            // the old one is detached, so fall back to it as it was.
+            Log.e("VoiceIme", "input view rebuild failed, keeping the old view", t)
+            rootView = old
+            setInputView(old)
+        }
     }
 
     /**

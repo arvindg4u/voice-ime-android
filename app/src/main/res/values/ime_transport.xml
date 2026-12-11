@@ -1,22 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Key's own tokens.
+<!-- The Key's own tokens, for the **light** configuration.
 
-     Kept in the accent's family rather than the NODAL plate's: the plate is a
-     material with its own committed world (ADR 0004), and the control that drives
-     it is chrome. Deriving these from `ime_accent` rather than inventing a new hue
-     is what keeps the surface looking like one object — the keyboard already has
-     exactly one accent, and a second one would be a second opinion.
+     Kept in the accent's family rather than the plate's: the plate is a material
+     with its own committed world (ADR 0004, ADR 0011), and the control that drives
+     it is chrome. Deriving these from `ime_accent` rather than inventing a hue is
+     what keeps the surface looking like one object.
 
-     Every value is an opaque or explicit-alpha hex, so nothing here depends on
-     the window background: the IME runs under the system input-method theme and
-     cannot assume a colour of its own beneath it.
+     Every value is an opaque or explicit-alpha hex, so nothing depends on the
+     window background: the IME runs under the system input-method theme.
 
-     Measured, not asserted (WCAG relative luminance):
-       ime_on_accent on the body's darker end  #FF4A3A7C   9.6:1
-       ime_on_accent on the body's lighter end #FF7A5CC4   5.1:1
-     Both clear 4.5:1, so the label is legible wherever the gradient puts it. The
-     rim is a hairline against the seat, decorative rather than text, and is not
-     held to a text ratio. -->
+     Measured, not asserted (WCAG relative luminance), against the paper ground
+     `#EDEEF2`:
+       ime_text_primary   #1A1B1F  15.8:1
+       ime_text_secondary #5A5C66   6.1:1
+       ime_on_accent on the body's darker end #4C3A9E   8.7:1 -->
 <resources>
     <!-- Full-pill radius: half the 44dp key height, so the ends are true semicircles
          at any height the key is given. A gradient body with square ends would read
@@ -29,19 +26,18 @@
     <dimen name="voice_transport_gap">7dp</dimen>
     <dimen name="voice_transport_icon">18dp</dimen>
 
-    <!-- The seat: the key is inset into the surface, not floating on it. -->
-    <color name="ime_transport_seat">#FF121016</color>
+    <!-- legacy tokens: also used by the settings and clipboard activities -->
+    <color name="ime_surface">#FFF4F5F8</color>
+    <color name="ime_text_primary">#FF1A1B1F</color>
+    <color name="ime_text_secondary">#FF5A5C66</color>
+    <color name="ime_accent">#FF4C3A9E</color>
+    <color name="ime_on_accent">#FFFFFFFF</color>
+    <color name="ime_mic_disabled">#FFC9CBD3</color>
 
-    <!-- The rim: a light accent hairline at 35%, so the edge exists without
-         becoming a border. (The name says what it is, not a tint percentage — the
-         first draft called this `ime_key_rim`, which is not in the file.) -->
-    <color name="ime_transport_rim">#59A78BFF</color>
-
-    <!-- The body: a short vertical ramp, not a flat fill. The lighter top is what
-         makes a 44dp lozenge read as a surface with a light on it. -->
-    <color name="ime_transport_body_start">#FF7A5CC4</color>
-    <color name="ime_transport_body_end">#FF4A3A7C</color>
-
-    <!-- The sheen, laid over the top of the body: a white wash at 9%. -->
-    <color name="ime_transport_sheen">#17FFFFFF</color>
+    <!-- The key, for a paper surface. -->
+    <color name="ime_transport_seat">#FFD8D9E0</color>
+    <color name="ime_transport_rim">#5936268F</color>
+    <color name="ime_transport_body_start">#FF6A55C0</color>
+    <color name="ime_transport_body_end">#FF4C3A9E</color>
+    <color name="ime_transport_sheen">#14FFFFFF</color>
 </resources>

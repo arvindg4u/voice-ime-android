@@ -1,22 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API 31+ *and* night mode: the wallpaper-driven legacy tokens, which the
-     settings and clipboard activities also use.
+<!-- API 31+ **and** night: the wallpaper-driven legacy tokens, dark.
 
-     The directory name is `values-night-v31` because qualifiers must appear in
-     the order the resource table lists them — `night` comes before the API-level
-     `v31`, so `values-v31-night` would not resolve as intended. Google's own
-     example is `drawable-en-rUS-night`: locale first, night later. A file in this
-     directory needs a counterpart in both `values/` and `values-night/` for
-     devices that match only one of the two, and those exist.
-
-     Without this file the key is wallpaper-coloured on API 31+ in light mode
-     only, and fixed-violet in dark, which is a difference someone would report as
-     a bug rather than as the theme working. -->
+     See values-v31/ime_colors.xml for why this directory is spelled this way and
+     what it is for. Dark surfaces come from the low end of the neutral ramp and
+     dark text from the high end, which is the only difference from the light file. -->
 <resources>
-    <color name="ime_surface">@android:color/system_neutral1_50</color>
-    <color name="ime_text_primary">@android:color/system_neutral1_900</color>
-    <color name="ime_text_secondary">@android:color/system_neutral1_700</color>
+    <color name="ime_surface">@android:color/system_neutral1_900</color>
+    <color name="ime_text_primary">@android:color/system_neutral1_50</color>
+    <color name="ime_text_secondary">@android:color/system_neutral1_300</color>
     <color name="ime_accent">@android:color/system_accent1_600</color>
     <color name="ime_on_accent">@android:color/system_accent1_50</color>
-    <color name="ime_mic_disabled">@android:color/system_neutral1_300</color>
+    <color name="ime_mic_disabled">@android:color/system_neutral1_700</color>
 </resources>

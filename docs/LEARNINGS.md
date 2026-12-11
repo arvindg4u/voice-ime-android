@@ -625,3 +625,25 @@ for them.
 **Rule.** When a qualified resource does not take effect, check the context's configuration
 before touching the resource. `values-night/` answers to `uiMode`, not to the setting, and the
 context that inflates the UI is the one that decides.
+
+## 28. A qualifier folder is named for what it matches, not for what it holds
+
+The light/dark work was checked thoroughly and shipped inverted. `values-night/` was written with
+the light palette in it and the dark palette left in `values/`. Every part of that passed its
+check: the resources parsed, the qualifier spelling was confirmed against Google's ordering table,
+the context handling was traced, all four contrast ratios were computed, and CI went green.
+
+`night` matches the **night configuration**. So a device in dark mode resolved the paper palette
+and a device in light mode resolved the ink one. Switching the system theme changed the colours —
+to the wrong ones — which reads on screen as "no theme switching at all", because the state the
+user is looking at never matches the one they asked for.
+
+What makes this hard to see is that a directory name is the one part of a resource system nothing
+validates. `aapt2` will happily compile `values-night/` full of pale values; a grep for missing
+keys finds only missing *keys*, not misassigned *values*; and a test that asserts
+`night → light` is asserting the bug. The whole check suite was pointed at *completeness* while the
+defect was *direction*.
+
+**Rule.** Before trusting a qualifier folder, state in one sentence which configuration it matches
+and then read its top-level value: `-night` holds what a *night* device should see. If the file
+opens with the palette you would want in daylight, the folders are swapped.

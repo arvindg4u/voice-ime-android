@@ -58,9 +58,15 @@ answer, and the wrong one, is to invert the dark palette.
 
 ## Decision Outcome
 
-* **`values-night/` carries the light palette**, under the same token names as `values/`. The
-  resource system swaps them; no Kotlin reads a colour conditionally and no view re-derives a
-  palette for a theme.
+* **`values/` carries the light palette and `values-night/` the dark one**, under the same token
+  names. The resource system selects between them; no Kotlin reads a colour conditionally and no
+  view re-derives a palette for a theme.
+* **The direction of the qualifier was inverted on the first attempt.** The dark palette was left
+  in `values/` and the light one put in `values-night/`, which is backwards: `-night` matches the
+  *night configuration*, so in dark mode the device got paper and in light mode it got ink. The
+  net effect was that switching the system theme changed nothing the user could recognise —
+  reported as "no auto theme switching". A qualifier folder is named for the configuration it
+  matches, not for the variant it contains. LEARNINGS 28.
 * **The four state hues keep their meanings and change their nature.** On paper each is a
   *pigment*: `listen` a deep red rather than a red-orange emission, `settle` a deep teal rather
   than a pale cyan glow, `error` a dark amber. The association — capturing, settling, failed — is
@@ -68,9 +74,14 @@ answer, and the wrong one, is to invert the dark palette.
 * **`values-night-v31/` exists as well.** A device can match `night` and `v31` together, and
   without that directory the key would be wallpaper-coloured in light mode on API 31+ while being
   fixed violet in dark — a difference that reads as a bug, not as a theme working.
-* **The service re-creates its base context at attach time** (`attachBaseContext`), so the
-  qualifier is resolved from the start. This is the one piece of code the feature needs; the rest
-  is resources.
+* **The service does not touch its own context.** An `attachBaseContext` override that rebuilt
+  the base from a copied `Configuration` was written here and removed: copying the configuration
+  *pins* it, so a later theme change never reaches the resources — the opposite of the intent.
+* **A day/night flip re-inflates the input view.** Both custom views resolve their colours in
+  `init` (the plate builds a hue map, the caption builds two paints), so a view that has already
+  run `init` cannot be told to forget them. `onConfigurationChanged` detects the night bit
+  changing and calls `setInputView(onCreateInputView())`, which Google documents for exactly this:
+  "you only need to call this when dynamically changing the view".
 * **The dark palette is unchanged.** This adds a variant; it does not revise the committed world.
   Anyone who never enables light mode sees the keyboard they had.
 
@@ -83,6 +94,10 @@ answer, and the wrong one, is to invert the dark palette.
 * **The verifiable surface doubled, which ADR 0004 named as the cost.** Every ratio is computed
   against `#EDEEF2`, and every value in `values-night/` has a counterpart in `values/`, so a
   missing default would fail the same grep that already checks the other qualifier folders.
+* **The palettes were swapped late, after the mechanism was already thought correct.** The
+  resources, the qualifier spelling and the context handling were all checked and all passed —
+  and the feature was still inverted, because nothing checked *which folder held which palette*.
+  A directory name carries meaning that no linter reads.
 * **A light theme cannot be verified here.** As with every rendering change in this project, there
   is no device: the ratios are measured, the mechanism is documented, and whether it *looks* right
   is a report only the user can give. This is the smallest claim the feature can be shipped on.
@@ -111,7 +126,7 @@ contrast floors are met by computation; the aesthetic judgement is not, and cann
 * ADR 0004 — the committed world, and the "left open" this decides
 * LEARNINGS 26 — two wrong approaches to the tail before the right one
 * LEARNINGS 27 — a qualifier resolved before the views exist
-* `app/src/main/res/values-night/ime_colors.xml`, `values-night/ime_transport.xml`,
-  `values-night-v31/ime_colors.xml`
+* `app/src/main/res/values/ime_colors.xml` (light), `values-night/ime_colors.xml` (dark),
+  `values-v31/ime_colors.xml` (light), `values-night-v31/ime_colors.xml` (dark)
 * `app/src/main/java/com/voiceime/VoiceImeService.kt` — `attachBaseContext`,
   `refreshNightModeCaches`

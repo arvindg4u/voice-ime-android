@@ -19,17 +19,20 @@
     <color name="ime_mic_disabled">#FF3C3C3C</color>
 
     <!-- NODAL plate tokens (see docs/decisions/0004-one-committed-world.md).
-         One committed world: an ink ground, a sand figure, and four state hues
+         One committed material in two lights: paper or ink ground, a figure that
+         reads as sand or as pigment, and four state hues that mean vibration rather
+         than decorate. `values/` holds the LIGHT set and values-night/ the dark one,
+         because `-night` is named for the configuration it matches.
          that mean vibration rather than decorate. Every ratio is measured against
          ime_nodal_ink; the tokens that carry text clear 4.5:1 and the lattice
          clears 3:1. -->
-    <color name="ime_nodal_ink">#FF07080A</color>       <!-- ground -->
-    <color name="ime_nodal_sand">#FFE8E0D0</color>      <!-- 15.3:1 settled -->
-    <color name="ime_nodal_sand_dim">#FFA8A296</color>  <!--  7.9:1 secondary -->
-    <color name="ime_nodal_line">#FF5C616C</color>      <!--  3.2:1 lattice -->
-    <color name="ime_nodal_listen">#FFFF4D2E</color>    <!--  6.1:1 capturing -->
-    <color name="ime_nodal_settle">#FF7FE3F0</color>    <!-- 13.5:1 settling -->
-    <color name="ime_nodal_error">#FFFFC466</color>     <!-- 12.7:1 error -->
+    <color name="ime_nodal_ink">#FFEDEEF2</color>       <!-- paper ground -->
+    <color name="ime_nodal_sand">#FF1A1B1F</color>      <!-- 14.8:1 settled -->
+    <color name="ime_nodal_sand_dim">#FF5A5C66</color>  <!--  5.7:1 secondary -->
+    <color name="ime_nodal_line">#FF82858F</color>      <!--  3.2:1 lattice -->
+    <color name="ime_nodal_listen">#FFC42A0E</color>    <!--  4.9:1 capturing -->
+    <color name="ime_nodal_settle">#FF0B6E7C</color>    <!--  5.1:1 settling -->
+    <color name="ime_nodal_error">#FF8A5A00</color>     <!--  5.1:1 error -->
 
     <!-- The status dot carries the same state as the plate, so it must agree
          with the figure it sits on: same four hues, no fifth colour invented for

@@ -1,33 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LIGHT-theme IME surface and the key's own tokens.
+<!-- NIGHT-theme surface and the key's own tokens (the dark set).
 
-     The same token names as `values/ime_colors.xml`, different values — which is
-     the whole mechanism: the resource system swaps them when the configuration's
-     night mode changes, so no Kotlin reads a colour conditionally and no view
-     re-derives its palette.
+     See values-night/ime_colors.xml for why the dark palette lives here and the
+     light one in `values/`. The key was designed for the ink surface, so these are
+     the original values; the light file carries the derived ones.
 
-     The key was designed for an ink surface. On paper its body has to move in the
-     opposite direction from its dark-theme self: a mid violet that sits *on* white
-     without either glowing or disappearing, and a seat (now a shallow inset) that
-     reads as pressed-in paper rather than a well cut into ink.
-
-     Measured against the light ground `#EDEEF2`:
-       ime_text_primary   #1A1B1F  15.8:1
-       ime_text_secondary #5A5C66   6.1:1
-       ime_on_accent on the body's darker end #4C3A9E   8.7:1 -->
+     Measured against the ink ground `#07080A`: the label on the body's darker end
+     is 9.6:1 and on the lighter end 5.1:1, both clearing 4.5:1. -->
 <resources>
-    <!-- legacy tokens: also used by the settings and clipboard activities -->
-    <color name="ime_surface">#FFF4F5F8</color>
-    <color name="ime_text_primary">#FF1A1B1F</color>
-    <color name="ime_text_secondary">#FF5A5C66</color>
-    <color name="ime_accent">#FF4C3A9E</color>
+    <color name="ime_surface">#FF1F1F1F</color>
+    <color name="ime_text_primary">#FFF2F2F2</color>
+    <color name="ime_text_secondary">#FFC7C7C7</color>
+    <color name="ime_accent">#FF6750A4</color>
     <color name="ime_on_accent">#FFFFFFFF</color>
-    <color name="ime_mic_disabled">#FFC9CBD3</color>
+    <color name="ime_mic_disabled">#FF3C3C3C</color>
 
-    <!-- The key, for a paper surface. -->
-    <color name="ime_transport_seat">#FFD8D9E0</color>
-    <color name="ime_transport_rim">#5936268F</color>
-    <color name="ime_transport_body_start">#FF6A55C0</color>
-    <color name="ime_transport_body_end">#FF4C3A9E</color>
-    <color name="ime_transport_sheen">#14FFFFFF</color>
+    <color name="ime_transport_seat">#FF121016</color>
+    <color name="ime_transport_rim">#59A78BFF</color>
+    <color name="ime_transport_body_start">#FF7A5CC4</color>
+    <color name="ime_transport_body_end">#FF4A3A7C</color>
+    <color name="ime_transport_sheen">#17FFFFFF</color>
 </resources>

@@ -1,23 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API 31+: wallpaper-driven Material You tokens for the settings and clipboard
-     screens, which are ordinary activities and take the user's theme.
-     Referenced as @color/ime_* so pre-S devices fall back to values/.
+<!-- API 31+ in the **light** configuration: the wallpaper-driven legacy tokens,
+     which the settings and clipboard activities also use.
 
-     The NODAL state tokens are deliberately NOT listed here. Wallpaper colour on
-     the plate's status dot would put a fifth hue next to a figure whose four hues
-     each mean a specific vibration, and the dot would then disagree with the
-     plate it sits on — the exact thing ADR 0004 forbids. Those tokens resolve
-     from values/ in night mode and values-night/ otherwise, on every API level.
+     Three of these directories exist because a device can match `night` and a
+     version qualifier independently, and the qualifier order is fixed — `night`
+     before the API-level `v31`, so `values-night-v31` is the valid spelling.
+     Google's own example is `drawable-en-rUS-night`: the configuration qualifier
+     first, the API level last.
 
-     Everything in values/ that a night variant overrides must also exist in
-     values-night/ *and* here, because a device can match `night` and `v31`
-     together and would otherwise fall back to the wallpaper token in light mode
-     only. See values-night/ and values-night-v31/. -->
+     Every key here has a counterpart in `values/` so a device matching only one of
+     the two qualifiers still resolves. -->
 <resources>
-    <color name="ime_surface">@android:color/system_neutral1_900</color>
-    <color name="ime_text_primary">@android:color/system_neutral1_50</color>
-    <color name="ime_text_secondary">@android:color/system_neutral1_300</color>
+    <color name="ime_surface">@android:color/system_neutral1_50</color>
+    <color name="ime_text_primary">@android:color/system_neutral1_900</color>
+    <color name="ime_text_secondary">@android:color/system_neutral1_700</color>
     <color name="ime_accent">@android:color/system_accent1_600</color>
     <color name="ime_on_accent">@android:color/system_accent1_50</color>
-    <color name="ime_mic_disabled">@android:color/system_neutral1_700</color>
+    <color name="ime_mic_disabled">@android:color/system_neutral1_300</color>
 </resources>
