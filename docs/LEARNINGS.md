@@ -872,3 +872,90 @@ was about — and split the claim rather than upgrading it wholesale. Say which 
 which part remains open, and why the report does not reach it (here: one device, its owner, not the
 10in). A "not verified" paragraph with no date and no revisit-trigger is a claim that has already
 started expiring.
+
+## 39. `nonTransitiveRClass` makes a library's `R` a compile error, not a warning
+
+`SettingsActivity` needed two theme attributes — one for a pill tint, one for an error colour. The
+first instinct was the obvious one: `com.google.android.material.R.attr.colorPrimary` and
+`androidx.appcompat.R.attr.colorError`. Both failed to compile, and the second failure was the
+instructive one: those attributes are *AppCompat's*, so `material.R.attr` was the wrong home for
+them even before the classpath question came up.
+
+The cause is `android.nonTransitiveRClass=true` in `gradle.properties`. It is a build-perf default
+that keeps a library's `R` class off the *module's* compile classpath: with it on, only this
+module's own `R` is resolvable, and every library identifier has to come from somewhere else. What
+makes it a trap rather than an obstacle is that the resource itself is still perfectly present at
+runtime — `@attr/colorPrimary` resolves fine from XML, and `theme.resolveAttribute` resolves it fine
+from Kotlin. Only the *compile-time static reference* is gone. So the code looks wrong (a missing
+symbol) for a reason that has nothing to do with what is wrong (a build option), and the fix that
+suggests itself — add a dependency, or a fully-qualified import — is not the fix.
+
+The working pattern resolves the attribute **by name**, which is how the merged resource table keys
+attributes at runtime anyway, and needs no library `R` at all:
+
+```kotlin
+val id = resources.getIdentifier(name, "attr", packageName)
+if (id == 0) return FALLBACK
+val typed = TypedValue()
+if (!theme.resolveAttribute(id, typed, true)) return FALLBACK
+return if (typed.resourceId != 0) getColor(typed.resourceId) else typed.data
+```
+
+**Rule.** When a library `R` reference fails to compile but the resource exists in the merged table,
+check `nonTransitiveRClass` before touching dependencies — and resolve theme attributes by name at
+runtime. Keep the string-based lookup to cosmetic values: a name that is misspelled fails at runtime
+with the fallback, so no *functional* colour may be resolved that way.
+
+## 40. A toolchain bump is a chain, and the shortest link sets its length
+
+The task was "adopt Material 3 Expressive", which is a one-line theme change. Getting to that line
+was Gradle 8.7 → 8.13, AGP 8.7 → 8.11.1, and Kotlin → 2.2.21, and none of the three was a
+preference. Material Views 1.14.0 is built with AGP 8.11.1; AGP 8.11 requires Gradle 8.13 and Build
+Tools 35.0.0; and **AGP 8.9+ requires Kotlin 2.0.0+**, so the Kotlin bump was welded to the AGP bump
+rather than sitting beside it. The Kotlin bump in turn turned `android { kotlinOptions { } }` from a
+deprecation into an *error*, moving the JVM target into `kotlin { compilerOptions { } }`.
+
+The reason this is worth recording is not the version numbers — those are facts with a shelf life
+and they live in `app/build.gradle.kts`. It is that the *second* instinct was to take the newest
+number available: AGP 9.x. That would have been a longer chain for no UI gain, because AGP 9 removes
+the `org.jetbrains.kotlin.android` plugin in favour of built-in Kotlin and so restructures every
+build file in the module. The correct target was not "newest" but "the version the library was
+actually built and tested with" — the newest *fully-supported pair*, which JetBrains' KGP matrix
+names explicitly (`2.2.20–2.2.21 → AGP 7.3.1–8.11.1`) rather than leaving to be found by failing.
+
+**Rule.** When a library forces a toolchain bump, resolve the whole chain from each tool's own
+compatibility table before writing any of it, and stop at the version the library was built with —
+not at the newest published one. A dependency's build pair is a testable fact; "latest" is not.
+
+## 41. A known flake re-run is evidence only when the signature matches exactly
+
+A commit that touched one XML file failed 20 tests, every one of them a Robolectric class, while the
+217 non-Robolectric tests passed. The same signature had appeared earlier on a *docs-only* commit,
+and a re-run of that commit's identical SHA had gone green — which is what a flake looks like. This
+one looked identical and was treated the same way, but "looked identical" is not the check.
+
+The check that is worth keeping is that the failure be character-for-character the known one. Grepping
+the failed log for the flake's own shape — `AssertionError at MavenArtifactFetcher.java:129` →
+`ExecutionException at AbstractFuture.java:588` → `IOException at HttpURLConnection.java:2059` —
+confirmed it, and the commit's diff (`activity_clipboard_history.xml` only; no Kotlin, no test
+subject) made a real regression impossible on its face. The upstream issue (robolectric#8205) names
+this exactly: `MavenArtifactFetcher` downloads the `android-all` jar at test runtime from outside
+Gradle's cache, so a Maven Central blip fails every Robolectric class at once.
+
+What must not become habit is reaching for "it's the flake" from the *shape* of the failure alone —
+"20 Robolectric tests, rest green" is also what a genuine Robolectric-breaking change looks like. The
+distinguishing test is the signature and the diff, not the count.
+
+I did not ship the documented fix (`robolectric.dependency.dir` pointed at Gradle-resolved jars),
+and that abstention is part of this entry. The property is unforgiving in one specific way: when it
+is set, Robolectric **never** falls back to downloading, and a missing jar fails *all* Robolectric
+tests with `Path is not a file`. The coordinate that has to be pre-placed
+(`android-all-instrumented:14-robolectric-<build>-i4`) has a suffix bound to the Robolectric version,
+and this machine cannot run Robolectric to verify it (JDK 25, no SDK). A fix that would fail harder
+than the flake, unverifiable locally, is not a fix — the flake costs a re-run; a wrong pin costs
+every Robolectric test on CI.
+
+**Rule.** Treat a red run as the known flake only when the failure's own signature matches the known
+one exactly and the diff cannot plausibly cause it; otherwise reproduce it serially. And do not ship
+a flake mitigation you cannot verify on the machine you are on — an unverifiable fix that fails
+harder than the flake is worse than the flake.

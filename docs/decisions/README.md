@@ -30,3 +30,4 @@ proves the two agree.
 | 0011 | [The plate gets a light variant, as a second material](0011-the-plate-under-light.md) | accepted |
 | 0012 | [The tablet strip is capped and centred, and landscape is its own folder](0012-the-strip-on-a-tablet.md) | superseded in part by 0013 |
 | 0013 | [The strip fills its window](0013-the-strip-fills-its-window.md) | accepted |
+| 0014 | [The screens wear the Expressive theme](0014-the-screens-wear-the-expressive-theme.md) | accepted |
