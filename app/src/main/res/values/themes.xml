@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.VoiceIme" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar" />
+    <!-- Material 3 Expressive. The name is the M3 one with `Material3Expressive`
+         substituted: the library ships every `Theme.Material3.*` family in an
+         expressive variant, so the DynamicColors + DayNight + NoActionBar
+         combination the app already used carries over unchanged.
+
+         Note what this does NOT do. Expressive is additive — the old corner sizes
+         keep their values and the old type styles keep their weights until a
+         component is asked for the expressive one — so swapping the parent alone
+         leaves the screens looking exactly as they did. It puts the new role
+         values (colour, shape, motion, the emphasized type scale) in scope, and the
+         screens then have to use them. That is why the redesign is its own step.
+
+         The IME window is unaffected either way: it does not inflate under this
+         theme at all (see ime_colors.xml and ADR 0002), so the keyboard cannot pick
+         up an expressive component style even by accident. -->
+    <style name="Theme.VoiceIme" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar" />
     <style name="Theme.VoiceIme.Transparent" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
