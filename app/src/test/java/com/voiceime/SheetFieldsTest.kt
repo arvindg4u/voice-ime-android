@@ -1,5 +1,6 @@
 package com.voiceime
 
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.LinearLayout
 import androidx.test.core.app.ApplicationProvider
@@ -31,7 +32,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class SheetFieldsTest {
 
-    private fun context() = ApplicationProvider.getApplicationContext<android.content.Context>()
+    /**
+     * A context on the app's own theme. Material components enforce it and throw
+     * `IllegalArgumentException: The style on this component requires your app
+     * theme to be Theme.MaterialComponents` (or a descendant) when built on a bare
+     * application context, which carries no theme at all.
+     */
+    private fun context() =
+        ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.Theme_VoiceIme)
 
     /** One field, inside its wrapper, inside a home container — as the layout has it. */
     private class Field(val home: LinearLayout, val field: TextInputEditText, val wrapper: TextInputLayout)
