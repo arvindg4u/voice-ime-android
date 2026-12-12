@@ -269,16 +269,18 @@
                             android:text="@string/settings_row_floating"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_floating_setup_note"
-                            android:maxLines="2"
-                            android:ellipsize="end"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/settingsFloatingInfo"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/settings_info_floating"
+                        android:src="@drawable/ic_info"
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <View
@@ -310,14 +312,18 @@
                             android:text="@string/settings_row_clipboard"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_clipboard_history_hint"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/settingsClipboardInfo"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/settings_info_clipboard"
+                        android:src="@drawable/ic_info"
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/settingsClipboardToggle"
@@ -387,21 +393,31 @@
                         android:id="@+id/settingsApiKeyValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:maxWidth="140dp"
+                        android:maxWidth="110dp"
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/settings_value_unset"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
+                    <ImageView
+                        android:id="@+id/settingsApiKeyInfo"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/settings_info_api_key"
+                        android:src="@drawable/ic_info"
+                        app:tint="?attr/colorOnSurfaceVariant" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
                         android:text="›"
                         android:textSize="18sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:importantForAccessibility="no" />
+                        android:importantForAccessibility="no"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <View
@@ -437,20 +453,30 @@
                         android:id="@+id/settingsModelValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:maxWidth="140dp"
+                        android:maxWidth="110dp"
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
+                    <ImageView
+                        android:id="@+id/settingsModelInfo"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/settings_info_model"
+                        android:src="@drawable/ic_info"
+                        app:tint="?attr/colorOnSurfaceVariant" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
                         android:text="›"
                         android:textSize="18sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:importantForAccessibility="no" />
+                        android:importantForAccessibility="no"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <View
@@ -486,23 +512,26 @@
                             android:text="@string/settings_row_advanced"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_row_base_url"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/settingsAdvancedInfo"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/settings_info_advanced"
+                        android:src="@drawable/ic_info"
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
                         android:text="›"
                         android:textSize="18sp"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:importantForAccessibility="no" />
+                        android:importantForAccessibility="no"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -634,6 +663,7 @@
              Two fields are invisible on purpose. `imeStatus` is written by the
              service, not read here — removing it would break that write. -->
         <LinearLayout
+            android:id="@+id/settingsFields"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:orientation="vertical"
@@ -700,26 +730,17 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <!-- The sheet container. A sheet hosts one of the fields above by
-             re-parenting it here, then hands it back on dismiss — so there is one
-             EditText per field and nothing to keep in sync. Empty and hidden at
-             rest. -->
-        <LinearLayout
-            android:id="@+id/settingsFieldHost"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingStart="24dp"
-            android:paddingEnd="24dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone" />
+        <!-- The four fields live in an invisible container (`settingsFields`) rather
+             than being deleted: the activity reads and writes them by id, and a
+             sheet re-hosts the whole TextInputLayout — not the bare EditText — so
+             the field keeps its hint, its outline and its password toggle wherever
+             it appears.
 
-        <!-- The four fields live in an invisible container rather than being
-             deleted: the activity still reads and writes them by id, and a
-             bottom sheet only re-hosts the same EditText. Keeping one source of
-             truth per field is worth more than removing four views, and it keeps
-             `protectApiKeyField()` and the save path unchanged.
+             There is deliberately no host container here. The dialog's own content
+             panel is the host: a view passed to `setView` is added to a panel that
+             already has a parent, so handing it a view that is itself in this
+             ScrollView would throw `The specified child already has a parent` the
+             moment the sheet opens.
 
              The keyboard's own notice line and Retry/Settings row are NOT here.
              They belong to the IME input view (`ime_voice_view.xml`) and only

@@ -19,11 +19,13 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -118,42 +120,117 @@ class SettingsActivity : AppCompatActivity() {
     private var savedPrompt = ""
 
     /**
-     * Rows open a sheet that hosts the field. The field itself never moves: the
-     * sheet's EditText *is* the one in this layout, re-parented into the sheet's
-     * container and put back when the sheet closes, so there is one source of
-     * truth and the save path is untouched.
+     * Rows open a sheet that hosts the field; the `i` next to a row opens a short
+     * explanation instead.
+     *
+     * The sheet re-parents the whole `TextInputLayout`, never the bare
+     * `EditText`. Two reasons, and both were crashes. A `TextInputLayout` caches
+     * its `EditText` and throws `We already have an EditText, can only have one`
+     * the moment a second one is added; and the layout is what carries the hint,
+     * the outline and the password toggle, so moving the `EditText` alone shows an
+     * unlabelled box. Whole-wrapper also means nothing has to be re-wired: one
+     * view moves, and `findViewById` still reaches the field by its own id when the
+     * sheet is open.
      */
     private fun wireRows() {
         findViewById<View>(R.id.settingsRowApiKey).setOnClickListener {
-            showFieldSheet(R.id.settingsApiKeyLayout, R.string.settings_row_api_key)
+            showFieldSheet(R.id.settingsApiKey, R.string.settings_row_api_key)
         }
         findViewById<View>(R.id.settingsRowModel).setOnClickListener {
             showFieldSheet(R.id.settingsModel, R.string.settings_row_model)
         }
-        findViewById<View>(R.id.settingsRowAdvanced).setOnClickListener {
-            showAdvancedSheet()
+        findViewById<View>(R.id.settingsRowAdvanced).setOnClickListener { showAdvancedSheet() }
+
+        findViewById<View>(R.id.settingsApiKeyInfo).setOnClickListener {
+            showInfo(R.string.settings_row_api_key, R.string.settings_api_key_hint)
+        }
+        findViewById<View>(R.id.settingsModelInfo).setOnClickListener {
+            showInfo(R.string.settings_row_model, R.string.settings_model_hint)
+        }
+        findViewById<View>(R.id.settingsAdvancedInfo).setOnClickListener {
+            showInfo(R.string.settings_row_advanced, R.string.settings_info_advanced_body)
+        }
+        findViewById<View>(R.id.settingsFloatingInfo).setOnClickListener {
+            showInfo(R.string.settings_row_floating, R.string.settings_floating_setup_note)
+        }
+        findViewById<View>(R.id.settingsClipboardInfo).setOnClickListener {
+            showInfo(R.string.settings_row_clipboard, R.string.settings_clipboard_history_hint)
         }
     }
 
-    /** Re-parent one field into a sheet, then hand it back on dismiss. */
-    private fun showFieldSheet(fieldId: Int, titleRes: Int) {
-        val host = findViewById<ViewGroup>(R.id.settingsFieldHost)
-        val field = findViewById<View>(fieldId)
+    /**
+     * The row's explanation, one tap deep. These used to sit under their rows as a
+     * permanent second line, which pushed the real controls off a phone screen to
+     * say something a person reads once.
+     */
+    private fun showInfo(titleRes: Int, bodyRes: Int) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(bodyRes)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    /**
+     * Re-parent one field into a sheet, then hand it back on dismiss.
+     *
+     * The dialog's own content panel is the host. The screen deliberately has no
+     * host container: a view passed to `setView` is added to a panel that already
+     * has a parent, so a container that itself sat in this ScrollView threw
+     * `The specified child already has a parent` the instant a row was tapped.
+     */
+    private fun showFieldSheet(anchorId: Int, titleRes: Int) {
+        val field = wrapOf(findViewById(anchorId))
         val originalParent = field.parent as ViewGroup
         val originalIndex = originalParent.indexOfChild(field)
         originalParent.removeView(field)
-        field.visibility = View.VISIBLE
-        host.addView(field, matchWidthParams())
-        host.visibility = View.VISIBLE
         MaterialAlertDialogBuilder(this)
             .setTitle(titleRes)
-            .setView(host)
+            .setView(field)
             .setPositiveButton(android.R.string.ok) { _, _ -> }
             .setOnDismissListener {
-                host.removeView(field)
-                host.visibility = View.GONE
-                originalParent.addView(field, originalIndex)
                 field.visibility = View.GONE
+                originalParent.addView(field, originalIndex)
+                refreshValueColumns()
+            }
+            .show()
+    }
+
+    /**
+     * The `TextInputLayout` wrapping a field. Each field is declared directly
+     * inside its wrapper, so the parent *is* the wrapper — no tag or id to keep in
+     * sync, and no way for the pairing to drift out of step. A view that is
+     * already a wrapper is returned as-is.
+     */
+    private fun wrapOf(field: View): View =
+        if (field is TextInputLayout) field else (field.parent as? TextInputLayout) ?: field
+
+    private fun showAdvancedSheet() {
+        val holders = listOf(R.id.settingsBaseUrl, R.id.settingsCustomPrompt)
+            .map { id -> wrapOf(findViewById(id)) }
+        val parents = holders.map { it.parent as ViewGroup }
+        val indices = holders.mapIndexed { i, v -> parents[i].indexOfChild(v) }
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        holders.forEachIndexed { i, v ->
+            parents[i].removeView(v)
+            column.addView(v, matchWidthParams())
+        }
+        // Wrapped in a scroller because AlertController does not scroll custom
+        // content that carries no message: two fields on a landscape phone would
+        // otherwise be clipped with no way to reach the second.
+        val scroller = NestedScrollView(this).apply {
+            addView(column, matchWidthParams())
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_row_advanced)
+            .setView(scroller)
+            .setPositiveButton(android.R.string.ok) { _, _ -> }
+            .setOnDismissListener {
+                holders.forEachIndexed { i, v ->
+                    column.removeView(v)
+                    parents[i].addView(v, indices[i])
+                    v.visibility = View.GONE
+                }
                 refreshValueColumns()
             }
             .show()
@@ -164,37 +241,6 @@ class SettingsActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
         )
-
-    private fun showAdvancedSheet() {
-        val host = findViewById<ViewGroup>(R.id.settingsFieldHost)
-        host.removeAllViews()
-        host.visibility = View.VISIBLE
-        val rows = listOf(
-            findViewById<View>(R.id.settingsBaseUrl),
-            findViewById<View>(R.id.settingsCustomPrompt),
-        )
-        val parents = rows.map { it.parent as ViewGroup }
-        val indices = rows.mapIndexed { i, v -> parents[i].indexOfChild(v) }
-        rows.forEachIndexed { i, v ->
-            parents[i].removeView(v)
-            v.visibility = View.VISIBLE
-            host.addView(v, matchWidthParams())
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.settings_row_advanced)
-            .setView(host)
-            .setPositiveButton(android.R.string.ok) { _, _ -> }
-            .setOnDismissListener {
-                rows.forEachIndexed { i, v ->
-                    host.removeView(v)
-                    parents[i].addView(v, indices[i])
-                    v.visibility = View.GONE
-                }
-                host.visibility = View.GONE
-                refreshValueColumns()
-            }
-            .show()
-    }
 
     /**
      * State is encoded in **form** as well as text: the strip colour and the

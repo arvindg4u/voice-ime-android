@@ -117,6 +117,21 @@
     <string name="settings_row_floating">Floating button</string>
     <string name="settings_row_clipboard">Save clipboard history</string>
     <string name="settings_value_set">Set</string>
+
+    <!-- Row explanations, behind the `i` next to a row. The long ones used to sit
+         under their rows as a permanent second line — permanently, to say something
+         a person reads once — and the short ones were the field's own hint. Moving
+         them one tap deep keeps the rows scannable without losing a word: the
+         bodies are the existing strings, not retyped copies, so nothing can drift. -->
+    <string name="settings_info_advanced_body">Base URL and custom instruction.\n\nBase URL — leave empty for Google\'s default. Custom instruction — sent with every take.</string>
+
+    <!-- Content descriptions for the `i` buttons. Each promises what a tap does:
+         it opens an explanation, it does not change a setting. -->
+    <string name="settings_info_api_key">About the API key</string>
+    <string name="settings_info_model">About the model</string>
+    <string name="settings_info_advanced">About the advanced settings</string>
+    <string name="settings_info_floating">About the floating button</string>
+    <string name="settings_info_clipboard">About clipboard history</string>
     <string name="settings_value_unset">Not set</string>
     <string name="settings_value_empty">Empty</string>
     <string name="settings_value_default">Default</string>
