@@ -24,4 +24,7 @@
          Material 3 default body inset; the rows inside a card add their own 16dp
          so text lines up with the card's inner padding, not with its edge. -->
     <dimen name="settings_gutter">16dp</dimen>
+    <!-- No cap on a phone: the column is already narrower than a readable measure,
+         and a cap that only ever binds on a tablet is a device-dependent rule. -->
+    <dimen name="settings_content_max_width">10000dp</dimen>
 </resources>

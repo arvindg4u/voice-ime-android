@@ -1,49 +1,58 @@
 package com.voiceime
 
+import android.content.Context
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import androidx.core.widget.NestedScrollView
 
 /**
- * Moving a settings field's `TextInputLayout` into a dialog and putting it back.
+ * A settings sheet's content, and the fields it moved.
  *
- * Extracted from `SettingsActivity` so the round trip can be executed by a test
- * without launching the activity — and the activity cannot be launched under
- * Robolectric at all, because `SettingsStore` builds an
- * `EncryptedSharedPreferences` and Robolectric has no `AndroidKeyStore`
- * (robolectric#1518, `KeyStoreException: AndroidKeyStore not found`). A fake
- * KeyStore provider would be a hundred lines of `KeyStoreSpi`/`KeyGeneratorSpi`
- * that nothing on this machine can verify, so the mechanism moves out instead of
- * the environment moving in.
+ * ## Why this exists
  *
- * Callers pass the wrapper itself, resolved by **id**. They must not reach it by
- * walking up from the `EditText`: TextInputLayout's own documentation says the
+ * The settings screen shows a field by moving it into a dialog and moving it back
+ * on dismiss. Three separate crashes came out of doing that by hand, and each was
+ * a rule about *which view may be handed to a dialog*:
+ *
+ *  1. The container passed to `setView` must not itself be attached. A view given
+ *     to `setView` is added to AlertController's custom panel, which already has a
+ *     parent, so `SettingsActivity`'s old `settingsFieldHost` — which sat in the
+ *     screen's `ScrollView` — threw `The specified child already has a parent` on
+ *     every row.
+ *  2. The view passed to `setView` must be the **container**, never a moved field.
+ *     A moved field has just been added to a container, so it has a parent, and
+ *     `setView` on it throws the same error. This is why this class exposes
+ *     [Sheet.content] and nothing else: the caller cannot pass the wrong view
+ *     because it is never offered one.
+ *  3. What moves is the field's `TextInputLayout`, never the bare `EditText`. A
+ *     `TextInputLayout` caches its `EditText` and throws `We already have an
+ *     EditText, can only have one` when a second is added; the wrapper is also
+ *     what carries the hint, the outline and the password toggle.
+ *
+ * The wrapper is passed in by the caller, resolved **by id**. It must not be found
+ * by walking up from the `EditText`: TextInputLayout's own documentation says the
  * hierarchy under it "is NOT guaranteed to match the view hierarchy as written in
- * XML", so `getParent()` on the field "may not return the TextInputLayout itself,
- * but rather an intermediate View" — and a wrapper found that way silently
- * resolves to the bare field, which is the crash this object exists to prevent.
- *
- * Two rules live here, and both were crashes when they did not:
- *
- *  * **The wrapper moves, never the bare `EditText`.** A `TextInputLayout` caches
- *    its `EditText` and throws `We already have an EditText, can only have one`
- *    when a second is added, so handing it the field directly broke the second
- *    open. The wrapper is also what carries the hint, the outline and the
- *    password toggle, so moving the field alone shows an unlabelled box.
- *  * **The destination must be unattached.** A view passed to a dialog's `setView`
- *    is added to a panel that already has a parent; handing it a container that
- *    itself sits in the screen's `ScrollView` throws `The specified child already
- *    has a parent`. This object only ever adds to whatever caller supplies, so the
- *    caller supplies a fresh, unattached container.
+ * XML", so `getParent()` "may not return the TextInputLayout itself, but rather an
+ * intermediate View" — and a wrapper resolved that way silently degrades to the
+ * bare field, which is crash 3 again.
  */
 internal object SheetFields {
 
-    /** A wrapper that has been moved, and the place it came from. */
-    internal class Moved(
-        val view: View,
-        private val home: ViewGroup,
-        private val index: Int,
+    /** What a caller needs to show a sheet and take it down again. */
+    internal class Sheet(
+        /** Pass this to `setView`. It `is` an unattached container, by construction. */
+        val content: ViewGroup,
+        private val moved: List<Moved>,
     ) {
-        /** Detaches from wherever it now sits and puts it back where it started. */
+        /** Puts every moved wrapper back where it came from, innermost last. */
+        fun restore() {
+            moved.asReversed().forEach { it.restore() }
+        }
+    }
+
+    /** A wrapper that has been moved, and the place it came from. */
+    private class Moved(private val view: View, private val home: ViewGroup, private val index: Int) {
         fun restore() {
             (view.parent as? ViewGroup)?.removeView(view)
             view.visibility = View.GONE
@@ -52,15 +61,27 @@ internal object SheetFields {
     }
 
     /**
-     * Moves [wrapper]'s `TextInputLayout` into [destination], which must not be
-     * attached to a window. Returns the handle that puts it back.
+     * Moves each wrapper in [wrappers] into a fresh, unattached container.
+     *
+     * [scroll] wraps the fields in a `NestedScrollView`, because AlertController
+     * does not scroll custom content that carries no message — two fields in
+     * landscape would otherwise be clipped with no way to reach the second.
      */
-    fun move(wrapper: View, destination: ViewGroup): Moved {
-        val home = wrapper.parent as ViewGroup
-        val index = home.indexOfChild(wrapper)
-        home.removeView(wrapper)
-        destination.addView(wrapper, matchWidthParams())
-        return Moved(wrapper, home, index)
+    fun open(context: Context, wrappers: List<View>, scroll: Boolean): Sheet {
+        val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val moved = wrappers.map { wrapper ->
+            val home = wrapper.parent as ViewGroup
+            val index = home.indexOfChild(wrapper)
+            home.removeView(wrapper)
+            column.addView(wrapper, matchWidthParams())
+            Moved(wrapper, home, index)
+        }
+        val content = if (scroll) {
+            NestedScrollView(context).apply { addView(column, matchWidthParams()) }
+        } else {
+            column
+        }
+        return Sheet(content, moved)
     }
 
     fun matchWidthParams() =

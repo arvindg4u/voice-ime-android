@@ -11,15 +11,12 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
-import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -108,8 +105,29 @@ class SettingsActivity : AppCompatActivity() {
         wireDirtyTracking()
         refreshValueColumns()
         refreshLastHeard()
+        applyContentWidth()
         dirtyTracking = true
         refreshDirtyState()
+    }
+
+    /**
+     * Caps the content column on a large screen and lets it centre. The screen is a
+     * single column of rows, and a row that runs 1100dp wide on a tablet is a row
+     * nobody can scan — the one case where the large-screen guidance ("don't
+     * stretch UI elements to fill extra space") genuinely applies.
+     *
+     * Applied from `onCreate` only. Rotation, a fold, or a split-screen divider
+     * restarts the activity by default, which re-runs this; the screen does not
+     * declare `android:configChanges`, so there is no `onConfigurationChanged` to
+     * keep in step.
+     */
+    private fun applyContentWidth() {
+        val content = findViewById<View>(R.id.settingsContent) ?: return
+        val cap = resources.getDimensionPixelSize(R.dimen.settings_content_max_width)
+        val current = content.layoutParams
+        val available = resources.displayMetrics.widthPixels
+        if (current.width == minOf(available, cap)) return
+        content.layoutParams = current.apply { width = minOf(available, cap) }
     }
 
     /** Stored values, kept so [refreshDirtyState] can compare against them. */
@@ -180,36 +198,30 @@ class SettingsActivity : AppCompatActivity() {
      * `The specified child already has a parent` the instant a row was tapped.
      */
     private fun showFieldSheet(layoutId: Int, titleRes: Int) {
-        val moved = SheetFields.move(findViewById(layoutId), LinearLayout(this))
+        val sheet = SheetFields.open(this, listOf(findViewById(layoutId)), scroll = false)
         MaterialAlertDialogBuilder(this)
             .setTitle(titleRes)
-            .setView(moved.view)
+            .setView(sheet.content)
             .setPositiveButton(android.R.string.ok) { _, _ -> }
             .setOnDismissListener {
-                moved.restore()
+                sheet.restore()
                 refreshValueColumns()
             }
             .show()
     }
 
     private fun showAdvancedSheet() {
-        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val moved = listOf(R.id.settingsBaseUrlLayout, R.id.settingsCustomPromptLayout)
-            .map { id -> SheetFields.move(findViewById(id), column) }
-        // Wrapped in a scroller because AlertController does not scroll custom
-        // content that carries no message: two fields on a landscape phone would
-        // otherwise be clipped with no way to reach the second.
-        val scroller = NestedScrollView(this).apply {
-            addView(column, SheetFields.matchWidthParams())
-        }
+        val sheet = SheetFields.open(
+            this,
+            listOf(R.id.settingsBaseUrlLayout, R.id.settingsCustomPromptLayout).map { findViewById(it) },
+            scroll = true,
+        )
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.settings_row_advanced)
-            .setView(scroller)
+            .setView(sheet.content)
             .setPositiveButton(android.R.string.ok) { _, _ -> }
             .setOnDismissListener {
-                // Unwrapped in reverse, so the second field is detached from the
-                // column before the first collapses it.
-                moved.asReversed().forEach { it.restore() }
+                sheet.restore()
                 refreshValueColumns()
             }
             .show()

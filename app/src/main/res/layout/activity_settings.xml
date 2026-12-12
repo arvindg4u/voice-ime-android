@@ -24,10 +24,17 @@
     android:layout_height="match_parent"
     android:fillViewport="true">
 
+    <!-- The content column is capped and centred on a large screen by
+         `applyContentWidth()`: a settings row that runs 1100dp wide is a row
+         nobody can scan, which is the one case where the large-screen guidance
+         ("don't stretch UI elements to fill extra space") does apply — unlike the
+         IME surface, which is the window itself (ADR 0013). -->
     <LinearLayout
+        android:id="@+id/settingsContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:layout_gravity="center_horizontal"
         android:paddingStart="@dimen/settings_gutter"
         android:paddingEnd="@dimen/settings_gutter"
         android:paddingTop="8dp"
@@ -665,7 +672,7 @@
         <LinearLayout
             android:id="@+id/settingsFields"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
 

@@ -2,12 +2,14 @@ package com.voiceime
 
 import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,29 +54,44 @@ class SheetFieldsTest {
         return Field(home, edit, wrapper)
     }
 
+    /**
+     * `Sheet.content` is what a caller hands to `setView`. It has to be **the**
+     * container, and that container has to be unattached: a view passed to
+     * `setView` is added to AlertController's custom panel, so one that already
+     * has a parent throws `The specified child already has a parent`. Getting this
+     * wrong — by offering the moved *field*, which always has a parent right after
+     * being moved — is what crashed the device build.
+     */
+    @Test
+    fun `the sheet's content is an unattached container, not the moved field`() {
+        val f = field()
+
+        val sheet = SheetFields.open(context(), listOf(f.wrapper), scroll = false)
+
+        assertNull("content must have no parent, or setView throws", sheet.content.parent)
+        assertTrue("content must be a container", sheet.content is ViewGroup)
+        assertTrue("the moved wrapper is inside content", f.wrapper.parent === sheet.content)
+    }
+
     @Test
     fun `moving takes the wrapper out of home and into the sheet`() {
         val f = field()
-        val sheet = LinearLayout(context())
 
-        val moved = SheetFields.move(f.wrapper, sheet)
+        val sheet = SheetFields.open(context(), listOf(f.wrapper), scroll = false)
 
-        assertSame("the wrapper is what moved", f.wrapper, moved.view)
         assertEquals(0, f.home.childCount)
-        assertEquals(1, sheet.childCount)
-        assertSame(f.wrapper, sheet.getChildAt(0))
+        assertEquals(1, sheet.content.childCount)
+        assertSame(f.wrapper, sheet.content.getChildAt(0))
         // The field travelled inside its wrapper, so hint and outline came with it.
-        assertNotNull("the field left the wrapper", f.field.parent)
+        assertSame("the field left the wrapper", f.wrapper, f.field.parent)
     }
 
     @Test
     fun `restoring puts the wrapper back where it came from, hidden`() {
         val f = field()
-        val sheet = LinearLayout(context())
 
-        SheetFields.move(f.wrapper, sheet).restore()
+        SheetFields.open(context(), listOf(f.wrapper), scroll = false).restore()
 
-        assertEquals(0, sheet.childCount)
         assertEquals(1, f.home.childCount)
         assertSame(f.wrapper, f.home.getChildAt(0))
         assertEquals("hidden at rest, as the layout declares it", View.GONE, f.wrapper.visibility)
@@ -89,47 +106,35 @@ class SheetFieldsTest {
     fun `the round trip survives being repeated`() {
         val f = field()
         repeat(3) {
-            val sheet = LinearLayout(context())
-            SheetFields.move(f.wrapper, sheet).restore()
+            SheetFields.open(context(), listOf(f.wrapper), scroll = false).restore()
         }
         assertSame(f.wrapper, f.home.getChildAt(0))
+        assertNotNull(f.field.parent)
     }
 
-    /**
-     * The other crash that shipped: a destination that already has a parent. The
-     * caller must pass a fresh container; this pins that Android refuses an
-     * attached one, so the failure is diagnosable rather than silent.
-     */
+    /** The scroll wrapper is a container too, so `setView` accepts it. */
     @Test
-    fun `an attached destination is refused the way the framework refuses it`() {
-        val f = field()
-        val attached = LinearLayout(context())
-        LinearLayout(context()).addView(attached)
+    fun `a scrolling sheet is still unattached at its top`() {
+        val a = field()
+        val b = field()
 
-        val threw = try {
-            attached.addView(f.wrapper)
-            false
-        } catch (_: IllegalStateException) {
-            true
-        }
+        val sheet = SheetFields.open(context(), listOf(a.wrapper, b.wrapper), scroll = true)
 
-        assertTrue("a view already in a hierarchy must not be re-added silently", threw)
+        assertNull(sheet.content.parent)
+        assertTrue(sheet.content.childCount == 1)
     }
 
     @Test
     fun `two wrappers move into one column and both come back`() {
         val a = field()
         val b = field()
-        val column = LinearLayout(context()).apply { orientation = LinearLayout.VERTICAL }
 
-        val moved = listOf(a, b).map { SheetFields.move(it.wrapper, column) }
-        assertEquals(2, column.childCount)
+        val sheet = SheetFields.open(context(), listOf(a.wrapper, b.wrapper), scroll = false)
         assertEquals(0, a.home.childCount)
         assertEquals(0, b.home.childCount)
 
-        moved.asReversed().forEach { it.restore() }
+        sheet.restore()
 
-        assertEquals(0, column.childCount)
         assertSame(a.wrapper, a.home.getChildAt(0))
         assertSame(b.wrapper, b.home.getChildAt(0))
     }

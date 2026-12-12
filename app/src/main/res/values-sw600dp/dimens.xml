@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Tablet (smallest width >= 600dp) overrides: larger touch targets and
-     taller waveform; max-width caps keep strips centered, not stretched. -->
+     taller waveform; max-width caps keep strips centered, not stretched.
+
+     The settings screen joins them here: a tablet is not a stretched phone, so
+     the settings column gets a wider gutter and a cap on its measure. The `-land`
+     folders are deliberately absent for settings — the strip's height differs by
+     orientation, a settings column does not. -->
 <resources>
     <dimen name="voice_wave_height">40dp</dimen>
     <dimen name="voice_button_min_height">56dp</dimen>
@@ -17,4 +22,7 @@
     <dimen name="clip_popup_height">400dp</dimen>
     <dimen name="clip_popup_row_min_height">56dp</dimen>
     <dimen name="clip_popup_text_size">14sp</dimen>
+
+    <dimen name="settings_gutter">24dp</dimen>
+    <dimen name="settings_content_max_width">640dp</dimen>
 </resources>
