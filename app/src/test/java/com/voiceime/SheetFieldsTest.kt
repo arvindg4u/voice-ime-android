@@ -83,7 +83,20 @@ class SheetFieldsTest {
         assertEquals(1, sheet.content.childCount)
         assertSame(f.wrapper, sheet.content.getChildAt(0))
         // The field travelled inside its wrapper, so hint and outline came with it.
-        assertSame("the field left the wrapper", f.wrapper, f.field.parent)
+        // Tested by descending the container's own tree rather than by asking the
+        // field for its parent: TextInputLayout documents that its internal
+        // hierarchy need not match the XML, so the field's direct parent is an
+        // intermediate view, not the wrapper.
+        assertTrue("the field left the wrapper", sheet.content.contains(f.field))
+    }
+
+    private fun ViewGroup.contains(view: View): Boolean {
+        for (i in 0 until childCount) {
+            val child = getChildAt(i)
+            if (child === view) return true
+            if (child is ViewGroup && child.contains(view)) return true
+        }
+        return false
     }
 
     @Test
