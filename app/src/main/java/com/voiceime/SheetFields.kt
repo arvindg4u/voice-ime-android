@@ -51,8 +51,13 @@ internal object SheetFields {
         }
     }
 
-    /** A wrapper that has been moved, and the place it came from. */
-    private class Moved(private val view: View, private val home: ViewGroup, private val index: Int) {
+    /**
+     * A wrapper that has been moved, and the place it came from. `internal` rather
+     * than `private` because [Sheet]'s constructor names it and [Sheet] is
+     * `internal` — a wider declaration may not expose a narrower type. It stays
+     * inside this module either way.
+     */
+    internal class Moved(private val view: View, private val home: ViewGroup, private val index: Int) {
         fun restore() {
             (view.parent as? ViewGroup)?.removeView(view)
             view.visibility = View.GONE
