@@ -44,12 +44,12 @@ Rules:
 - CI (`.github/workflows/android.yml`, `release.yml`) runs the same
   `testDebugUnitTest` task — if it passes locally on JDK 17, it passes on CI.
 
-Baseline (2026-12-12): 242 tests across 19 files, 0 failures —
+Baseline (2026-12-12): 243 tests across 19 files, 0 failures —
 LlmClientTest 60, NodalModePolicyTest 36, ClipboardPolicyTest 24,
 NodalCaptionPolicyTest 23, AudioRecorderTest 16, ClipboardStoreTest 16,
 FloatingMicPolicyTest 15, ImeLayoutPolicyTest 8, HistoryCryptoTest 6,
 LiveCommitPolicyTest 6, SettingsStoreTest 6, FloatingEditorResolverTest 5,
-SheetFieldsTest 5, MicPermissionPolicyTest 4, AudioRecorderCaptureTest 3,
+SheetFieldsTest 6, MicPermissionPolicyTest 4, AudioRecorderCaptureTest 3,
 LiveSessionGuardTest 3, PermissionSurfaceTest 3, ClipboardToggleTest 2,
 RobolectricSetupTest 1.
 

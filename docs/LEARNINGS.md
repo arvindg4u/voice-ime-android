@@ -1005,3 +1005,36 @@ being abandoned; it was the assertion inside it that was wrong, not the environm
 **Rule.** When a class cannot be instantiated in the test environment, extract the mechanism into
 something that can be, and test that — do not build a fake of the environment. And when a test fails,
 read *how* it failed before blaming the harness: the assertion may be the thing that is wrong.
+
+## 44. A green test is not evidence until it exercises the failing call
+
+The settings crash was "fixed" twice and shipped twice, and both times CI was green. The first fix
+ran against hand-built `LinearLayout`s with `move()`/`restore()` called directly — it never called
+`setView`. The second fix changed the same code and kept the same test shape. The device kept
+crashing, because the test and the app exercised different call paths: the test proved that *moving*
+works, and the bug was in *handing the moved view to a dialog*.
+
+The actual defect was one call further along than the abstraction's boundary: `move()` returned the
+wrapper with a parent (the container it had just been put into), and the caller passed that same view
+to `setView`, where `AlertController.setupCustomContent` does `custom.addView(customView)`. The
+`IllegalStateException: The specified child already has a parent` was identical to the original one,
+in the same place, and no test touched it.
+
+What fixed it was making the wrong call *unrepresentable*: `SheetFields.open()` returns a `Sheet`
+whose `content` is, by construction, an unattached container, and the moved wrappers are never
+exposed. The caller physically cannot pass the wrong view. The test that would have caught the bug is
+`assertNull(sheet.content.parent)` — and it only exists because the abstraction was reshaped to have
+something to assert on.
+
+Two smaller instances of the same lesson arrived immediately after: the test asserted
+`assertSame(wrapper, field.parent)`, which is the very assumption the production fix had just removed
+(TextInputLayout's internal hierarchy is not its XML), and it failed for that reason. And the
+`Moved` class was `private` inside an `internal` `Sheet`, which does not compile — a whole-CI-round
+error that a local build would have shown in a second.
+
+**Rule.** A test that passes is evidence only if it goes through the same call the user's tap goes
+through — if it stops one call short of the thing that throws, it proves the part that was never
+broken. Prefer reshaping the abstraction so the wrong call cannot be expressed over asserting after
+the fact that it was not made. And where a change cannot be compiled locally, expect the compiler
+errors to arrive one CI round at a time; budget for that rather than treating each round as a
+surprise.
