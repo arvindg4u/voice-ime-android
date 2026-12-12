@@ -190,7 +190,7 @@ even if tests pass:
   network or hardware; `MockWebServer` for `LlmClient`.
 - `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources` are already
   enabled in `app/build.gradle.kts`.
-- Baseline: 237 `@Test` methods across 18 files; `LlmClientTest` is the
+- Baseline: 242 `@Test` methods across 19 files; `LlmClientTest` is the
   largest (60) and covers key rotation and raw WebSocket finalization frames.
   Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt` — this
   number rots, and it rots *silently*.
@@ -198,8 +198,8 @@ even if tests pass:
 ## Release flow
 
 A `v*` tag runs `release.yml`, which **fails unless the tag equals
-`versionName`** in `app/build.gradle.kts` (currently `1.8.0`, `versionCode`
-19). Bump both there before tagging. Commit style is conventional commits
+`versionName`** in `app/build.gradle.kts` (currently `1.8.1`, `versionCode`
+20). Bump both there before tagging. Commit style is conventional commits
 (`feat:` / `fix:` / `test:` / `docs:` / `refactor:` / `chore:`).
 
 ## Stale sources — don't trust these

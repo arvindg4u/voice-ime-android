@@ -959,3 +959,49 @@ every Robolectric test on CI.
 one exactly and the diff cannot plausibly cause it; otherwise reproduce it serially. And do not ship
 a flake mitigation you cannot verify on the machine you are on — an unverifiable fix that fails
 harder than the flake is worse than the flake.
+
+## 42. A component's internal hierarchy is not its XML, so find its parts by id
+
+The settings redesign shipped three defects that all crashed on tap, and one of them was only found
+because a test failed in a way that looked like a test problem. The sheets moved a field into a
+dialog by re-parenting it; the wrapper was found by walking up from the `EditText`
+(`field.parent as? TextInputLayout`). The test asserted `assertNotNull(field.parent)` after the move
+and failed — not because the parent was null, but because it was the wrong view.
+
+`TextInputLayout`'s own reference says so outright: "The actual view hierarchy present under
+TextInputLayout is NOT guaranteed to match the view hierarchy as written in XML. As a result, calls
+to `getParent()` on children of the TextInputLayout — such as a TextInputEditText — may not return
+the TextInputLayout itself, but rather an intermediate View. If you need to access a View directly,
+set an `android:id` and use findViewById."
+
+The failure mode is the dangerous kind: the lookup type-checks, compiles, and *almost always works* —
+so it reads as correct, and the crash it causes (moving the bare `EditText`, which a `TextInputLayout`
+then refuses with `We already have an EditText, can only have one`) looks like a different bug in a
+different place. Ids cannot drift this way: a wrong id is a compile error, and a missing view is a
+null at the exact call site.
+
+**Rule.** When a component documents that its internal hierarchy is not guaranteed, never navigate
+into it by parent or by tag — give each part an id and look it up. A structural assumption that
+compiles is not evidence that it holds.
+
+## 43. An untestable environment is a reason to move the logic, not to fake the environment
+
+Launching `SettingsActivity` under Robolectric failed with `KeyStoreException` →
+`NoSuchAlgorithmException`: its `SettingsStore` builds an `EncryptedSharedPreferences`, and
+Robolectric has no `AndroidKeyStore` (robolectric#1518). The documented workarounds are a fake
+`KeyStore`/`KeyGenerator` provider or a injected spy — both a large amount of test-only machinery,
+and neither verifiable on a machine where Robolectric cannot run at all.
+
+The move that worked was extraction, and it is the pattern this repository already expects:
+`SheetFields` now owns the two rules that crash, and a plain Robolectric test executes seven round
+trips against it with no `Activity`, therefore no `SettingsStore`, therefore no KeyStore. The tests
+that could not exist became the tests that pin the exact bug — including the repeated open that used
+to fail and the attached-destination case.
+
+The other half of this learning is that writing the test was what *found* the remaining bug
+(LEARNINGS 42). A test that only failed "because of the environment" was one iteration away from
+being abandoned; it was the assertion inside it that was wrong, not the environment.
+
+**Rule.** When a class cannot be instantiated in the test environment, extract the mechanism into
+something that can be, and test that — do not build a fake of the environment. And when a test fails,
+read *how* it failed before blaming the harness: the assertion may be the thing that is wrong.

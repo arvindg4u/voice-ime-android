@@ -42,7 +42,7 @@ an environment failure as a code failure.
   Use MockK/Mockito only to isolate network or hardware; `MockWebServer` for
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
-- Baseline: 237 `@Test` methods across 18 files (`LlmClientTest` is the
+- Baseline: 242 `@Test` methods across 19 files (`LlmClientTest` is the
   largest, 60). Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`;
   this number rots silently like every other count in prose. `NodalPlateView` is
   intentionally not unit-tested — its maths
@@ -91,7 +91,7 @@ an environment failure as a code failure.
   the API keys and clipboard history. Don't bump it or swap it out without a
   deliberate migration — see the comment in `app/build.gradle.kts`.
 - Release flow: a `v*` tag runs `release.yml`, which fails unless the tag equals
-  `versionName` in `app/build.gradle.kts` (currently `1.8.0`, `versionCode` 19).
+  `versionName` in `app/build.gradle.kts` (currently `1.8.1`, `versionCode` 20).
   Bump both there.
 - Commit style: conventional commits (`feat:` / `fix:` / `test:` / `docs:` …).
 
