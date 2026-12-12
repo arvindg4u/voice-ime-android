@@ -2,10 +2,9 @@ package com.voiceime
 
 import android.view.View
 import android.view.ViewGroup
-import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Moving a settings field into a dialog and putting it back.
+ * Moving a settings field's `TextInputLayout` into a dialog and putting it back.
  *
  * Extracted from `SettingsActivity` so the round trip can be executed by a test
  * without launching the activity — and the activity cannot be launched under
@@ -15,6 +14,13 @@ import com.google.android.material.textfield.TextInputLayout
  * KeyStore provider would be a hundred lines of `KeyStoreSpi`/`KeyGeneratorSpi`
  * that nothing on this machine can verify, so the mechanism moves out instead of
  * the environment moving in.
+ *
+ * Callers pass the wrapper itself, resolved by **id**. They must not reach it by
+ * walking up from the `EditText`: TextInputLayout's own documentation says the
+ * hierarchy under it "is NOT guaranteed to match the view hierarchy as written in
+ * XML", so `getParent()` on the field "may not return the TextInputLayout itself,
+ * but rather an intermediate View" — and a wrapper found that way silently
+ * resolves to the bare field, which is the crash this object exists to prevent.
  *
  * Two rules live here, and both were crashes when they did not:
  *
@@ -26,12 +32,12 @@ import com.google.android.material.textfield.TextInputLayout
  *  * **The destination must be unattached.** A view passed to a dialog's `setView`
  *    is added to a panel that already has a parent; handing it a container that
  *    itself sits in the screen's `ScrollView` throws `The specified child already
- *    has a parent`. This object only ever adds to whatever caller supplies, so
- *    the caller supplies a fresh, unattached container.
+ *    has a parent`. This object only ever adds to whatever caller supplies, so the
+ *    caller supplies a fresh, unattached container.
  */
 internal object SheetFields {
 
-    /** A field that has been moved, and the place it came from. */
+    /** A wrapper that has been moved, and the place it came from. */
     internal class Moved(
         val view: View,
         private val home: ViewGroup,
@@ -46,20 +52,10 @@ internal object SheetFields {
     }
 
     /**
-     * The `TextInputLayout` wrapping a field. Each field is declared directly
-     * inside its wrapper, so the parent *is* the wrapper — no tag or duplicated id
-     * to keep in sync, and no way for the pairing to drift. A view that already is
-     * a wrapper is returned as-is.
+     * Moves [wrapper]'s `TextInputLayout` into [destination], which must not be
+     * attached to a window. Returns the handle that puts it back.
      */
-    fun wrapperOf(field: View): View =
-        if (field is TextInputLayout) field else (field.parent as? TextInputLayout) ?: field
-
-    /**
-     * Moves [field]'s wrapper into [destination], which must not be attached to a
-     * window. Returns the handle that puts it back.
-     */
-    fun move(field: View, destination: ViewGroup): Moved {
-        val wrapper = wrapperOf(field)
+    fun move(wrapper: View, destination: ViewGroup): Moved {
         val home = wrapper.parent as ViewGroup
         val index = home.indexOfChild(wrapper)
         home.removeView(wrapper)

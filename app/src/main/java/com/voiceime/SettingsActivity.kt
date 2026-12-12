@@ -123,20 +123,21 @@ class SettingsActivity : AppCompatActivity() {
      * explanation instead.
      *
      * The sheet re-parents the whole `TextInputLayout`, never the bare
-     * `EditText`. Two reasons, and both were crashes. A `TextInputLayout` caches
-     * its `EditText` and throws `We already have an EditText, can only have one`
-     * the moment a second one is added; and the layout is what carries the hint,
-     * the outline and the password toggle, so moving the `EditText` alone shows an
-     * unlabelled box. Whole-wrapper also means nothing has to be re-wired: one
-     * view moves, and `findViewById` still reaches the field by its own id when the
-     * sheet is open.
+     * `EditText`, and it finds that wrapper **by id**: TextInputLayout's own
+     * documentation warns that the hierarchy under it is not guaranteed to match
+     * the XML, so reaching the wrapper by walking up from the field can silently
+     * resolve to the field itself — which is the crash this design had. A
+     * `TextInputLayout` caches its `EditText` and throws `We already have an
+     * EditText, can only have one` the moment a second is added; and the wrapper is
+     * what carries the hint, the outline and the password toggle, so moving the
+     * field alone shows an unlabelled box.
      */
     private fun wireRows() {
         findViewById<View>(R.id.settingsRowApiKey).setOnClickListener {
-            showFieldSheet(R.id.settingsApiKey, R.string.settings_row_api_key)
+            showFieldSheet(R.id.settingsApiKeyLayout, R.string.settings_row_api_key)
         }
         findViewById<View>(R.id.settingsRowModel).setOnClickListener {
-            showFieldSheet(R.id.settingsModel, R.string.settings_row_model)
+            showFieldSheet(R.id.settingsModelLayout, R.string.settings_row_model)
         }
         findViewById<View>(R.id.settingsRowAdvanced).setOnClickListener { showAdvancedSheet() }
 
@@ -178,8 +179,8 @@ class SettingsActivity : AppCompatActivity() {
      * has a parent, so a container that itself sat in this ScrollView threw
      * `The specified child already has a parent` the instant a row was tapped.
      */
-    private fun showFieldSheet(fieldId: Int, titleRes: Int) {
-        val moved = SheetFields.move(findViewById(fieldId), LinearLayout(this))
+    private fun showFieldSheet(layoutId: Int, titleRes: Int) {
+        val moved = SheetFields.move(findViewById(layoutId), LinearLayout(this))
         MaterialAlertDialogBuilder(this)
             .setTitle(titleRes)
             .setView(moved.view)
@@ -193,7 +194,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showAdvancedSheet() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val moved = listOf(R.id.settingsBaseUrl, R.id.settingsCustomPrompt)
+        val moved = listOf(R.id.settingsBaseUrlLayout, R.id.settingsCustomPromptLayout)
             .map { id -> SheetFields.move(findViewById(id), column) }
         // Wrapped in a scroller because AlertController does not scroll custom
         // content that carries no message: two fields on a landscape phone would

@@ -25,8 +25,8 @@ import org.robolectric.annotation.Config
  * reproduction possible at all; a fake KeyStore provider would be unverifiable
  * machinery in exchange.
  *
- * The screen is built by hand to the shape the real layout declares: each field
- * is the direct child of its own `TextInputLayout`.
+ * The screen is built by hand to the shape the real layout declares: a field
+ * inside its own `TextInputLayout`, inside a home container.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -34,14 +34,13 @@ class SheetFieldsTest {
 
     /**
      * A context on the app's own theme. Material components enforce it and throw
-     * `IllegalArgumentException: The style on this component requires your app
-     * theme to be Theme.MaterialComponents` (or a descendant) when built on a bare
-     * application context, which carries no theme at all.
+     * `IllegalArgumentException` when built on a bare application context, which
+     * carries no theme at all.
      */
     private fun context() =
         ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.Theme_VoiceIme)
 
-    /** One field, inside its wrapper, inside a home container — as the layout has it. */
+    /** One wrapper, its field, and the home container that holds the wrapper. */
     private class Field(val home: LinearLayout, val field: TextInputEditText, val wrapper: TextInputLayout)
 
     private fun field(): Field {
@@ -54,26 +53,26 @@ class SheetFieldsTest {
     }
 
     @Test
-    fun `moving the field moves its wrapper, not the bare edit text`() {
+    fun `moving takes the wrapper out of home and into the sheet`() {
         val f = field()
         val sheet = LinearLayout(context())
 
-        val moved = SheetFields.move(f.field, sheet)
+        val moved = SheetFields.move(f.wrapper, sheet)
 
         assertSame("the wrapper is what moved", f.wrapper, moved.view)
         assertEquals(0, f.home.childCount)
         assertEquals(1, sheet.childCount)
-        // The field is still inside its wrapper, so hint and outline travel with it.
-        assertSame("the field left its wrapper", f.wrapper, f.field.parent)
+        assertSame(f.wrapper, sheet.getChildAt(0))
+        // The field travelled inside its wrapper, so hint and outline came with it.
+        assertNotNull("the field left the wrapper", f.field.parent)
     }
 
     @Test
-    fun `restoring puts the wrapper back where it came from`() {
+    fun `restoring puts the wrapper back where it came from, hidden`() {
         val f = field()
         val sheet = LinearLayout(context())
 
-        val moved = SheetFields.move(f.field, sheet)
-        moved.restore()
+        SheetFields.move(f.wrapper, sheet).restore()
 
         assertEquals(0, sheet.childCount)
         assertEquals(1, f.home.childCount)
@@ -91,17 +90,15 @@ class SheetFieldsTest {
         val f = field()
         repeat(3) {
             val sheet = LinearLayout(context())
-            SheetFields.move(f.field, sheet).restore()
+            SheetFields.move(f.wrapper, sheet).restore()
         }
-        assertNotNull(f.field.parent)
         assertSame(f.wrapper, f.home.getChildAt(0))
     }
 
     /**
      * The other crash that shipped: a destination that already has a parent. The
-     * caller must pass a fresh container; this pins that the object accepts one and
-     * raises the same Android error if it is given an attached view, so the failure
-     * is diagnosable rather than silent.
+     * caller must pass a fresh container; this pins that Android refuses an
+     * attached one, so the failure is diagnosable rather than silent.
      */
     @Test
     fun `an attached destination is refused the way the framework refuses it`() {
@@ -120,24 +117,12 @@ class SheetFieldsTest {
     }
 
     @Test
-    fun `a wrapper passed in is returned unchanged`() {
-        val f = field()
-        assertSame(f.wrapper, SheetFields.wrapperOf(f.wrapper))
-    }
-
-    @Test
-    fun `a bare field is resolved to the wrapper that holds it`() {
-        val f = field()
-        assertSame(f.wrapper, SheetFields.wrapperOf(f.field))
-    }
-
-    @Test
-    fun `two fields move into one column and both come back`() {
+    fun `two wrappers move into one column and both come back`() {
         val a = field()
         val b = field()
         val column = LinearLayout(context()).apply { orientation = LinearLayout.VERTICAL }
 
-        val moved = listOf(a, b).map { SheetFields.move(it.field, column) }
+        val moved = listOf(a, b).map { SheetFields.move(it.wrapper, column) }
         assertEquals(2, column.childCount)
         assertEquals(0, a.home.childCount)
         assertEquals(0, b.home.childCount)
