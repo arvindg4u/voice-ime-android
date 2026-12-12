@@ -25,7 +25,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -179,68 +178,41 @@ class SettingsActivity : AppCompatActivity() {
      * has a parent, so a container that itself sat in this ScrollView threw
      * `The specified child already has a parent` the instant a row was tapped.
      */
-    private fun showFieldSheet(anchorId: Int, titleRes: Int) {
-        val field = wrapOf(findViewById(anchorId))
-        val originalParent = field.parent as ViewGroup
-        val originalIndex = originalParent.indexOfChild(field)
-        originalParent.removeView(field)
+    private fun showFieldSheet(fieldId: Int, titleRes: Int) {
+        val moved = SheetFields.move(findViewById(fieldId), LinearLayout(this))
         MaterialAlertDialogBuilder(this)
             .setTitle(titleRes)
-            .setView(field)
+            .setView(moved.view)
             .setPositiveButton(android.R.string.ok) { _, _ -> }
             .setOnDismissListener {
-                field.visibility = View.GONE
-                originalParent.addView(field, originalIndex)
+                moved.restore()
                 refreshValueColumns()
             }
             .show()
     }
 
-    /**
-     * The `TextInputLayout` wrapping a field. Each field is declared directly
-     * inside its wrapper, so the parent *is* the wrapper — no tag or id to keep in
-     * sync, and no way for the pairing to drift out of step. A view that is
-     * already a wrapper is returned as-is.
-     */
-    private fun wrapOf(field: View): View =
-        if (field is TextInputLayout) field else (field.parent as? TextInputLayout) ?: field
-
     private fun showAdvancedSheet() {
-        val holders = listOf(R.id.settingsBaseUrl, R.id.settingsCustomPrompt)
-            .map { id -> wrapOf(findViewById(id)) }
-        val parents = holders.map { it.parent as ViewGroup }
-        val indices = holders.mapIndexed { i, v -> parents[i].indexOfChild(v) }
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        holders.forEachIndexed { i, v ->
-            parents[i].removeView(v)
-            column.addView(v, matchWidthParams())
-        }
+        val moved = listOf(R.id.settingsBaseUrl, R.id.settingsCustomPrompt)
+            .map { id -> SheetFields.move(findViewById(id), column) }
         // Wrapped in a scroller because AlertController does not scroll custom
         // content that carries no message: two fields on a landscape phone would
         // otherwise be clipped with no way to reach the second.
         val scroller = NestedScrollView(this).apply {
-            addView(column, matchWidthParams())
+            addView(column, SheetFields.matchWidthParams())
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.settings_row_advanced)
             .setView(scroller)
             .setPositiveButton(android.R.string.ok) { _, _ -> }
             .setOnDismissListener {
-                holders.forEachIndexed { i, v ->
-                    column.removeView(v)
-                    parents[i].addView(v, indices[i])
-                    v.visibility = View.GONE
-                }
+                // Unwrapped in reverse, so the second field is detached from the
+                // column before the first collapses it.
+                moved.asReversed().forEach { it.restore() }
                 refreshValueColumns()
             }
             .show()
     }
-
-    private fun matchWidthParams() =
-        LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
 
     /**
      * State is encoded in **form** as well as text: the strip colour and the
