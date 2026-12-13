@@ -37,6 +37,42 @@ jobs:
             exit 1
           fi
 
+      # Android orders installs by versionCode, not versionName. A release whose
+      # versionCode is lower than a build already on the device refuses to install
+      # ("app not installed"), which looks like a broken APK and is not one. Draft
+      # and published releases on this repo carry APKs from parallel branches, so
+      # the comparison has to look at shipped artifacts, not at this branch.
+      #
+      # Bounded to the six most recent releases and tolerant of a download
+      # failure: this is a guard against a mistake, not a reason for a release to
+      # fail because GitHub was briefly unreachable.
+      - name: Verify versionCode beats recent shipped releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version_code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
+          echo "this build: versionCode $version_code"
+          highest=0
+          for tag in $(gh release list --limit 6 --json tagName --jq '.[].tagName'); do
+            url=$(gh release view "$tag" --json assets \
+              --jq '[.assets[] | select(.name=="app-release.apk") | .url][0]' 2>/dev/null)
+            [ -z "$url" ] && continue
+            if ! curl -sfL -H "Authorization: token $GH_TOKEN" \
+                 -H "Accept: application/octet-stream" "$url" -o /tmp/prior.apk; then
+              echo "::warning::could not download the APK for $tag; skipping it"
+              continue
+            fi
+            code=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging /tmp/prior.apk 2>/dev/null \
+              | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+            echo "  $tag -> versionCode ${code:-unknown}"
+            if [ -n "$code" ] && [ "$code" -gt "$highest" ]; then highest="$code"; fi
+          done
+          echo "highest shipped versionCode among those: $highest"
+          if [ "$version_code" -le "$highest" ]; then
+            echo "::error::versionCode $version_code does not exceed the highest shipped $highest — this APK will refuse to install over an existing build"
+            exit 1
+          fi
+
       - name: Restore release keystore
         env:
           VOICEIME_KEYSTORE_B64: ${{ secrets.VOICEIME_KEYSTORE_B64 }}

@@ -11,7 +11,21 @@ android {
         applicationId = "com.voiceime"
         minSdk = 26
         targetSdk = 34
-        versionCode = 19
+        // versionCode is what Android compares when installing, and it is a
+        // LIFETIME maximum, not a per-branch counter. This repo has parallel
+        // branches that each bumped it independently, so a release cut from one
+        // branch can easily be lower than a build someone already has — and then
+        // the install fails as a downgrade, with no clue why.
+        //
+        //   19 -> 22   branches `expo-redesign` and `fix/settings-sheet-crash-v2`
+        //              are at 21 and their APKs were published as drafts.
+        //
+        // Before raising this, check every branch:
+        //   for b in $(git ls-remote --heads origin | sed 's#.*refs/heads/##'); do
+        //     gh api "repos/{owner}/{repo}/contents/app/build.gradle.kts?ref=$b" \
+        //       --jq .content | base64 -d | grep versionCode
+        //   done
+        versionCode = 22
         versionName = "1.9.0"
     }
 
