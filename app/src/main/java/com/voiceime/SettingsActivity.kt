@@ -50,6 +50,9 @@ class SettingsActivity : AppCompatActivity() {
         customPromptField = findViewById(R.id.settingsCustomPrompt)
         keyboardStatus = findViewById(R.id.settingsKeyboardStatus)
         protectApiKeyField()
+        findViewById<MaterialButton>(R.id.presetPunctuation).setOnClickListener { customPromptField.setText(R.string.app_prompt_punctuation) }
+        findViewById<MaterialButton>(R.id.presetHinglish).setOnClickListener { customPromptField.setText(R.string.app_prompt_hinglish) }
+        findViewById<MaterialButton>(R.id.presetHindi).setOnClickListener { customPromptField.setText(R.string.app_prompt_hindi) }
 
         baseUrlField.setText(settings.baseUrl)
         apiKeyField.setText(settings.apiKeys.joinToString("\n"))
@@ -202,7 +205,15 @@ class SettingsActivity : AppCompatActivity() {
             enabled -> R.string.settings_keyboard_status_enabled
             else -> R.string.settings_keyboard_status_disabled
         }
-        keyboardStatus.setText(message)
+        keyboardStatus.contentDescription = getString(message)
+        keyboardStatus.setText(when {
+            selected -> R.string.app_keyboard_selected
+            enabled -> R.string.app_keyboard_enabled
+            else -> R.string.app_keyboard_off
+        })
+        keyboardStatus.setOnClickListener {
+            openSystemSettings(Settings.ACTION_INPUT_METHOD_SETTINGS, R.string.settings_keyboard_settings_unavailable)
+        }
     }
 
     /**

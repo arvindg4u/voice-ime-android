@@ -97,4 +97,13 @@
     <string name="clipboard_unpinned">Unpinned</string>
     <string name="clipboard_too_large">Clip too large — not saved</string>
     <string name="ime_commit_truncated">Long transcript truncated to 32k characters</string>
-</resources>
+    <string name="app_settings_subtitle">Settings</string>
+    <string name="app_history_subtitle">Clipboard history</string>
+    <string name="app_nav_settings">Settings</string><string name="app_nav_history">History</string>
+    <string name="app_transcription">Transcription</string><string name="app_transcription_hint">Configure the endpoint and prompt used by the keyboard.</string>
+    <string name="app_connection_hint">One key per line. Stored encrypted on device. Requests rotate and fail over on rate limits.</string>
+    <string name="app_model_hint">Live models stream over WebSocket. Supported batch models use the Interactions API; others use REST.</string>
+    <string name="app_history_intro">Recent clips saved on this device.</string>
+    <string name="app_preset_punctuation">Add punctuation</string><string name="app_preset_hinglish">Keep Hinglish</string><string name="app_preset_hindi">Hindi script</string>
+    <string name="app_prompt_punctuation">Add punctuation and paragraph breaks.</string><string name="app_prompt_hinglish">Keep Hinglish words as-is, don’t translate them.</string><string name="app_prompt_hindi">Reply in Hindi script (Devanagari).</string>
+<string name="app_tap_copy">Tap text to copy</string><string name="app_keyboard_off">Keyboard off</string><string name="app_keyboard_enabled">Keyboard enabled</string><string name="app_keyboard_selected">Keyboard selected</string></resources>

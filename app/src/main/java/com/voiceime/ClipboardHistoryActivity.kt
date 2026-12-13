@@ -3,6 +3,7 @@ package com.voiceime
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
 import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Build
@@ -47,6 +48,10 @@ class ClipboardHistoryActivity : AppCompatActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_clipboard_history)
 
+        findViewById<MaterialButton>(R.id.navSettings).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            finish()
+        }
         store = ClipboardStore.forContext(this)
         store.enabled = historyEnabled()
         adapter = EntryAdapter(
@@ -204,6 +209,7 @@ class ClipboardHistoryActivity : AppCompatActivity() {
     }
 
     private class ViewHolder(view: View) {
+        val clipTime: TextView = view.findViewById(R.id.clipTime)
         val clipText: TextView = view.findViewById(R.id.clipText)
         val clipState: TextView = view.findViewById(R.id.clipState)
         val pin: ImageButton = view.findViewById(R.id.clipPin)
@@ -225,7 +231,7 @@ class ClipboardHistoryActivity : AppCompatActivity() {
         // Resolved once — per-bind getColor/ColorStateList churn showed up in
         // scroll traces on low-end devices.
         private val pinnedTint = ColorStateList.valueOf(
-            ContextCompat.getColor(context, R.color.ime_accent),
+            ContextCompat.getColor(context, R.color.app_ink),
         )
         private val unpinnedTint = ColorStateList.valueOf(
             ContextCompat.getColor(context, android.R.color.darker_gray),
@@ -262,6 +268,9 @@ class ClipboardHistoryActivity : AppCompatActivity() {
                 ?: inflater.inflate(R.layout.item_clipboard_entry, parent, false)
             val holder = (view.tag as? ViewHolder) ?: ViewHolder(view).also { view.tag = it }
             val entry = getItem(position)
+            holder.clipTime.text = android.text.format.DateUtils.getRelativeTimeSpanString(
+                entry.createdAtMs, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS,
+            )
             holder.clipText.text = ClipboardPolicy.sanitizePreview(entry)
             holder.clipState.text = if (entry.isPinned) pinnedLabel else unpinnedLabel
             holder.pin.contentDescription = if (entry.isPinned) unpinHint else pinHint
