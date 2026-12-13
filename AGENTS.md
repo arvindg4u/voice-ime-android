@@ -42,7 +42,7 @@ an environment failure as a code failure.
   Use MockK/Mockito only to isolate network or hardware; `MockWebServer` for
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
-- Baseline: 260 `@Test` methods across 19 files (`LlmClientTest` is the
+- Baseline: 263 `@Test` methods across 19 files (`LlmClientTest` is the
   largest, 60). Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`;
   this number rots silently like every other count in prose. `NodalPlateView` is
   intentionally not unit-tested — its maths
@@ -134,6 +134,12 @@ have no Android imports, so their maths can be executed directly. Everything els
 | `make check` — docs + contrast + surface gates, stdlib Python | Kotlin compilation of all of `app/src/main` |
 | `NodalModePolicyTest`, `ImeLayoutPolicyTest` (pure JVM) | `aapt2` resource linking of every `res/values*/` edit |
 | standing-alone harnesses for policy maths | anything needing `Context`, `Canvas`, or a device |
+
+**Responsive.** One content column with a fixed width and two equal-weight spacers —
+never `android:maxWidth`, which only `TextView` and `ImageView` read (LEARNINGS 42).
+One qualifier family, `sw` (LEARNINGS 43); a decision that needs the *window's*
+width is made in code. Values-only: `android:configChanges` includes `screenSize`,
+so a `layout-*` folder would never load.
 | `tools/check_contrast.py` — WCAG ratios of every `app_*` token | `AppSurfaceLayoutTest` — real layout inflation |
 
 The three standalone gates are not the old single docs gate. `check_contrast.py` computes the

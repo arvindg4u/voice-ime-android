@@ -263,6 +263,10 @@ figcaption{
 .cmp.after li::before{ content: "→"; color: var(--signal); }
 .cmp li b{ color: var(--ink); font-weight: 600; }
 
+/* Sub-headings inside a section, and the small print under a table. */
+h3{ font-size: 15px; font-weight: 600; letter-spacing: -0.005em; margin: 30px 0 10px; }
+.dim{ color: var(--ink-dim); font-size: 13px; }
+
 /* ── the token table ────────────────────────────────────────────── */
 .scroll{ overflow-x: auto; margin-top: 1.6rem; }
 table{ width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
@@ -738,6 +742,109 @@ footer p{ color: var(--ink-ghost); }
     <li class="no"><span class="m">✕</span><span><strong>Not a dashboard.</strong> No usage charts, no accounts, no streaks. Nothing here needs a store beyond the two that already exist.</span></li>
     <li class="no"><span class="m">✕</span><span><strong>Not a new data source.</strong> “Last saved” reads the clipboard store that already exists; history stays one store with one retention rule and one erase.</span></li>
   </ul>
+</section>
+
+
+<section>
+  <h2>One column, and it stops</h2>
+  <p>
+    "Make it tablet responsive" describes a failure much more specific than it
+    sounds. Google's own large-screen guidance names it: the problem on a tablet is
+    almost never <em>too few columns</em>, it is <strong>one column stretched until
+    it stops being readable</strong>. A settings row 1,000dp wide puts its label at
+    the far left and its switch at the far right, a hand's width from the thing it
+    explains. The gesture distance is the bug, not the aesthetics.
+  </p>
+  <p>
+    So the surface does not become two panes. It has one column of content, and
+    that column gets a <strong>width</strong>, centred, on every size. Three tiers,
+    one axis:
+  </p>
+  <table>
+    <thead><tr><th>Tier</th><th>Qualifier</th><th>Column</th><th>Gutter</th><th>Row</th></tr></thead>
+    <tbody>
+      <tr><td>Phone</td><td><code>values/</code></td><td>720dp <span class="dim">(never reached)</span></td><td>16dp</td><td>56 / 72dp</td></tr>
+      <tr><td>Tablet portrait</td><td><code>values-sw600dp/</code></td><td>680dp</td><td>24dp</td><td>64 / 80dp</td></tr>
+      <tr><td>Large tablet</td><td><code>values-sw720dp/</code></td><td>720dp</td><td>32dp</td><td>68 / 84dp</td></tr>
+    </tbody>
+  </table>
+  <p class="dim">
+    Material's breakpoints are compact &lt;600, medium 600–839, expanded
+    ≥840. This app uses two of that vocabulary's cut points and one extra: 720dp
+    is where a 10" tablet's <em>smallest</em> width lands, and it is where the type
+    scale and row heights stop growing. The 840dp figure is deliberately unused —
+    see below.
+  </p>
+
+  <h3>Why the cap is a spacer and not a maxWidth</h3>
+  <p>
+    <code>android:maxWidth</code> exists only on <code>TextView</code> and
+    <code>ImageView</code>. <code>View</code> declares no such field, and
+    <code>LinearLayout.onMeasure</code> computes its own local
+    <code>maxWidth</code> from its widest child and never reads the attribute.
+    <code>aapt2</code> accepts it on any view, so a <code>maxWidth</code> on a
+    column <strong>compiles, inflates and is silently ignored</strong> — the worst
+    possible outcome for a cap, because it looks implemented in the XML, in review,
+    and in a screenshot taken on a phone.
+  </p>
+  <p>
+    The mechanism that works is a fixed-width column flanked by two equal-weight
+    spacers. <code>layout_gravity="center"</code> is not a substitute either: it
+    centres a child at its measured width, and a child with
+    <code>layout_width="match_parent"</code> measures to the parent and fills it.
+    Equal weights split the remainder exactly, so the column is centred by
+    construction. A gate now fails the build on <code>maxWidth</code> anywhere it
+    would be ignored.
+  </p>
+
+  <h3>Why one qualifier family, not two</h3>
+  <p>
+    The first attempt also added <code>values-w840dp</code> — "window at least
+    840dp wide: tablet landscape, unfolded foldable, a desktop window" — because
+    that is the case where the sheet should stop being a bottom sheet. Eight
+    dimensions then existed in <em>both</em> <code>values-sw600dp</code> and
+    <code>values-w840dp</code>, and those are <strong>different qualifier types
+    that both match one window</strong>. Which wins is decided by qualifier
+    precedence, not by "larger number is more specific", and it does not behave the
+    same way for smallest-width as for available-width.
+  </p>
+  <p>
+    A value that silently resolves to the wrong tier is invisible to the compiler,
+    to every test that runs at one size, and to a screenshot taken on one device.
+    The folder is deleted. There is exactly one axis — <code>sw</code> — and
+    everything needing the <em>window's</em> width (the sheet's floating
+    presentation) is decided in code from
+    <code>Resources.getConfiguration().screenWidthDp</code>. The gate fails on any
+    dimension defined across both families.
+  </p>
+
+  <h3>What actually changes per tier</h3>
+  <ul class="refuse">
+    <li class="yes"><span class="m">✓</span><span><strong>Rows get taller</strong> (56→68dp) and type grows one step. A tablet is held further away, and 13sp supporting text at arm's length is a squint.</span></li>
+    <li class="yes"><span class="m">✓</span><span><strong>The sheet becomes a floating panel.</strong> Capped at 560dp, inset 24dp, rounded on all four corners instead of two — because it no longer touches the edge that justified the square ones.</span></li>
+    <li class="yes"><span class="m">✓</span><span><strong>The clipboard list stops at the same width</strong> as the settings column. Pin and delete stay within thumb reach of the text they belong to.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a navigation rail.</strong> There are two screens and one is reached from a row. A rail for two destinations is chrome pretending to be structure.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a two-pane list–detail.</strong> Material says to limit two panes for low-density content such as a settings screen, and the clipboard's "detail" is the text already visible in the row.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a second layout file.</strong> No <code>layout-sw600dp/</code>. Duplicating two 600-line layouts to change eleven numbers is how the two drift apart.</span></li>
+  </ul>
+
+  <h3>The trap: <code>configChanges</code> defeats layout switching</h3>
+  <p>
+    Both activities declare <code>android:configChanges="screenSize|orientation|…"</code>.
+    That tells Android to call <code>onConfigurationChanged()</code> instead of
+    recreating the activity — and the already-inflated view tree stays exactly as
+    it was. Resource <em>values</em> re-resolve in several places because
+    <code>Resources</code> is updated in place, but a <strong>layout-qualified
+    folder would never load</strong>.
+  </p>
+  <p>
+    That is the reason this change is values-only, and it is also why
+    <code>SettingsActivity</code> now overrides
+    <code>onConfigurationChanged()</code> to re-apply the sheet's shape and
+    re-render: those two read dimensions at bind time, and a phone rotated to
+    landscape is a breakpoint crossing that no activity recreation will announce.
+    A gate fails on a <code>layout-*</code> folder appearing beside that flag.
+  </p>
 </section>
 
 <footer>

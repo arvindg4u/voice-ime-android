@@ -976,3 +976,46 @@ layout its activity passes to `setContentView`, following `<include>` — and an
 new gate gets a negative control run before it is believed, because a gate that
 checks nothing reports success in exactly the same words as one that checks
 everything.
+
+## 42. `android:maxWidth` is a TextView attribute, and aapt2 will not tell you
+
+The width cap for tablets was written as `<item name="android:maxWidth">720dp</item>`
+on a `LinearLayout`. It compiles. It inflates. It does **nothing**: `View` declares
+no `maxWidth` field, and `LinearLayout.onMeasure` computes a local variable of that
+name from its widest child and never reads the attribute. `TextView` and
+`ImageView` are the only views that honour it.
+
+The failure mode is worse than a crash. Every tablet still got a full-width row, the
+XML looked like the feature was implemented, a screenshot on a phone showed nothing
+wrong (a cap wider than a phone never binds), and the layout tests passed because
+they never measured at a wide width. A silently ignored attribute is a test that
+asserts nothing while printing "ok".
+
+The mechanism that works: a **fixed-width child between two equal-weight spacers**.
+`layout_gravity="center"` is not a substitute — it centres a child at its measured
+width, and a `match_parent` child measures to its parent and fills it.
+
+The same trap applies to `minWidth` on a container, and to `maxHeight`.
+
+**Rule.** Before using a layout attribute on a view group, confirm which class reads
+it — the attribute namespace is shared, the readers are not. And when a constraint
+cannot be expressed in XML, put the check in a gate: this repo now fails the build
+on `maxWidth`/`minWidth` anywhere but a TextView or ImageView.
+
+## 43. Two resource-qualifier families that both match one window is a coin flip
+
+Responsive work added `values-sw600dp` and `values-w840dp`, meaning "smallest width
+600dp and up" and "window at least 840dp wide". Eight dimensions ended up defined in
+both. These are **different qualifier types**, both selected by the same
+`Configuration`, and which one supplies a given resource is decided by qualifier
+precedence in `ResTable::getEntry` — not by "the bigger number is more specific".
+Smallest-width and available-width do not even sort the same way against each other.
+
+The consequence is a value that resolves to the wrong tier on exactly one device, at
+exactly one window size, with no error anywhere: no compiler warning, no aapt2
+diagnostic, no test failure, and on the device you happen to be holding, correct.
+
+**Rule.** Use one qualifier family per axis. If a decision genuinely needs "the
+window is wider than X" while the rest of the system keys on smallest width, make
+that one decision in code from `Resources.getConfiguration().screenWidthDp` and say
+why in the file you deleted the folder from.

@@ -390,6 +390,111 @@ for _name, _ids in ALL_LAYOUT_IDS.items():
     if _name.startswith("item_"):
         ALL_ROW_IDS |= _ids
 
+# Views for which android:maxWidth / android:minWidth actually do something.
+# View declares neither field; TextView and ImageView declare both. aapt2 accepts
+# them on any view, so a maxWidth on a LinearLayout compiles, inflates and is
+# silently ignored — the cap looks implemented and does nothing.
+MAX_WIDTH_HONOURED = {"TextView", "EditText", "Button", "ImageView", "ImageButton"}
+
+
+def check_max_width(failures: list[str]) -> int:
+    """android:maxWidth on a view that ignores it is an invisible non-feature."""
+    checked = 0
+    for name in sorted(os.listdir(LAYOUT)):
+        if not name.endswith(".xml"):
+            continue
+        for node in ET.parse(os.path.join(LAYOUT, name)).getroot().iter():
+            for attr in ("maxWidth", "minWidth"):
+                value = node.get(f"{{http://schemas.android.com/apk/res/android}}{attr}")
+                if value is None:
+                    continue
+                checked += 1
+                leaf = node.tag.split(".")[-1]
+                if leaf not in MAX_WIDTH_HONOURED:
+                    failures.append(
+                        f"layout/{name}: android:{attr} on <{leaf}> does nothing — it is "
+                        "only read by TextView and ImageView. Constrain the width "
+                        "instead (a fixed width, or weighted spacers)."
+                    )
+    return checked
+
+def check_config_changes(failures: list[str]) -> int:
+    """An activity declaring screenSize in configChanges cannot switch LAYOUTS.
+
+    Resources in new qualifier folders only take effect if the activity is
+    recreated when the window size changes. `android:configChanges=
+    "screenSize|..."` tells Android to deliver onConfigurationChanged() instead,
+    and the already-inflated view tree stays as it was. VALUES re-resolve lazily
+    in several places (Resources is updated in place), but the layout does not.
+
+    So: a project with layout-* folders and an activity that swallows screenSize
+    is a project where the adaptive layouts silently never load. That is a worse
+    failure than not writing them, because the folders look like the feature.
+    """
+    checked = 0
+    layout_quals = [d for d in os.listdir(RES) if d.startswith("layout-")]
+    manifest = read(os.path.join(REPO, "app", "src", "main", "AndroidManifest.xml"))
+    for activity in re.findall(r"<activity[^>]*>", manifest):
+        name = re.search(r'android:name="([^"]+)"', activity)
+        changes = re.search(r'android:configChanges="([^"]+)"', activity)
+        if not changes:
+            continue
+        checked += 1
+        swallowed = set(changes.group(1).split("|"))
+        if "screenSize" in swallowed and layout_quals:
+            failures.append(
+                f"AndroidManifest: {name.group(1) if name else 'an activity'} declares "
+                "screenSize in configChanges, which keeps the old view tree across a "
+                f"window-size change — so {'/'.join(sorted(layout_quals))} would never "
+                "load. Adaptive layouts and this flag are mutually exclusive."
+            )
+    return checked
+
+def check_qualifier_families(failures: list[str]) -> int:
+    """A dimension defined in both an sw<n>dp and a w<n>dp folder is ambiguous.
+
+    They are different qualifier types that can both match one window, and which
+    one wins is decided by qualifier precedence — not by "the larger number is
+    more specific". A value that silently resolves to the wrong tier shows up on
+    exactly one device, months later, as a margin that is 8dp too big.
+
+    This project uses one family (smallest width) and expresses "wider than" in
+    code. The check exists so that stays true: adding a values-w...dp folder with
+    an overlapping name now fails here instead of on a tablet.
+    """
+    families: dict[str, dict[str, str]] = {}
+    for entry in sorted(os.listdir(RES)):
+        if not entry.startswith("values-"):
+            continue
+        for qualifier in entry.split("-")[1:]:
+            if qualifier.startswith("sw") or re.fullmatch(r"w\d+dp", qualifier):
+                family = "smallestWidth" if qualifier.startswith("sw") else "availableWidth"
+                for name in _dimen_names(entry):
+                    families.setdefault(family, {}).setdefault(
+                        name, []
+                    ).append(entry)
+    sw = set(families.get("smallestWidth", {}))
+    w = set(families.get("availableWidth", {}))
+    overlap = sorted(sw & w)
+    for name in overlap:
+        failures.append(
+            f"@dimen/{name} is defined in both {families['smallestWidth'][name]} and "
+            f"{families['availableWidth'][name]} — two qualifier families, one window, "
+            "precedence decides which wins. Use one family, or decide in code."
+        )
+    return len(sw) + len(w)
+
+
+def _dimen_names(folder: str) -> set[str]:
+    out: set[str] = set()
+    path = os.path.join(RES, folder)
+    if not os.path.isdir(path):
+        return out
+    for name in os.listdir(path):
+        if name.endswith(".xml"):
+            out |= set(re.findall(r'<dimen name="([a-z_0-9]+)"', read(os.path.join(path, name))))
+    return out
+
 def check_activity_ids(failures: list[str]) -> int:
     """Every R.id an activity looks up must exist in the layout it sets as content.
 
@@ -480,6 +585,9 @@ def main() -> int:
     check_plurals(failures)
     check_test_ids(failures)
     check_activity_ids(failures)
+    check_max_width(failures)
+    check_config_changes(failures)
+    check_qualifier_families(failures)
 
     if failures:
         print("app surface gate FAILED:")

@@ -10,6 +10,18 @@
      because it owns it (ADR 0013). The distinction is the surface, not taste. -->
 <resources>
     <dimen name="app_gutter">24dp</dimen>
+
+    <!-- The cap tightens slightly: a medium window is 600-839dp, so a 720dp
+         column already leaves real margin at the bottom of the range, and at the
+         top of it the whole window is the column. 680dp keeps text lines in the
+         comfortable band on a 12" device without wasting a medium window. -->
+    <dimen name="app_content_max_width">680dp</dimen>
+    <dimen name="app_card_padding">22dp</dimen>
+
+    <!-- NOT the sheet margins: whether the sheet floats depends on how WIDE the
+         window is, not how small the device is, and this axis cannot say that.
+         SettingsActivity decides it from Configuration.screenWidthDp and writes
+         padding. See the note in values-sw720dp/dimens_app.xml. -->
     <dimen name="app_group_gap">32dp</dimen>
     <dimen name="app_bar_height">72dp</dimen>
     <dimen name="app_row_min_height">64dp</dimen>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LARGE TABLET (smallest width 720dp and up) — a 10" or bigger device, which is
+     also the case where the window is nearly always wider than 900dp.
+
+     QUALIFIER CHOICE IS LOAD-BEARING HERE.
+
+     This surface originally grew a values-w840dp folder as well, meaning "window
+     at least 840dp wide: tablet landscape, an unfolded foldable, a desktop
+     window". Eight of its dimensions were also defined in values-sw600dp, and the
+     two folders are DIFFERENT qualifier types that both match one window. Which
+     one wins is decided by qualifier precedence, not by "larger number is more
+     specific" — and it is not the same comparison for smallestWidth as for
+     available width. A value that silently resolves to the wrong tier is a bug
+     that no compiler, no test and no screenshot on one device will show you.
+
+     So there is exactly ONE family now: smallestWidth (sw). Three tiers, one
+     axis. Everything is resolved by comparing two integers:
+
+         sw <  600  ->  values/
+         sw >= 600  ->  values-sw600dp/
+         sw >= 720  ->  values-sw720dp/
+
+     That means the mobile-vs-tablet distinction is the tier. Orientation and
+     split-screen change the window, not the smallest width, so a phone in
+     landscape stays on the phone tier — which is right: a 780dp-wide phone should
+     not get 10" tablet type. What DID need the window's width, the reading column
+     and the sheet's floating presentation, is driven by code that reads
+     Resources.getConfiguration().screenWidthDp, because values folders cannot
+     express "wider than" without inviting exactly the ambiguity above. -->
+<resources>
+    <dimen name="app_gutter">32dp</dimen>
+    <dimen name="app_content_max_width">720dp</dimen>
+    <dimen name="app_card_padding">24dp</dimen>
+    <dimen name="app_group_gap">40dp</dimen>
+    <dimen name="app_bar_height">76dp</dimen>
+    <dimen name="app_row_min_height">68dp</dimen>
+    <dimen name="app_row_two_line_height">84dp</dimen>
+    <dimen name="app_type_display">34sp</dimen>
+    <dimen name="app_type_title">19sp</dimen>
+    <dimen name="app_type_body">16sp</dimen>
+    <dimen name="app_type_support">14sp</dimen>
+    <dimen name="app_button_height">52dp</dimen>
+    <dimen name="app_clip_row_height">76dp</dimen>
+    <dimen name="app_clip_preview_lines">3</dimen>
+</resources>

@@ -35,11 +35,22 @@
         android:background="@drawable/bg_sheet_scrim" />
 
     <!-- The panel. Rounded at the top only: the bottom edge is the window's. -->
+    <!-- Capped and centred horizontally with the same spacer mechanism as the
+         page columns (maxWidth is a TextView attribute and does nothing on a
+         LinearLayout). On a phone the cap never binds and this is a plain bottom
+         sheet pinned to the window's bottom edge; on a wider window it becomes a
+         floating panel, inset from that edge, rounded on all four corners. -->
+    <LinearLayout
+        style="@style/Widget.VoiceIme.Column.Host"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom">
+
+        <View style="@style/Widget.VoiceIme.Column.Spacer" />
+
     <LinearLayout
         android:id="@+id/sheetPanel"
-        android:layout_width="match_parent"
+        style="@style/Widget.VoiceIme.SheetPanel"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
         android:background="@drawable/bg_sheet"
         android:orientation="vertical"
         android:paddingStart="20dp"
@@ -144,5 +155,8 @@
                 android:layout_marginStart="10dp"
                 android:text="@string/app_sheet_done" />
         </LinearLayout>
+    </LinearLayout>
+
+        <View style="@style/Widget.VoiceIme.Column.Spacer" />
     </LinearLayout>
 </FrameLayout>

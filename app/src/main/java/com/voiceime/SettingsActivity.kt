@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -16,6 +17,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -73,7 +75,7 @@ class SettingsActivity : AppCompatActivity() {
     // ── page ─────────────────────────────────────────────────────────────
     private lateinit var root: View
     private lateinit var appBar: View
-    private lateinit var page: View
+    private lateinit var columnHost: View
     private lateinit var scroller: View
     private lateinit var actionBar: View
     private lateinit var actionBarButton: TextView
@@ -150,6 +152,26 @@ class SettingsActivity : AppCompatActivity() {
         installBackHandler()
     }
 
+    /**
+     * `android:configChanges` includes `screenSize` and `orientation`, so this
+     * activity is NOT recreated when the window crosses a breakpoint — a phone
+     * rotated to landscape, a tablet entering split screen, a foldable opened. On
+     * those transitions Android re-resolves every resource the activity reads
+     * lazily afterwards, but the ones captured at bind time keep the old
+     * configuration's values.
+     *
+     * Two things are re-resolved here, both cheap and both visible if stale: the
+     * sheet's panel-vs-sheet shape, and every value render() writes, because the
+     * status card's spacing is read from a dimension at render time. Nothing else
+     * in this screen caches a dimension — the rest are read by the layout system,
+     * which does handle the change.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applySheetShape()
+        render()
+    }
+
     override fun onResume() {
         super.onResume()
         // Everything this page reports can change while it is in the background:
@@ -165,7 +187,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun bindViews() {
         root = findViewById(R.id.appRoot)
         appBar = findViewById(R.id.appBar)
-        page = findViewById(R.id.appColumn)
+        columnHost = findViewById(R.id.appColumnHost)
         scroller = findViewById(R.id.appScroll)
         actionBar = findViewById(R.id.actionBar)
         actionBarButton = findViewById(R.id.actionBarButton)
@@ -230,10 +252,15 @@ class SettingsActivity : AppCompatActivity() {
                 right = dp(16) + bars.right,
                 top = bars.top,
             )
-            page.updatePadding(
-                left = dp(16) + bars.left,
-                right = dp(16) + bars.right,
-            )
+            // CUTOUT AND BARS GO ON THE HOST, NOT THE COLUMN.
+            //
+            // The column carries its own gutter and its own width cap, set in the
+            // layout. Padding it from the outside as well would double the gutter,
+            // and the column has a FIXED width, so external padding would push the
+            // centred column off centre rather than narrowing it. The host is full
+            // width, so it is where the notch in landscape belongs; the column then
+            // centres itself inside whatever the host leaves.
+            columnHost.updatePadding(left = bars.left, right = bars.right)
             actionBar.updatePadding(
                 left = dp(16) + bars.left,
                 right = dp(16) + bars.right,
@@ -439,7 +466,12 @@ class SettingsActivity : AppCompatActivity() {
             statusCard.setOnClickListener(null)
         }
         actionBarButton.setText(R.string.app_status_action_enable)
-        scroller.setPadding(0, 0, 0, if (blocked) dp(64) else 0)
+        // app_action_bar_height, not a literal: this keeps the last row clear of
+        // the pinned bar, and on a tablet both the bar and this gutter grow.
+        scroller.setPadding(
+            0, 0, 0,
+            if (blocked) resources.getDimensionPixelSize(R.dimen.app_action_bar_height) else 0,
+        )
 
         // The floating row states the fault while there is one, and the feature
         // while there is not.
@@ -572,7 +604,45 @@ class SettingsActivity : AppCompatActivity() {
     // ═════════════════════════════════════════════════════════════════════
 
     private fun bindSheet() {
+        applySheetShape()
         findViewById<View>(R.id.sheetScrim).setOnClickListener { closeSheet(commit = false) }
+    }
+
+    /**
+     * Whether the sheet is pinned to the window edge or floats above it.
+     *
+     * Decided from the WINDOW's width, in code, on purpose. This is a function of
+     * how wide the app currently is — a phone in landscape is a wide window and
+     * should float — and the resource axis this app uses is *smallest width*,
+     * which cannot express "wider than" without a second qualifier family. Two
+     * families were tried and deleted: eight values were defined in both an
+     * sw-folder and a w-folder, and which of two matching folders wins is a
+     * precedence rule that silently produced the wrong tier. See
+     * values-sw720dp/dimens_app.xml.
+     *
+     * The margin the panel is inset by comes from resources either way, so the
+     * drawable and the geometry cannot disagree — the test is only on which
+     * branch, and both branches differ by one dimension lookup.
+     */
+    private fun applySheetShape() {
+        val minWidth = resources.getDimensionPixelSize(R.dimen.app_sheet_float_min_width)
+        val windowWidth = resources.configuration.screenWidthDp * resources.displayMetrics.density
+        val floating = windowWidth >= minWidth
+        val margin = if (floating) {
+            resources.getDimensionPixelSize(R.dimen.app_sheet_float_margin)
+        } else {
+            0
+        }
+        sheetPanel.setBackgroundResource(
+            if (floating) R.drawable.bg_sheet_float else R.drawable.bg_sheet,
+        )
+        val lp = sheetPanel.layoutParams as ViewGroup.MarginLayoutParams
+        // Only reassign when it actually changes: setLayoutParams() requests a
+        // layout pass, and this runs on every configuration change.
+        if (lp.leftMargin != margin || lp.rightMargin != margin || lp.bottomMargin != margin) {
+            lp.setMargins(margin, lp.topMargin, margin, margin)
+            sheetPanel.layoutParams = lp
+        }
     }
 
     /**

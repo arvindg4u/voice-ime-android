@@ -93,15 +93,24 @@
                 android:fillViewport="true"
                 android:scrollbarStyle="outsideOverlay">
 
+                <!-- The column is CAPPED and CENTRED at every size: two weighted
+                     spacers, then a fixed-width column. Not maxWidth — see
+                     Widget.VoiceIme.Column for why that attribute does nothing
+                     here. Nothing is tablet-only; a phone never reaches the cap. -->
                 <LinearLayout
-                    android:id="@+id/appColumn"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="@dimen/app_gutter"
-                    android:paddingEnd="@dimen/app_gutter"
-                    android:paddingTop="@dimen/app_group_gap_small"
-                    android:paddingBottom="@dimen/app_scroll_bottom_inset">
+                    android:id="@+id/appColumnHost"
+                    style="@style/Widget.VoiceIme.Column.Host">
+
+                    <View style="@style/Widget.VoiceIme.Column.Spacer" />
+
+                    <LinearLayout
+                        android:id="@+id/appColumn"
+                        style="@style/Widget.VoiceIme.Column"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/app_gutter"
+                        android:paddingEnd="@dimen/app_gutter"
+                        android:paddingTop="@dimen/app_group_gap_small"
+                        android:paddingBottom="@dimen/app_scroll_bottom_inset">
 
                     <!-- ────────────────────────────────────────────────────────
                          1. THE STATUS CARD
@@ -616,6 +625,9 @@
                         android:layout_marginTop="@dimen/app_group_gap"
                         android:text="@string/app_privacy_note"
                         android:textColor="@color/app_ink_ghost" />
+                </LinearLayout>
+
+                    <View style="@style/Widget.VoiceIme.Column.Spacer" />
                 </LinearLayout>
             </ScrollView>
 

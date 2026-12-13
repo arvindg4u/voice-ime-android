@@ -266,7 +266,7 @@ Three surfaces, one material, and two colour namespaces that never cross.
 | Surface | What it is | Palette |
 | ------- | ---------- | ------- |
 | **Keyboard** (`VoiceImeService`) | The `InputMethodService` strip: a NODAL plate, a caption, one transport lozenge | `ime_*` tokens, light in `values/` and ink in `values-night/`; four state hues. Not wallpaper-derived ([ADR 0004](docs/decisions/0004-one-committed-world.md), [0011](docs/decisions/0011-the-plate-under-light.md)) |
-| **App surface** (`SettingsActivity`, `ClipboardHistoryActivity`) | The instrument panel: a status card, an evidence card, nine rows, one shared sheet | `app_*` tokens, paper in `values/` and ink in `values-night/`; three state hues and one accent. Fixed, not dynamic ([ADR 0014](docs/decisions/0014-the-app-surface-is-an-instrument-panel.md)) |
+| **App surface** (`SettingsActivity`, `ClipboardHistoryActivity`) | The instrument panel: a status card, an evidence card, nine rows, one shared sheet. One capped, centred column on every size | `app_*` tokens, paper in `values/` and ink in `values-night/`; three state hues and one accent. Fixed, not dynamic ([ADR 0014](docs/decisions/0014-the-app-surface-is-an-instrument-panel.md)); phone / tablet / large-tablet tiers in `values-sw600dp` and `values-sw720dp` |
 | **Floating button** (`FloatingMicAccessibilityService`) | A draggable AccessibilityService overlay | Its own drawing; rejects password fields |
 
 | Keyboard element | Value |

@@ -52,6 +52,8 @@ class AppSurfaceLayoutTest {
      * theme — which is exactly the difference between the app surface and the
      * IME, and the reason `ime_voice_view.xml` cannot use `?attr/`.
      */
+    private fun resources(view: View) = view.context.resources
+
     private fun appTheme(context: android.content.Context): Int {
         val id = context.resources.getIdentifier(
             "Theme.VoiceIme",
@@ -130,6 +132,65 @@ class AppSurfaceLayoutTest {
                 page.findViewById<View>(id),
             )
         }
+    }
+
+    // ── the reading column: capped, centred, and capped for real ──────────
+
+    /**
+     * The column is a FIXED width, not a maxWidth.
+     *
+     * android:maxWidth exists only on TextView and ImageView. On a LinearLayout it
+     * is accepted by aapt2 and then ignored, which makes a width cap look
+     * implemented while every tablet still gets the full-width row. This asserts
+     * the mechanism that actually works, and that the spacers around it are equal.
+     */
+    @Test
+    fun the_page_column_is_capped_by_a_fixed_width() {
+        val page = inflate(R.layout.activity_settings)
+        val host = page.findViewById<android.view.ViewGroup>(R.id.appColumnHost)
+        val column = page.findViewById<View>(R.id.appColumn)
+
+        val lp = column.layoutParams
+        assertEquals(
+            "the column's width must be the cap dimension, not match_parent",
+            resources(page).getDimensionPixelSize(R.dimen.app_content_max_width),
+            lp.width,
+        )
+
+        val spacers = (0 until host.childCount)
+            .map { host.getChildAt(it) }
+            .filter { it !== column }
+        assertEquals("the column must be flanked by two spacers", 2, spacers.size)
+        val weights = spacers.map {
+            (it.layoutParams as android.widget.LinearLayout.LayoutParams).weight
+        }
+        assertEquals(
+            "the two spacers must carry equal weight, or the column is off centre",
+            weights[0],
+            weights[1],
+            0.0001f,
+        )
+    }
+
+    /**
+     * The cap must not bind on a phone. A phone that had to scroll horizontally, or
+     * that drew its settings in a narrow band, would be the cap misapplied rather
+     * than the tablet case fixed.
+     */
+    @Test
+    fun the_cap_does_not_bind_on_a_phone() {
+        val page = inflate(R.layout.activity_settings)
+        val metrics = resources(page).displayMetrics
+        // Compare in the SAME unit. Robolectric's default density is 1.0, where
+        // px and dp coincide — a test that leaned on that would be asserting a
+        // coincidence, and would break the moment the harness used a real density.
+        val capDp = resources(page).getDimension(R.dimen.app_content_max_width) / metrics.density
+        // 360dp is the narrowest common phone width.
+        assertTrue(
+            "the reading column (${capDp}dp) must be wider than a 360dp phone " +
+                "window, or phones are being constrained by a tablet rule",
+            capDp > 360f,
+        )
     }
 
     /**

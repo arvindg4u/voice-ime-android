@@ -125,11 +125,21 @@
     </LinearLayout>
 
     <!-- ══ the list ═══════════════════════════════════════════════════════ -->
-    <FrameLayout
-        android:layout_width="match_parent"
+    <!-- The list and its empty state share one capped, centred column — the same
+         mechanism the settings page uses. Without it a tablet draws a 1,000dp row
+         with its text at the far left and its pin and delete at the far right:
+         the problem is the gesture distance, not the look. -->
+    <LinearLayout
+        style="@style/Widget.VoiceIme.Column.Host"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
         android:layout_weight="1">
+
+        <View style="@style/Widget.VoiceIme.Column.Spacer" />
+
+        <FrameLayout
+            style="@style/Widget.VoiceIme.Column"
+            android:layout_height="match_parent">
 
         <ListView
             android:id="@+id/clipList"
@@ -190,7 +200,10 @@
                 android:textColor="@color/app_ground"
                 android:visibility="gone" />
         </LinearLayout>
-    </FrameLayout>
+        </FrameLayout>
+
+        <View style="@style/Widget.VoiceIme.Column.Spacer" />
+    </LinearLayout>
 
     <!-- ══ the footer — destructive actions, quiet, and never in the list ══ -->
     <LinearLayout
