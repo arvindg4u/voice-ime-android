@@ -42,7 +42,7 @@ an environment failure as a code failure.
   Use MockK/Mockito only to isolate network or hardware; `MockWebServer` for
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
-- Baseline: 258 `@Test` methods across 19 files (`LlmClientTest` is the
+- Baseline: 260 `@Test` methods across 19 files (`LlmClientTest` is the
   largest, 60). Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`;
   this number rots silently like every other count in prose. `NodalPlateView` is
   intentionally not unit-tested — its maths
@@ -138,11 +138,17 @@ have no Android imports, so their maths can be executed directly. Everything els
 
 The three standalone gates are not the old single docs gate. `check_contrast.py` computes the
 WCAG ratio of every app-surface token against both grounds it can sit on; `check_app_surface.py`
-resolves every `R.*` / `@type` reference and keeps the `app_*` and `ime_*` namespaces apart.
-Both were added with the app-surface redesign (ADR 0014) because the defects they catch — a
-tertiary token at 2.87:1, an `R.color` that resolves to nothing — are invisible in a diff and
-indistinguishable from correct code. **Each was confirmed to fail by reintroducing the defect it
-was written for before it was trusted.**
+resolves every `R.*` / `@type` reference, keeps the `app_*` and `ime_*` namespaces apart, and
+checks that every id bound to a `lateinit` property is reachable from its activity's content
+layout (following `<include>`). They were added with the app-surface redesign (ADR 0014) because
+the defects they catch — a tertiary token at 2.87:1, an `R.color` that resolves to nothing, a
+`findViewById` that returns null because the view lives in a file the page never included — are
+invisible in a diff and indistinguishable from correct code.
+
+That third check exists because of LEARNINGS 41: every other gate passed, the release APK built,
+and the app crashed on launch. **Each gate was confirmed to fail by reintroducing the defect it
+was written for before it was trusted — and the id check needed a second attempt, because its
+first version walked a directory that contained no Kotlin files and reported success.**
 
 Before pushing anything under `app/`, run `make surface`: it resolves every `R.color.` /
 `R.id.` / `R.string.` / `R.plurals.` / `R.dimen.` / `R.drawable.` against the XML that defines

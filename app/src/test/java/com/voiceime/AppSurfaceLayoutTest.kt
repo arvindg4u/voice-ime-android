@@ -106,6 +106,43 @@ class AppSurfaceLayoutTest {
         assertNotNull(inflate(R.layout.sheet_app))
     }
 
+    /**
+     * The sheet must be reachable from the page, not merely to exist.
+     *
+     * This is the crash that shipped: every sheet id was defined in sheet_app.xml,
+     * activity_settings.xml did not include it, and bindViews() assigned the
+     * resulting nulls to lateinit properties. Inflating sheet_app on its own —
+     * the previous test — passed the whole time. Asserting that the page's own
+     * graph contains them is the difference.
+     */
+    @Test
+    fun the_page_contains_the_sheet_views_it_binds() {
+        val page = inflate(R.layout.activity_settings)
+        val bound = listOf(
+            R.id.sheetRoot, R.id.sheetScrim, R.id.sheetPanel, R.id.sheetTitle,
+            R.id.sheetSupport, R.id.sheetBody, R.id.sheetField, R.id.sheetCounter,
+            R.id.sheetError, R.id.sheetResult, R.id.sheetPrimary, R.id.sheetSecondary,
+        )
+        for (id in bound) {
+            assertNotNull(
+                "R.id.$id is bound by SettingsActivity but is not in its content " +
+                    "layout; the app throws on its first frame",
+                page.findViewById<View>(id),
+            )
+        }
+    }
+
+    /**
+     * The app bar keeps its id, because the inset listener pads it. A bar without
+     * a handle cannot own the status-bar inset, and the title slides under the
+     * clock.
+     */
+    @Test
+    fun the_app_bar_is_reachable_for_insets() {
+        val page = inflate(R.layout.activity_settings)
+        assertNotNull("the app bar must be in the page", page.findViewById<View>(R.id.appBar))
+    }
+
     @Test
     fun clipboard_row_inflates() {
         assertNotNull(inflate(R.layout.item_clipboard_entry))

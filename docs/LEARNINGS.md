@@ -939,3 +939,40 @@ a foreground, a background layer-list, or a border — never `match_parent` on t
 `wrap_content` parent. And when a design element needs correcting from `docs/design/` to
 the layout, correct the document too: the mockup and the XML disagreed here for exactly as
 long as it took to build one of them.
+
+## 41. Resource resolution passing means the id exists — not that it is in this screen
+
+`SettingsActivity.bindViews()` assigned eleven `sheet*` views from `findViewById`.
+The ids were all defined, in `sheet_app.xml`. `activity_settings.xml` never
+included it. So the app compiled, every reference resolved, the layout inflated,
+the unit tests passed, the release APK built through R8 — and the app threw
+`NullPointerException: Parameter specified as non-null is null` on its first
+frame, because a `lateinit` property was handed a null.
+
+The lesson is narrower than "test the activity". `findViewById` returning null is
+the one failure mode that a resource gate cannot see, because the resource is
+genuinely present — it is in a different file, and nothing connected the two. A
+`lateinit var` is what converts that into a crash instead of a nullable someone
+might notice. The rule that would have caught it: **an id assigned to a
+`lateinit` property must be reachable from the layout that activity sets as its
+content, following `<include>`.**
+
+Two traps while writing that check, both of which made it pass when it should
+have failed:
+
+- `os.listdir(java)` yields `com`, not the twenty `.kt` files inside. The loop
+  ran zero times and printed success. A gate that checks nothing reports
+  success exactly as confidently as one that checks everything; always run a
+  negative control after writing it.
+- a brace-depth heuristic ("inside a lambda means it is not construction-time")
+  cannot distinguish `bindViews()` — a function body — from a click listener.
+  `lateinit` is the precise signal, and it was already in the code.
+
+The general form: a passing gate's value is bounded by the *shape* of the
+question it asks, not by the number of things it looks at.
+
+**Rule.** Every id assigned to a `lateinit` property must be reachable from the
+layout its activity passes to `setContentView`, following `<include>` — and any
+new gate gets a negative control run before it is believed, because a gate that
+checks nothing reports success in exactly the same words as one that checks
+everything.

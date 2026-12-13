@@ -5,3 +5,4 @@ local.properties
 .idea/
 *.iml
 .superpowers/
+__pycache__/

@@ -338,6 +338,139 @@ def check_test_ids(failures: list[str]) -> None:
                     )
 
 
+def _ids_declared(layout: str) -> set[str]:
+    """Ids a single layout file declares, one level (no includes followed)."""
+    root = ET.parse(os.path.join(LAYOUT, layout + ".xml")).getroot()
+    return {
+        value.replace("@+id/", "").replace("@id/", "")
+        for node in root.iter()
+        for key, value in node.attrib.items()
+        if key == "{http://schemas.android.com/apk/res/android}id"
+    }
+
+
+def _includes(layout: str) -> list[str]:
+    root = ET.parse(os.path.join(LAYOUT, layout + ".xml")).getroot()
+    out = []
+    for node in root.iter():
+        if node.tag != "include":
+            continue
+        ref = node.get("layout") or node.get("{http://schemas.android.com/apk/res/android}layout")
+        if ref:
+            out.append(ref.split("/")[-1])
+    return out
+
+
+def build_layout_ids() -> dict[str, set[str]]:
+    """layout name -> ids reachable from it, following <include> transitively.
+
+    Includes are how an id gets into a layout without being written in it, and
+    the crash this check exists for was an id written in neither. Following them
+    is the difference between a gate that models inflation and one that greps.
+    """
+    names = [os.path.splitext(n)[0] for n in os.listdir(LAYOUT) if n.endswith(".xml")]
+
+    def resolve(name: str, seen: frozenset[str]) -> set[str]:
+        if name in seen or name not in names:
+            return set()
+        out = _ids_declared(name)
+        for inc in _includes(name):
+            out |= resolve(inc, seen | {name})
+        return out
+
+    return {name: resolve(name, frozenset()) for name in names}
+
+
+ALL_LAYOUT_IDS = build_layout_ids()
+
+# An adapter inflates a row layout per item; the activity that owns the list can
+# therefore bind those ids even though they are not in its content layout.
+ALL_ROW_IDS: set[str] = set()
+for _name, _ids in ALL_LAYOUT_IDS.items():
+    if _name.startswith("item_"):
+        ALL_ROW_IDS |= _ids
+
+def check_activity_ids(failures: list[str]) -> int:
+    """Every R.id an activity looks up must exist in the layout it sets as content.
+
+    This is the check whose absence crashed the app on launch. SettingsActivity
+    called `findViewById(R.id.sheetRoot)` while activity_settings.xml had no
+    <include layout="@layout/sheet_app"/>: the id was defined (in another file),
+    so resource resolution — and therefore `check_references` — passed, but at
+    runtime findViewById returned null and the assignment to a `lateinit` non-null
+    View threw. Every gate here passed and the app died on its first frame.
+
+    Two things the check must get right:
+      * follow <include>, because an id is reachable through one;
+      * allow ids that the activity looks up on *rows* it did not inflate — the
+        clipboard activity's clipText/clipPin/... live in item_clipboard_entry,
+        which the adapter inflates per row. So the test is existence anywhere in
+        a layout file PLUS reachability for the ids the activity binds on itself.
+    """
+    checked = 0
+    # os.walk, not os.listdir: the activities live in java/com/voiceime/, so a
+    # listdir of java/ yields one directory and this loop would silently check
+    # nothing — which is exactly how a gate earns the right to be ignored.
+    sources = []
+    for base, _dirs, names in os.walk(JAVA):
+        sources += [os.path.join(base, n) for n in names if n.endswith(".kt")]
+    for path in sorted(sources):
+        name = os.path.relpath(path, JAVA)
+        src = read(path)
+        match = re.search(r"setContentView\(R\.layout\.([A-Za-z_0-9]+)\)", src)
+        if not match:
+            continue
+        content = match.group(1)
+        if content not in ALL_LAYOUT_IDS:
+            failures.append(f"{name}: setContentView(R.layout.{content}) — no such layout")
+            continue
+        reachable = ALL_LAYOUT_IDS[content]
+
+        # Which ids must be reachable from the content layout?
+        #
+        # The ones assigned to `lateinit` properties. That is the precise rule,
+        # because lateinit is what turns "findViewById returned null" into a
+        # runtime throw rather than a nullable nobody dereferences by accident.
+        # `sheetRoot = findViewById(...)` on a lateinit var crashed on launch;
+        # `findViewById<TextView>(R.id.valueTest).text = ...` inside a lambda on a
+        # view that is gone is a different (benign) story.
+        #
+        # So: find the lateinit property names, then every `name = findViewById`
+        # assignment is a construction-time binding that must resolve.
+        lateinit_props = set(
+            re.findall(r"\blateinit\s+var\s+([A-Za-z_][A-Za-z_0-9]*)", src)
+        )
+        everywhere = set().union(*ALL_LAYOUT_IDS.values()) if ALL_LAYOUT_IDS else set()
+        reachable_broad = reachable | ALL_ROW_IDS
+
+        bound = set()
+        for ln in src.split("\n"):
+            if "findViewById" not in ln:
+                continue
+            assign = re.match(
+                r"\s*(?:(?:private|public|internal|protected)\s+)?"
+                r"([A-Za-z_][A-Za-z_0-9]*)\s*(?::\s*[A-Za-z_0-9.]+\??\s*)?=\s*"
+                r"findViewById",
+                ln,
+            )
+            if not assign or assign.group(1) not in lateinit_props:
+                continue
+            for ref in re.findall(r"R\.id\.([A-Za-z_0-9]+)", ln):
+                bound.add(ref)
+
+        for ref in sorted(bound):
+            checked += 1
+            if ref not in everywhere:
+                failures.append(f"{name}: R.id.{ref} is not defined in any layout")
+            elif ref not in reachable_broad:
+                failures.append(
+                    f"{name}: R.id.{ref} is bound to a lateinit property but is not "
+                    f"in {content}.xml (nor reachable through an <include> in it). "
+                    "findViewById returns null and the app throws on its first frame."
+                )
+    return checked
+
+
 def main() -> int:
     failures: list[str] = []
     checked = check_references(failures)
@@ -346,6 +479,7 @@ def main() -> int:
     check_namespace(failures)
     check_plurals(failures)
     check_test_ids(failures)
+    check_activity_ids(failures)
 
     if failures:
         print("app surface gate FAILED:")
