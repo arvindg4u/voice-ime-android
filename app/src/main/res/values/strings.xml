@@ -4,7 +4,11 @@
     <string name="accessibility_service_label">Voice IME floating button</string>
     <string name="accessibility_description">Shows a mic for a focused, non-password text field. It may inspect that field’s current text and selection only to insert dictation at the cursor. Stylus hover alone is not input focus. It never logs or sends existing field text and does not access notifications.</string>
 
-    <!-- IME view -->
+    <!-- ════════════════════════════════════════════════════════════════
+         IME view — unchanged by the app redesign. The keyboard is not a
+         screen: it runs under the system input-method theme and its copy is
+         read at a glance between two taps.
+         ════════════════════════════════════════════════════════════════ -->
     <string name="ime_mic_description">Start recording</string>
     <string name="ime_mic_stop_description">Stop recording</string>
     <string name="ime_back_description">Back to previous keyboard</string>
@@ -25,76 +29,161 @@
     <string name="ime_mic_permission_denied">Microphone permission denied — tap the mic to try again</string>
     <string name="ime_error_no_audio">No audio captured — try again</string>
     <string name="ime_error_no_speech">No speech detected — try again</string>
-    <string name="ime_mic_blocked_hint">Mic seems blocked — check another app isn\'t using it</string>
+    <string name="ime_mic_blocked_hint">Mic seems blocked — check another app isn’t using it</string>
     <string name="ime_error_empty">Got empty transcript — try again</string>
     <string name="ime_error_network">Network error — check connection</string>
     <string name="ime_error_rate_all">Rate limited on all keys — retry later</string>
-
-    <!-- Settings -->
-    <string name="settings_base_url">Base URL</string>
-    <string name="settings_base_url_hint">https://generativelanguage.googleapis.com/v1beta</string>
-    <string name="settings_api_key">API keys</string>
-    <string name="settings_api_key_hint">One API key per line — auto-rotates on rate limit</string>
-    <string name="settings_model">Model</string>
-    <string name="settings_model_hint">Gemini model, e.g. gemini-3.5-transcribe-live</string>
-    <string name="settings_custom_prompt">Custom prompt</string>
-    <string name="settings_custom_prompt_hint">Custom prompt — e.g. \'Keep Hinglish as-is, add punctuation, reply in Hindi script\'</string>
-    <string name="settings_smart_mode">Smart transcription</string>
-    <string name="settings_smart_mode_hint">Cleaned output — removes fillers, fixes punctuation</string>
-    <string name="settings_save">Save</string>
-    <string name="settings_test">Test</string>
-    <string name="settings_enable_keyboard">Enable keyboard</string>
-    <string name="settings_keyboard_status_disabled">Keyboard not enabled. Turn on Voice IME in Android’s keyboard settings.</string>
-    <string name="settings_keyboard_status_enabled">Keyboard enabled. Select Voice IME from the system keyboard switcher to use it.</string>
-    <string name="settings_keyboard_status_selected">Voice IME is your current keyboard.</string>
-    <string name="settings_keyboard_setup_note">Keyboard setup is separate from the optional floating button. Standard keyboard input does not need Accessibility or notification access. Microphone permission is requested only when you tap the mic.</string>
-    <string name="settings_keyboard_settings_unavailable">Couldn’t open keyboard settings. Open Android Settings and search for “On-screen keyboard”.</string>
-    <string name="settings_accessibility_settings_unavailable">Couldn’t open Accessibility settings. Open Android Settings and search for “Accessibility”.</string>
-    <string name="settings_app_info_unavailable">Couldn’t open app details. Open Settings → Apps → Voice IME manually.</string>
-    <string name="settings_saved">Settings saved</string>
-    <string name="settings_saved_test_hint">Settings saved — test from keyboard</string>
-    <string name="settings_missing_key">Enter API key and base URL first</string>
-    <string name="settings_invalid_model">Invalid model name — kept previous model</string>
-    <string name="settings_https_required">Base URL must use https — reset to default</string>
-    <string name="mic_needed">Microphone needed for voice input</string>
-    <string name="settings_section_connection">Connection</string>
-    <string name="settings_section_floating">Floating button</string>
-    <string name="settings_floating_status_off">Off — the optional floating mic needs its Accessibility service enabled in Android settings.</string>
-    <string name="settings_floating_status_on">On — the optional focused-editor Accessibility service is active.</string>
-    <string name="settings_floating_status_on_battery_warn">On — active now. On Samsung One UI / tablets, set Settings → Apps → Voice IME → Battery → Unrestricted so Deep Sleep doesn’t stop the floating mic.</string>
-    <string name="settings_floating_status_stalled">Enabled in Android Settings, but stopped in the background. Toggle “Voice IME floating button” off and on in Accessibility settings, and set Battery to Unrestricted in App info.</string>
-    <string name="settings_floating_setup_note">The floating mic follows the focused non-password text cursor across apps, split-screen/freeform windows, Samsung DeX, web pages, and physical keyboards. On tablets, tap with the S Pen or stylus to place the caret; hovering alone does not give input focus. It may inspect the field’s current text and selection only for cursor-aware insertion; existing text is never sent to the transcription API and no notification access is used. On Android 13+ a sideloaded APK may need Settings → Apps → Voice IME → ⋮ → Allow restricted settings, and on Samsung One UI set Battery → Unrestricted (not Sleeping apps).</string>
-    <string name="settings_floating_disclosure_title">Enable the floating mic?</string>
-    <string name="settings_floating_disclosure_message">Android Accessibility access lets the optional floating mic locate the focused editor and insert your dictated text. On tablets, stylus hover alone is not input focus; tap the text field to place the caret. It may inspect the current non-password field text and selection to preserve the cursor position, but does not send existing text to the transcription API, log it, or access notifications. Password fields are excluded. Dictated audio is sent to your configured transcription API. On Android 13+ a sideloaded APK may first need Settings → Apps → Voice IME → ⋮ → Allow restricted settings. Continue only if you trust this app.</string>
-    <string name="settings_floating_disclosure_app_info">Open app info</string>
-    <string name="settings_floating_disclosure_continue">Accessibility settings</string>
-    <string name="settings_enable_floating">Enable floating button</string>
-    <string name="settings_manage_floating">Manage floating button access</string>
-    <string name="settings_section_personalize">Personalize</string>
-    <string name="settings_section_clipboard">Clipboard</string>
-    <string name="settings_clipboard_history">Save clipboard history</string>
-    <string name="settings_clipboard_history_hint">On this device only — password fields never saved</string>
-    <string name="settings_open_clipboard">Open clipboard manager</string>
-
-    <!-- Clipboard history -->
-    <string name="clipboard_enable">Clipboard history</string>
-    <string name="clipboard_disclosure">Saves copied text on this device only. Nothing leaves the device. Password fields are never saved.</string>
-    <string name="clipboard_search">Search history</string>
-    <string name="clipboard_pin">Pin</string>
-    <string name="clipboard_unpin">Unpin</string>
-    <string name="clipboard_delete">Delete</string>
-    <string name="clipboard_clear_unpinned">Clear unpinned</string>
-    <string name="clipboard_clear_all">Clear all</string>
-    <string name="clipboard_clear_all_confirm">Delete all clipboard history?</string>
-    <string name="clipboard_open_manager">Open clipboard manager</string>
-    <string name="clipboard_max_count">Max saved items</string>
-    <string name="clipboard_empty">No saved clips yet</string>
-    <string name="clipboard_chip_count">\u29C9 %1$d</string>
-    <string name="clipboard_empty_title">No saved clips yet</string>
-    <string name="clipboard_empty_hint">Copied text will appear here</string>
-    <string name="clipboard_no_matches">No matches for “%1$s”</string>
-    <string name="clipboard_pinned">Pinned</string>
-    <string name="clipboard_unpinned">Unpinned</string>
-    <string name="clipboard_too_large">Clip too large — not saved</string>
     <string name="ime_commit_truncated">Long transcript truncated to 32k characters</string>
+
+    <!-- ════════════════════════════════════════════════════════════════
+         THE APP SURFACE — settings and clipboard.
+         Design rule for all copy here: a row is a noun and a state, never a
+         sentence. Sentences live in a sheet's supporting text or a card's
+         detail line, where there is room to read them.
+         ════════════════════════════════════════════════════════════════ -->
+
+    <!-- ── app bar ─────────────────────────────────────────────────── -->
+    <string name="app_title">Voice IME</string>
+    <string name="app_back">Back</string>
+
+    <!-- ── the status card: the one element that says whether this works ── -->
+    <string name="app_status_ready_title">Ready to dictate</string>
+    <string name="app_status_ready_detail">Voice IME is your selected keyboard. Hold the mic in any app and speak.</string>
+    <string name="app_status_select_title">One step left</string>
+    <string name="app_status_select_detail">Voice IME is enabled but not selected. Pick it from the keyboard switcher.</string>
+    <string name="app_status_enable_title">Voice IME isn’t your keyboard</string>
+    <string name="app_status_enable_detail">Turn it on in Android’s keyboard settings, then choose it from the switcher.</string>
+    <string name="app_status_action_enable">Open keyboard settings</string>
+
+    <string name="app_chip_ready">Ready</string>
+    <string name="app_chip_setup">Set up</string>
+    <string name="app_chip_attention">Check</string>
+
+    <!-- The two facts, side by side, under the verdict. A label and a value —
+         this replaces two full paragraphs of prose. -->
+    <string name="app_fact_keyboard">Keyboard</string>
+    <string name="app_fact_floating">Floating button</string>
+    <string name="app_kb_selected">Selected</string>
+    <string name="app_kb_enabled">Enabled</string>
+    <string name="app_kb_off">Off</string>
+    <string name="app_float_on">On</string>
+    <string name="app_float_off">Off</string>
+    <string name="app_float_stopped">Stopped</string>
+    <string name="app_float_battery">Battery limited</string>
+    <string name="app_float_support_on">Active over any text field</string>
+
+    <!-- ── last saved ──────────────────────────────────────────────── -->
+    <string name="app_recent_label">Last saved</string>
+    <string name="app_recent_empty">Nothing saved yet</string>
+    <string name="app_recent_empty_hint">Transcripts and copied text appear here, on this device only.</string>
+    <string name="app_recent_off">History is off</string>
+    <string name="app_recent_off_hint">Turn on clipboard history to keep what you dictate.</string>
+    <string name="app_recent_open">Open clipboard</string>
+
+    <!-- ── groups ──────────────────────────────────────────────────── -->
+    <string name="app_group_dictation">Dictation</string>
+    <string name="app_group_connection">Connection</string>
+    <string name="app_group_extensions">Extensions</string>
+
+    <!-- ── dictation rows ──────────────────────────────────────────── -->
+    <string name="app_smart_title">Smart transcription</string>
+    <string name="app_smart_support">Removes filler words, fixes punctuation</string>
+    <string name="app_prompt_title">Custom instruction</string>
+    <string name="app_prompt_value_none">None</string>
+
+    <!-- ── connection rows ─────────────────────────────────────────── -->
+    <string name="app_keys_title">API keys</string>
+    <string name="app_model_title">Model</string>
+    <string name="app_endpoint_title">Endpoint</string>
+    <string name="app_endpoint_default">Default</string>
+    <string name="app_endpoint_custom">Custom</string>
+    <string name="app_test_title">Test connection</string>
+    <string name="app_value_not_set">Not set</string>
+    <plurals name="app_keys_count">
+        <item quantity="one">%1$d key</item>
+        <item quantity="other">%1$d keys</item>
+    </plurals>
+
+    <!-- ── extensions rows ─────────────────────────────────────────── -->
+    <string name="app_floating_title">Floating button</string>
+    <string name="app_floating_support">A mic over any text field</string>
+    <string name="app_history_title">Clipboard history</string>
+    <string name="app_history_support">On this device only</string>
+    <string name="app_clipboard_title">Clipboard</string>
+
+    <!-- The one privacy statement, at the foot of the page. Short on purpose:
+         a wall of reassurance reads as a warning. -->
+    <string name="app_privacy_note">Audio goes only to the provider you configured. Keys are encrypted and never leave this device.</string>
+
+    <!-- ── sheets ──────────────────────────────────────────────────── -->
+    <string name="app_sheet_done">Done</string>
+    <string name="app_sheet_cancel">Cancel</string>
+    <string name="app_sheet_close">Close</string>
+
+    <string name="app_keys_hint">One key per line</string>
+    <string name="app_keys_support">Rotates to the next key when one is rate-limited.</string>
+
+    <string name="app_model_hint">Model id</string>
+    <string name="app_model_support">The Gemini model used for transcription. Leave empty for the default.</string>
+    <string name="app_model_error">Letters, digits, dots, dashes and underscores only.</string>
+
+    <string name="app_endpoint_hint">https://…</string>
+    <string name="app_endpoint_support">Leave empty for Google’s endpoint. Must be https; anything else is reset.</string>
+    <string name="app_endpoint_error">Only https endpoints are accepted — reverted to the default.</string>
+
+    <string name="app_prompt_hint">For example: keep Hinglish as-is, add punctuation, reply in Devanagari.</string>
+    <string name="app_prompt_support">Sent with every take.</string>
+    <string name="app_prompt_counter">%1$d / %2$d</string>
+
+    <string name="app_test_support">Sends one second of a test tone and shows what comes back. Nothing is typed into the app you were in.</string>
+    <string name="app_test_run">Run test</string>
+    <string name="app_test_running">Sending…</string>
+    <string name="app_test_ok">Heard “%1$s” · key %2$d of %3$d</string>
+    <string name="app_test_empty_result">Connected, but the reply was empty.</string>
+    <string name="app_test_needs_key">Add an API key first.</string>
+
+    <string name="app_floating_sheet_support">Android Accessibility access lets the floating mic find the focused field and insert your words at the cursor. It may inspect that field’s text and selection to preserve the cursor; existing text is never sent, logged, or read from notifications. Password fields are excluded.</string>
+    <string name="app_floating_sheet_open">Open Accessibility settings</string>
+    <string name="app_floating_sheet_app_info">App info</string>
+    <string name="app_floating_sheet_battery">The floating mic can be stopped by battery optimisation. Set Battery → Unrestricted in App info if it disappears.</string>
+    <string name="app_system_unavailable">Couldn’t open Android settings. Open Settings and search for it.</string>
+    <string name="app_switch_state">on</string>
+    <string name="app_switcher_title">Switching keyboards</string>
+    <string name="app_switcher_body">With Voice IME enabled, the keyboard switcher appears in Android’s navigation bar while you type. Tap it, or hold the space bar in some apps, to choose Voice IME.</string>
+
+    <!-- ── clipboard screen ────────────────────────────────────────── -->
+    <string name="clip_title">Clipboard</string>
+    <string name="clip_search_hint">Search history</string>
+    <string name="clip_search_clear">Clear search</string>
+    <string name="clip_saving">Saving on this device only</string>
+    <string name="clip_not_saving">History is off</string>
+    <plurals name="clip_count">
+        <item quantity="one">%1$d saved item</item>
+        <item quantity="other">%1$d saved items</item>
+    </plurals>
+    <string name="clip_off_title">Clipboard history is off</string>
+    <string name="clip_off_hint">Turn it on to keep the text you copy and dictate. Nothing leaves this device.</string>
+    <string name="clip_off_enable">Turn on</string>
+    <string name="clip_empty_title">Nothing saved yet</string>
+    <string name="clip_empty_hint">Copy something, or dictate with the keyboard, and it appears here.</string>
+    <string name="clip_no_matches">No matches for “%1$s”</string>
+    <string name="clip_pin">Pin</string>
+    <string name="clip_unpin">Unpin</string>
+    <string name="clip_delete">Delete</string>
+    <string name="clip_row_description">Copy “%1$s”</string>
+    <string name="clip_meta_pinned">Pinned</string>
+    <string name="clip_meta_just_now">Just now</string>
+    <string name="clip_meta_minutes">%1$d min ago</string>
+    <string name="clip_meta_hours">%1$d h ago</string>
+    <string name="clip_meta_days">%1$d d ago</string>
+    <string name="clip_clear_unpinned">Clear unpinned</string>
+    <string name="clip_clear_all">Clear all history</string>
+    <string name="clip_clear_all_confirm">Delete all clipboard history? This cannot be undone.</string>
+    <!-- Still read by VoiceImeService's own clipboard strip, which is part of the
+         keyboard and not part of this redesign. Kept here rather than renamed so
+         the IME keeps compiling untouched. -->
+    <string name="clipboard_chip_count">\u29C9 %1$d</string>
+    <string name="clipboard_open_manager">Open clipboard manager</string>
+    <string name="clipboard_empty">No saved clips yet</string>
+    <string name="clipboard_too_large">Clip too large — not saved</string>
 </resources>

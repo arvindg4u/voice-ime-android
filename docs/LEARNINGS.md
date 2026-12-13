@@ -872,3 +872,70 @@ was about — and split the claim rather than upgrading it wholesale. Say which 
 which part remains open, and why the report does not reach it (here: one device, its owner, not the
 10in). A "not verified" paragraph with no date and no revisit-trigger is a claim that has already
 started expiring.
+
+## 39. A colour that reads as quiet can be a colour that fails
+
+The app-surface redesign needed a tertiary text token for things like a clip's age and the
+privacy note. `#8B8F96` was picked by eye: it is a warm grey, clearly quieter than the body
+text, and on the rendered page in the concept mockup it looked exactly right.
+
+Measured, it was **2.87:1** on the page ground and 3.10:1 on a row — under the 4.5:1 floor
+for text, on a token that carries text on every row of both screens. Nothing in a diff shows
+this. The hex is a perfectly ordinary grey; the layout is a perfectly ordinary `TextView`;
+the screen would have rendered, looked considered, and failed a WCAG audit. `app_ink_dim`,
+which was chosen the same way, happened to land at 5.66:1 and was fine — so the defect was
+not even visible as a pattern, only as one value that was wrong.
+
+Two things about the fix are the lesson. The first is that **"quiet" is an intention, not a
+measurement**: the intent was to recede, and the measurement that decides whether it receded
+*too far* is a ratio nobody ran. The second is that the token then had to be checked against
+**both** grounds it can sit on, not the ground it was designed on: a card's supporting text
+sits on `app_surface` and a page's sitting text sits on `app_ground`, the two differ by a
+step, and the worse of the two is the one that matters. The replacement clears 4.52 on the
+ground and 4.89 on the surface; had it been tuned against the surface alone it would have
+been marginal on the page.
+
+The same round trip then found the mirror-image trap in the *dark* palette: `#6E747C` was
+fine on the dark ground (4.07) and failed on the dark surface (3.78), because a night surface
+is *lighter* than a night ground. The two configurations fail in opposite directions, which
+is why the check is a table and not a habit.
+
+**Rule.** Compute the ratio for any token that carries text, against every background it can
+land on, in every configuration — and treat the eye's judgement as a hypothesis to test
+rather than an answer. If a token is meant to recede, the floor is where it stops receding.
+This is now `tools/check_contrast.py` (`make contrast`), because a hand-run computation is a
+gate that only fires when someone remembers to run it, and the value that shipped wrong was
+found by hand only after it had already been written into two layouts.
+
+## 40. A view inside a wrap_content row cannot be as tall as the row
+
+The status card's first draft had its state mark as a 3dp vertical rail at the card's
+leading edge: a `View` with `layout_width="3dp"` and `layout_height="match_parent"`. It
+looks like the most ordinary thing in the world, and it is wrong — not invalid, not a
+compile error, and not something an editor or the `res/layout` XML parser will say a word
+about.
+
+`LinearLayout` measures `wrap_content` by handing each child an `AT_MOST` spec and asking
+for its desired size. A `match_parent` child in that pass has nothing to match, so it
+falls back to the spec's `size` — the whole available height. The card then reports that
+height as its desired size and fills the page; on a screen with a scroll view, it fills the
+scroll view's viewport, which is exactly the "one card, then nothing" layout the redesign
+was meant to abolish. The mockup in `docs/design/app-surface.html` had the same defect
+before it was built: it drew the mark as a 3px **strip across the top**, which CSS renders
+correctly for the same reason the strip is safe — a fixed thickness on the cross axis
+needs nothing from its container.
+
+There is a lower-level way to keep a vertical rail (a `ShapeDrawable` set as the card's
+`foreground`, drawn at the card's final size), and it was written and then removed: on
+API 23-29 `foreground` is a `FrameLayout`/`LinearLayout`-specific attribute that the
+inflater ignores on some container types, and drawing the rail at 100% width of a card
+would have made it a border rather than a rail. An inset drawable with `insetRight="100%"`
+is a third way, and depends on the insets being resolved before the shape is. Two
+plausible mechanisms with a platform-version caveat each, against one mechanism that
+cannot be wrong.
+
+**Rule.** When a child's size has to follow its parent's, give the *parent* the mechanism:
+a foreground, a background layer-list, or a border — never `match_parent` on the child of a
+`wrap_content` parent. And when a design element needs correcting from `docs/design/` to
+the layout, correct the document too: the mockup and the XML disagreed here for exactly as
+long as it took to build one of them.

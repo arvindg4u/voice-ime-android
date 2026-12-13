@@ -42,15 +42,33 @@ an environment failure as a code failure.
   Use MockK/Mockito only to isolate network or hardware; `MockWebServer` for
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
-- Baseline: 237 `@Test` methods across 18 files (`LlmClientTest` is the
+- Baseline: 258 `@Test` methods across 19 files (`LlmClientTest` is the
   largest, 60). Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`;
   this number rots silently like every other count in prose. `NodalPlateView` is
   intentionally not unit-tested — its maths
   (settle, dust, the level follower, the frame cadence) lives in
-  `NodalModePolicy`, which is.
+  `NodalModePolicy`, which is. `AppSurfaceLayoutTest` is the one test that inflates
+  layouts: Robolectric with real resources is the only way to prove the app
+  surface's `R.id`s and styles resolve, and it pins the *order* of the settings
+  page (verdict → evidence → rows) because that order is the design.
 
 ## Architecture (not obvious from filenames)
 
+- **Two windows, two colour namespaces.** The IME runs under the platform's
+  `Theme.DeviceDefault.InputMethod` and may not reference a `?attr/`; the
+  activities run under `Theme.VoiceIme` and read `@color/app_*` only. Never let a
+  `?attr/` into `ime_voice_view.xml` and never let an `ime_*` token into an
+  activity layout — `make surface` enforces both directions. The palette is fixed
+  (paper/ink in `values/`, ink/paper at night in `values-night/`), not
+  wallpaper-derived, and `make contrast` proves every token clears its WCAG floor.
+  ADR 0014 has the reasoning; `docs/design/app-surface.html` has the numbers.
+- The app surface is a third surface and it is the only one an agent can safely
+  restyle. It is two activities (`SettingsActivity`, `ClipboardHistoryActivity`)
+  built from `@style/Widget.VoiceIme.Row*` and one shared sheet
+  (`sheet_app.xml`, driven by `SettingsActivity.openSheet`). There is deliberately
+  **no global Save**: a switch commits on tap, a sheet commits on Done, and
+  `customPrompt` writes per keystroke because the store truncates. Do not reintroduce
+  a save bar.
 - Two input surfaces share the same `AudioRecorder` / `SettingsStore` /
   `LlmClient`: `VoiceImeService` (the `InputMethodService` keyboard) and the
   optional `FloatingMicAccessibilityService` (draggable AccessibilityService
@@ -107,20 +125,30 @@ gitignored), not current instructions.
 
 ## What can be tested where
 
-Only two things are provable on a bare machine (JDK 25, no Android SDK): the **docs gate**
-(`make check`) and the **pure-JVM policies** — `NodalModePolicy` and `ImeLayoutPolicy` have
-no Android imports, so their maths can be executed directly. Everything else waits for CI:
+Only two things are provable on a bare machine (JDK 25, no Android SDK): the **standalone
+gates** (`make check`) and the **pure-JVM policies** — `NodalModePolicy` and `ImeLayoutPolicy`
+have no Android imports, so their maths can be executed directly. Everything else waits for CI:
 
 | Runs locally | Needs CI (JDK 17 + platform-35) |
 | --- | --- |
-| `make check` — docs gate, stdlib Python | Kotlin compilation of all of `app/src/main` |
+| `make check` — docs + contrast + surface gates, stdlib Python | Kotlin compilation of all of `app/src/main` |
 | `NodalModePolicyTest`, `ImeLayoutPolicyTest` (pure JVM) | `aapt2` resource linking of every `res/values*/` edit |
 | standing-alone harnesses for policy maths | anything needing `Context`, `Canvas`, or a device |
+| `tools/check_contrast.py` — WCAG ratios of every `app_*` token | `AppSurfaceLayoutTest` — real layout inflation |
 
-Before pushing anything under `app/`, grep it yourself: every `R.color.` / `R.id.` /
-`R.string.` must match an XML definition, and no colour file may declare the same `name=`
-twice. A missing resource and a duplicate name are both compile errors that an editor
-shows as perfectly ordinary code. See ADR 0005 and LEARNINGS 5-6.
+The three standalone gates are not the old single docs gate. `check_contrast.py` computes the
+WCAG ratio of every app-surface token against both grounds it can sit on; `check_app_surface.py`
+resolves every `R.*` / `@type` reference and keeps the `app_*` and `ime_*` namespaces apart.
+Both were added with the app-surface redesign (ADR 0014) because the defects they catch — a
+tertiary token at 2.87:1, an `R.color` that resolves to nothing — are invisible in a diff and
+indistinguishable from correct code. **Each was confirmed to fail by reintroducing the defect it
+was written for before it was trusted.**
+
+Before pushing anything under `app/`, run `make surface`: it resolves every `R.color.` /
+`R.id.` / `R.string.` / `R.plurals.` / `R.dimen.` / `R.drawable.` against the XML that defines
+it and fails on a duplicate `name=` in one values folder. A missing resource and a duplicate
+name are both compile errors that an editor shows as perfectly ordinary code; that grep used to
+be a manual instruction and is now a gate. See ADR 0005 and LEARNINGS 5-6.
 
 ## Decisions and learnings
 

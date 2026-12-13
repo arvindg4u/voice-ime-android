@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The inset divider between two rows of one group. 1px, never 1dp: at high
+     density a 2px hairline inside a card reads as a second border. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_hairline" />
+    <size android:height="1px" />
+</shape>

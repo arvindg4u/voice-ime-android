@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Secondary action: a hairline box with the ground showing through. One filled
+     button and one ghost per surface, never two filled. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/app_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/app_button_radius" />
+            <stroke
+                android:width="@dimen/app_hairline_width"
+                android:color="@color/app_hairline" />
+        </shape>
+    </item>
+</ripple>

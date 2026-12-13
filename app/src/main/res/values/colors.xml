@@ -1,3 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- THE APP SURFACE TOKENS, LIGHT CONFIGURATION.
+
+     The app (settings + clipboard) used to inherit Material 3 dynamic colour from
+     the wallpaper. That made the product's own two screens the only surfaces in
+     the app that changed hue with the phone, and made a screen whose job is to
+     report state look like a different app on every device. These tokens are
+     fixed, warm-neutral, and shared by both screens — see ADR 0014.
+
+     Naming: these are `app_*` and never `ime_*`. The IME runs under the system
+     input-method theme and cannot read a `?attr/`; the app screens run under
+     Theme.VoiceIme. One name per job, so a token cannot be silently consumed by
+     the wrong window.
+
+     The material is *paper and ink*, the light half of the keyboard's NODAL world:
+     a warm-neutral ground, an ink figure, and exactly three state hues that mean
+     ok / attention / fault. Nothing here is a brand accent; the one accent in the
+     app is `rule`, a warm hairline that marks a live or non-default value.
+
+     Ratios below are computed (WCAG relative luminance), not asserted. They are
+     measured against BOTH grounds, because a row sits on surface and a page sits
+     on ground, and a token that only clears one is a token that fails on half the
+     screen. -->
 <resources>
+    <!-- ── ground and surface ──────────────────────────────────────── -->
+    <!-- The page. Warm, low-chroma, one step off white so a white surface has
+         somewhere to sit. Chosen over #FFFFFF because a pure-white page under
+         OLED dark mode one tap away reads as a different product. -->
+    <color name="app_ground">#FFF1F1EC</color>
+    <!-- A card / row container. 1.08:1 from ground: enough to read as a separate
+         plane with the hairline doing the rest of the work, not enough to look
+         like a drop shadow. -->
+    <color name="app_surface">#FFFAFAF6</color>
+    <color name="app_surface_sunk">#FFE9E9E2</color>
+    <color name="app_hairline">#FFDCDCD3</color>
+
+    <!-- ── figure ─────────────────────────────────────────────────── -->
+    <color name="app_ink">#FF14161A</color>        <!-- 16.0:1 ground · 17.3:1 surface -->
+    <color name="app_ink_dim">#FF5B5F66</color>    <!--  5.7:1 ground ·  6.1:1 surface -->
+    <!-- Tertiary. Clears 4.5:1 on BOTH grounds (4.52 ground · 4.89 surface) because
+         it carries real text — a clip's age, the privacy note — not just an icon.
+         An earlier #8B8F96 measured 2.87:1 and was a genuine failure: it is quiet,
+         but "quiet" is not a licence to drop below the floor. -->
+    <color name="app_ink_ghost">#FF6A6E75</color>
+
+    <!-- ── state: exactly three ───────────────────────────────────── -->
+    <!-- ok. Deep teal rather than green: green on a warm ground is the one
+         combination that reads as a traffic light instead of an instrument. -->
+    <color name="app_signal">#FF0C6B5C</color>     <!--  5.7:1 ground ·  6.1:1 surface -->
+    <color name="app_signal_soft">#FFE2EFEA</color>
+    <color name="app_on_signal">#FFFFFFFF</color>   <!--  6.4:1 on app_signal -->
+    <!-- attention. Dark amber, not yellow: yellow cannot carry white text and
+         cannot carry itself on paper at 4.5:1. -->
+    <color name="app_warn">#FF8A5200</color>       <!--  5.6:1 ground ·  6.1:1 surface -->
+    <color name="app_warn_soft">#FFF7EBD8</color>
+    <!-- fault. A brick, not a fire-engine red, for the same reason. -->
+    <color name="app_fault">#FFA3301A</color>      <!--  6.2:1 ground ·  6.7:1 surface -->
+    <color name="app_fault_soft">#FFFBE6E0</color>
+    <color name="app_on_fault">#FFFFFFFF</color>   <!--  7.0:1 on app_fault -->
+
+    <!-- ── the rule ───────────────────────────────────────────────── -->
+    <!-- The one non-semantic accent in the app: a 2dp vertical rule at the leading
+         edge of a transcript, and the marker beside a value that has been changed
+         from its default. 4.4:1 — a non-text mark, so 3:1 is the floor it clears. -->
+    <color name="app_rule">#FF8A6A32</color>
+
+    <!-- ── state layers ───────────────────────────────────────────── -->
+    <!-- The ripple tint: ink at 10%. Stated rather than derived because a ripple
+         that follows ?attr/colorControlHighlight turns into a purple wash the
+         moment someone re-parents the theme. -->
+    <color name="app_ripple">#1A14161A</color>
+    <!-- A bottom sheet's scrim: 50% ink. Black would grey a warm ground. -->
+    <color name="app_scrim">#80141618</color>
+
+    <!-- ── the switch ─────────────────────────────────────────────── -->
+    <!-- Track and thumb for SwitchView. Stated explicitly rather than read from
+         ?attr/, so the two screens can never drift onto a different theme. The
+         thumb contrasts with its own track in both states, which is the one thing
+         a 40dp control has to get right. -->
+    <color name="app_switch_track_on">#FF0C6B5C</color>
+    <color name="app_switch_track_off">#FFD3D4CC</color>
+    <color name="app_switch_thumb_on">#FFFFFFFF</color>
+    <!-- The thumb always contrasts with its own track rather than always being
+         white: on paper a white thumb on a pale track is 1.1:1 and reads as a
+         blank capsule. Grey off, white on. -->
+    <color name="app_switch_thumb_off">#FF6E747C</color>
 </resources>

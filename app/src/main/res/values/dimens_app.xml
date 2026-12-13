@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- APP SURFACE DIMENSIONS — the settings and clipboard screens.
+
+     Kept apart from the IME's own dimens on purpose: a keyboard is a strip inside
+     someone else's app and an activity is a page, so the two share a palette and
+     almost nothing else. `app_` prefix, one baseline, one tablet override.
+
+     The numbers are Material 3's, not invented: 16dp page gutter, 56dp one-line
+     row, 72dp two-line row, 48dp minimum touch target, 64dp small app bar. -->
+<resources>
+    <!-- App bar. Small variant: 64dp, Title Large, pinned, never elevated. -->
+    <dimen name="app_bar_height">64dp</dimen>
+
+    <!-- Page geometry. `inset-2` is M3's 16dp gutter, `inset-6` its 24dp group gap. -->
+    <dimen name="app_gutter">16dp</dimen>
+    <dimen name="app_group_gap">24dp</dimen>
+    <dimen name="app_group_gap_small">8dp</dimen>
+
+    <!-- Containers. Rounded corners on the group, not a material shadow. -->
+    <dimen name="app_group_radius">16dp</dimen>
+    <dimen name="app_card_radius">20dp</dimen>
+    <dimen name="app_chip_radius">6dp</dimen>
+    <dimen name="app_pill_radius">999dp</dimen>
+    <dimen name="app_hairline_width">1dp</dimen>
+    <dimen name="app_rule_width">2dp</dimen>
+
+    <!-- Rows. 56dp one line, 72dp with supporting text; a row is never shorter
+         than 48dp even when it holds nothing but a label. -->
+    <dimen name="app_row_min_height">56dp</dimen>
+    <dimen name="app_row_two_line_height">72dp</dimen>
+    <dimen name="app_row_padding_horizontal">16dp</dimen>
+    <dimen name="app_row_padding_vertical">12dp</dimen>
+    <dimen name="app_row_icon">22dp</dimen>
+    <dimen name="app_row_icon_gap">16dp</dimen>
+    <dimen name="app_touch_target">48dp</dimen>
+
+    <!-- The status card. Taller than a row because it is the screen's one
+         element that has to be read rather than scanned. -->
+    <dimen name="app_card_padding">18dp</dimen>
+    <dimen name="app_card_head_gap">14dp</dimen>
+    <dimen name="app_status_rail">3dp</dimen>
+
+    <!-- Type. Two sizes carry the whole hierarchy: a 22sp display-ish headline
+         and a 13sp supporting line. Anything between them is a mistake. -->
+    <dimen name="app_type_display">30sp</dimen>
+    <dimen name="app_type_title">17sp</dimen>
+    <dimen name="app_type_body">15sp</dimen>
+    <dimen name="app_type_support">13sp</dimen>
+    <dimen name="app_type_label">11sp</dimen>
+    <dimen name="app_type_value">14sp</dimen>
+
+    <!-- Letter-spacing for the one place tracking is used: the small caps group
+         label. Wider tracking at 11sp is what keeps it from reading as tiny body
+         text. -->
+    <dimen name="app_tracking_label">0.12</dimen>
+
+    <!-- Buttons. Full-width in a sheet footer, 44dp tall, radius 12dp. -->
+    <dimen name="app_button_height">44dp</dimen>
+    <dimen name="app_button_radius">12dp</dimen>
+
+    <!-- Bottom action bar + scroll breathing room under it. -->
+    <dimen name="app_action_bar_height">60dp</dimen>
+    <dimen name="app_scroll_bottom_inset">24dp</dimen>
+
+    <!-- Clipboard list rows. -->
+    <dimen name="app_clip_row_height">64dp</dimen>
+    <dimen name="app_clip_preview_lines">2</dimen>
+</resources>

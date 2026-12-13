@@ -5,15 +5,15 @@
 **A voice-only Android keyboard. No keys — just speak.**
 
 Speak → record → transcribe with Gemini → paste anywhere. A single-purpose
-`InputMethodService` built with Material 3 dynamic color, a live waveform hero,
-and privacy-first, memory-only audio.
+`InputMethodService` built around a NODAL plate, a paper-and-ink app surface, and
+privacy-first, memory-only audio.
 
 [![CI](https://github.com/arvindg4u/voice-ime-android/actions/workflows/android.yml/badge.svg)](https://github.com/arvindg4u/voice-ime-android/actions/workflows/android.yml)
 [![Release](https://img.shields.io/github/v/release/arvindg4u/voice-ime-android?style=flat-square)](https://github.com/arvindg4u/voice-ime-android/releases)
 [![Min SDK](https://img.shields.io/badge/minSdk-26%20(Android%208.0)-3DDC84?style=flat-square&logo=android)](https://developer.android.com/about/versions/oreo)
 [![Target SDK](https://img.shields.io/badge/targetSdk-34-blue?style=flat-square)](https://developer.android.com/about/versions/14)
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-7F52FF?style=flat-square&logo=kotlin)](https://kotlinlang.org)
-[![Material 3](https://img.shields.io/badge/Material_3-Dynamic_Color-6750A4?style=flat-square&logo=material-design)](https://m3.material.io)
+[![Material 3](https://img.shields.io/badge/Material_3-Fixed_palette-0C6B5C?style=flat-square&logo=material-design)](https://m3.material.io)
 
 [Features](#-features) · [Quick start](#-quick-start) · [How it works](#-how-it-works) · [Design](#-design-system) · [Architecture](#-architecture) · [Privacy](#-privacy--security)
 
@@ -261,32 +261,52 @@ stateDiagram-v2
 
 ## 🎨 Design system
 
-**One memorable element:** the live waveform hero. Everything else is chrome
-that gets out of the way.
+Three surfaces, one material, and two colour namespaces that never cross.
 
-| Token / element | Value |
-| --------------- | ----- |
-| Theme | Material 3 dynamic color — wallpaper-derived on Android 12+ (`values-v31`), static M3 baseline fallback below |
-| Status dot | outline = idle · primary = recording · tertiary = uploading · red = error (`ime_status_dot.xml`) |
-| Waveform | 48 symmetric rounded bars around a center line; idle sine ripple; recording levels pushed via `setAmplitude` |
-| Transport bar | single-line pill: state label + mic/stop icon · ghost cancel · clip-history badge · error-only retry row |
+| Surface | What it is | Palette |
+| ------- | ---------- | ------- |
+| **Keyboard** (`VoiceImeService`) | The `InputMethodService` strip: a NODAL plate, a caption, one transport lozenge | `ime_*` tokens, light in `values/` and ink in `values-night/`; four state hues. Not wallpaper-derived ([ADR 0004](docs/decisions/0004-one-committed-world.md), [0011](docs/decisions/0011-the-plate-under-light.md)) |
+| **App surface** (`SettingsActivity`, `ClipboardHistoryActivity`) | The instrument panel: a status card, an evidence card, nine rows, one shared sheet | `app_*` tokens, paper in `values/` and ink in `values-night/`; three state hues and one accent. Fixed, not dynamic ([ADR 0014](docs/decisions/0014-the-app-surface-is-an-instrument-panel.md)) |
+| **Floating button** (`FloatingMicAccessibilityService`) | A draggable AccessibilityService overlay | Its own drawing; rejects password fields |
+
+| Keyboard element | Value |
+| ---------------- | ----- |
+| Plate | A drawn Chladni surface, not a waveform: sand scatters while capturing and settles on the nodal lines. 3,000 grains, settled once per phase off-thread (`NodalPlateView`, `NodalModePolicy`) |
+| Status dot | outline = idle · ember = recording · cyan = uploading · amber = error (`ime_status_dot.xml`) |
+| Transport bar | single-line lozenge: state label + mic/stop icon · ghost cancel · clip-history badge · error-only retry row |
 | Enter button | idle/error only; label mirrors `imeOptions` action (Go / Search / Send / Next / Done / Previous / Enter) |
-| Back button | returns to the previous keyboard |
-| Perf budget | invalidate only on Δ amplitude > 0.02, ≥ 33 ms apart; zero per-frame allocation (cached `BarGeometry`, reused `RectF`); pulse math in JVM-testable `ImeLayoutPolicy.idleRippleFraction` |
+| Perf budget | the settle is 8.4 ms and the draw is 0.36 ms on a desktop JVM, so the settle runs once per phase rather than per frame ([LEARNINGS 7](docs/LEARNINGS.md)) |
+
+| App surface element | Value |
+| ------------------- | ----- |
+| Status card | 3dp state rail + chip + one verdict + two labelled facts; the only tappable element when something needs fixing |
+| Evidence card | The newest saved clip, read from the same store the clipboard screen uses — never a second copy |
+| Rows | Nine, in three groups, 56/72dp. A row that opens ends in a chevron, one that changes state ends in a switch, one that runs a command ends in nothing |
+| Sheet | One chrome (`sheet_app.xml`) for keys, model, endpoint, instruction and the connection test |
+| Save model | **No global Save.** A switch commits on tap; a sheet commits on Done |
+| Contrast | Every text token clears 4.5:1 on both grounds it can sit on, in both configurations — `make contrast` |
 
 **Design principles:**
 
-- **State is always visible** — dot + pill + text agree; no silent spinners.
+- **State is always visible** — rail, chip, dot and label agree; no silent spinners.
+- **State is form before it is prose** — a hue, a shape and a count, then a sentence.
 - **One thumb** — mic, stop, cancel, and Enter are reachable without stretching.
 - **Calm errors** — error state keeps the transcript context, offers Retry /
   Settings inline, and never loses the last clip snapshot.
+- **Nothing is half-saved** — a control commits on the gesture that changes it.
+
+The full concepts: [`docs/design/nodal.html`](docs/design/nodal.html) (the plate),
+[`docs/design/app-surface.html`](docs/design/app-surface.html) (the app surface,
+with the measured palette).
 
 ---
 
 ## 🏗️ Architecture
 
 **Stack:** Kotlin · `InputMethodService` · Coroutines · OkHttp · Material 3 ·
-minSdk 26 / targetSdk 34 · Gradle Kotlin DSL · JDK 17.
+minSdk 26 / targetSdk 34 · Gradle Kotlin DSL · JDK 17. No Compose, no navigation
+library, no charting library — the app surface is framework views, styles and one
+90-line custom switch.
 
 ```text
 app/src/main/java/com/voiceime/      # 20 sources
