@@ -15,6 +15,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -38,7 +40,13 @@ class SettingsActivity : AppCompatActivity() {
         private val MODEL_PATTERN = Regex("^[A-Za-z0-9._-]+$")
     }
 
+    // Kept only in memory across an appearance-driven recreation, never in preferences or a Bundle.
+    class DraftViewModel : ViewModel() {
+        var draft: List<String>? = null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppAppearance.applyTo(this)
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_settings)
@@ -58,6 +66,40 @@ class SettingsActivity : AppCompatActivity() {
         apiKeyField.setText(settings.apiKeys.joinToString("\n"))
         modelField.setText(settings.model)
         customPromptField.setText(settings.customPrompt)
+
+        val draftModel = ViewModelProvider(this)[DraftViewModel::class.java]
+        draftModel.draft?.let { draft ->
+            baseUrlField.setText(draft[0])
+            apiKeyField.setText(draft[1])
+            modelField.setText(draft[2])
+            customPromptField.setText(draft[3])
+            draftModel.draft = null
+        }
+        val appearanceLabels = intArrayOf(
+            R.string.appearance_system, R.string.appearance_light,
+            R.string.appearance_dark, R.string.appearance_oled,
+        )
+        val appearanceButton = findViewById<MaterialButton>(R.id.settingsAppearance)
+        val currentAppearance = AppAppearance.read(this)
+        appearanceButton.text = getString(R.string.appearance_current, getString(appearanceLabels[currentAppearance.ordinal]))
+        appearanceButton.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.appearance_title)
+                .setSingleChoiceItems(appearanceLabels.map { getString(it) }.toTypedArray(), currentAppearance.ordinal) { dialog, index ->
+                    dialog.dismiss()
+                    val selected = AppAppearance.entries[index]
+                    if (selected != currentAppearance) {
+                        draftModel.draft = listOf(
+                            baseUrlField.text.toString(), apiKeyField.text.toString(),
+                            modelField.text.toString(), customPromptField.text.toString(),
+                        )
+                        AppAppearance.write(this, selected)
+                        recreate()
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
 
         findViewById<MaterialButton>(R.id.settingsSave).setOnClickListener { save() }
         findViewById<MaterialButton>(R.id.settingsTest).setOnClickListener { test() }

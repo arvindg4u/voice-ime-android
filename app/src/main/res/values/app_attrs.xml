@@ -1,0 +1,3 @@
+<resources>
+    <attr name="appBackground" format="color|reference" />
+</resources>

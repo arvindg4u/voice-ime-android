@@ -106,4 +106,11 @@
     <string name="app_history_intro">Recent clips saved on this device.</string>
     <string name="app_preset_punctuation">Add punctuation</string><string name="app_preset_hinglish">Keep Hinglish</string><string name="app_preset_hindi">Hindi script</string>
     <string name="app_prompt_punctuation">Add punctuation and paragraph breaks.</string><string name="app_prompt_hinglish">Keep Hinglish words as-is, don’t translate them.</string><string name="app_prompt_hindi">Reply in Hindi script (Devanagari).</string>
-<string name="app_tap_copy">Tap text to copy</string><string name="app_keyboard_off">Keyboard off</string><string name="app_keyboard_enabled">Keyboard enabled</string><string name="app_keyboard_selected">Keyboard selected</string></resources>
+<string name="app_tap_copy">Tap text to copy</string><string name="app_keyboard_off">Keyboard off</string><string name="app_keyboard_enabled">Keyboard enabled</string><string name="app_keyboard_selected">Keyboard selected</string>    <string name="appearance_title">Appearance</string>
+    <string name="appearance_hint">Choose how the app looks. The keyboard keeps its own appearance.</string>
+    <string name="appearance_system">System</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_oled">OLED Black</string>
+    <string name="appearance_current">Theme: %1$s</string>
+</resources>
