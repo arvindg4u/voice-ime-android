@@ -472,10 +472,19 @@ class SettingsActivity : AppCompatActivity() {
         val historyOn = ClipboardHistoryActivity.isEnabled(this)
 
         lifecycleScope.launch {
+            // runCatching, because this runs on the launcher activity's onResume
+            // path: the store is encrypted through the Android keystore, and a
+            // keystore that will not open (first unlock after a backup restore, a
+            // reset credential) would otherwise throw inside lifecycleScope and
+            // take the app down on launch. The card is evidence, not protocol — if
+            // it cannot be read, saying "nothing yet" is the honest answer and the
+            // rows below are unaffected.
             val entries = if (historyOn) {
-                withContext(Dispatchers.IO) {
-                    ClipboardStore.forContext(this@SettingsActivity).load()
-                }
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        ClipboardStore.forContext(this@SettingsActivity).load()
+                    }
+                }.getOrDefault(emptyList())
             } else {
                 emptyList()
             }
