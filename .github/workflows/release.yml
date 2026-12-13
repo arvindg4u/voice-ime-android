@@ -39,35 +39,52 @@ jobs:
 
       # Android orders installs by versionCode, not versionName. A release whose
       # versionCode is lower than a build already on the device refuses to install
-      # ("app not installed"), which looks like a broken APK and is not one. Draft
-      # and published releases on this repo carry APKs from parallel branches, so
-      # the comparison has to look at shipped artifacts, not at this branch.
+      # ("app not installed"), which reads as a corrupt APK and is not one. This
+      # repo has fifteen branches that bumped versionCode independently, so the
+      # comparison has to look at shipped APKs, not at this branch.
       #
-      # Bounded to the six most recent releases and tolerant of a download
-      # failure: this is a guard against a mistake, not a reason for a release to
-      # fail because GitHub was briefly unreachable.
+      # The first version of this check downloaded nothing, printed a warning per
+      # release, found nothing, and passed — a guard that reports success because
+      # it is blind is the failure mode it exists to prevent. So: download failures
+      # are collected and, if nothing was inspectable at all, this FAILS rather
+      # than passing vacuously.
       - name: Verify versionCode beats recent shipped releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -uo pipefail
           version_code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
           echo "this build: versionCode $version_code"
           highest=0
+          inspected=0
+          failed=""
           for tag in $(gh release list --limit 6 --json tagName --jq '.[].tagName'); do
             url=$(gh release view "$tag" --json assets \
               --jq '[.assets[] | select(.name=="app-release.apk") | .url][0]' 2>/dev/null)
             [ -z "$url" ] && continue
-            if ! curl -sfL -H "Authorization: token $GH_TOKEN" \
-                 -H "Accept: application/octet-stream" "$url" -o /tmp/prior.apk; then
-              echo "::warning::could not download the APK for $tag; skipping it"
+            if ! gh release download "$tag" --pattern app-release.apk --dir "/tmp/prior-$tag" --clobber 2>/dev/null; then
+              failed="$failed $tag"
               continue
             fi
-            code=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging /tmp/prior.apk 2>/dev/null \
+            code=$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging \
+              "/tmp/prior-$tag/app-release.apk" 2>/dev/null \
               | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
-            echo "  $tag -> versionCode ${code:-unknown}"
-            if [ -n "$code" ] && [ "$code" -gt "$highest" ]; then highest="$code"; fi
+            if [ -z "$code" ]; then
+              failed="$failed $tag(no-manifest)"
+              continue
+            fi
+            inspected=$((inspected + 1))
+            echo "  $tag -> versionCode $code"
+            if [ "$code" -gt "$highest" ]; then highest="$code"; fi
           done
-          echo "highest shipped versionCode among those: $highest"
+          echo "inspected $inspected release(s); highest versionCode $highest"
+          if [ "$inspected" -eq 0 ]; then
+            echo "::error::could not inspect any previous release APK ($failed) — refusing to pass this check vacuously. A versionCode this low would silently refuse to install."
+            exit 1
+          fi
+          if [ -n "$failed" ]; then
+            echo "::warning::could not inspect:$failed"
+          fi
           if [ "$version_code" -le "$highest" ]; then
             echo "::error::versionCode $version_code does not exceed the highest shipped $highest — this APK will refuse to install over an existing build"
             exit 1
@@ -92,8 +109,8 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test.log | \
-            grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
-            sed -E 's/^/::error::/' || true
+            { grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
+              sed -E 's/^/::error::/' || true; }
 
       - name: Build signed release APK
         env:
@@ -104,8 +121,8 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew assembleRelease --stacktrace 2>&1 | tee /tmp/build.log | \
-            grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:|R8' |
-            sed -E 's/^/::error::/' || true
+            { grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:|R8' |
+              sed -E 's/^/::error::/' || true; }
 
       - name: Verify APK signature
         run: |

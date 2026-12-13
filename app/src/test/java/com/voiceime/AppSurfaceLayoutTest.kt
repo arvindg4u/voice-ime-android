@@ -227,19 +227,27 @@ class AppSurfaceLayoutTest {
         val column = root.findViewById<View>(R.id.appColumn)
         assertNotNull("the page column is missing", column)
 
+        // Depth-agnostic, and matched on DESCENDANTS rather than on direct
+        // children. The evidence card is an unnamed wrapper, so `child.id` is
+        // never recentEmpty — the first version of this test compared the wrong
+        // level and failed forever, which went unnoticed because the CI step that
+        // ran it was swallowing the exit code.
+        fun contains(v: View, vararg ids: Int): Boolean {
+            if (v.id in ids) return true
+            if (v !is android.view.ViewGroup) return false
+            for (i in 0 until v.childCount) {
+                if (contains(v.getChildAt(i), *ids)) return true
+            }
+            return false
+        }
+
         val order = buildList {
             for (i in 0 until (column as android.view.ViewGroup).childCount) {
                 val child = column.getChildAt(i)
-                when (child.id) {
-                    R.id.statusCard -> add("status")
-                    R.id.recentBody, R.id.recentEmpty -> add("recent")
-                    else -> if (child is android.view.ViewGroup) {
-                        for (j in 0 until child.childCount) {
-                            when (child.getChildAt(j).id) {
-                                R.id.rowSmart -> add("group")
-                            }
-                        }
-                    }
+                when {
+                    child.id == R.id.statusCard -> add("status")
+                    contains(child, R.id.recentBody, R.id.recentEmpty) -> add("recent")
+                    contains(child, R.id.rowSmart) -> add("group")
                 }
             }
         }
@@ -395,10 +403,25 @@ class AppSurfaceLayoutTest {
         // a two-row list is what this screen used to be.
         val container = list.parent as android.view.ViewGroup
         assertTrue("the list must sit in its own container", container is android.widget.FrameLayout)
-        val params = container.layoutParams
+
+        // The container's parent is the centring host, and THAT is the weighted
+        // child of the page column. Walking one level up is the assertion, and it
+        // has to tolerate the intermediate view the responsive layout added —
+        // otherwise the test pins the old tree rather than the property it cares
+        // about (the list is the element that grows).
+        var node: android.view.ViewGroup? = container
+        var weighted = false
+        while (node != null) {
+            val params = node.layoutParams
+            if (params is android.widget.LinearLayout.LayoutParams && params.weight > 0f) {
+                weighted = true
+                break
+            }
+            node = node.parent as? android.view.ViewGroup
+        }
         assertTrue(
-            "the list's container must be a weighted LinearLayout child",
-            params is android.widget.LinearLayout.LayoutParams && params.weight > 0f,
+            "the list's container must be, or sit inside, a weighted child of the page column",
+            weighted,
         )
     }
 

@@ -101,8 +101,8 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test.log | \
-            grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
-            sed -E 's/^/::error::/' || true
+            { grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
+              sed -E 's/^/::error::/' || true; }
 
       - name: Build debug APK
         run: |

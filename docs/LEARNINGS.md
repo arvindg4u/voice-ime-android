@@ -1019,3 +1019,50 @@ diagnostic, no test failure, and on the device you happen to be holding, correct
 window is wider than X" while the rest of the system keys on smallest width, make
 that one decision in code from `Resources.getConfiguration().screenWidthDp` and say
 why in the file you deleted the folder from.
+
+## 44. A gate that swallows the exit code reports success, and CI believed it
+
+The unit-test step was wrapped to surface Kotlin errors as check annotations:
+
+    ./gradlew testDebugUnitTest 2>&1 | tee /tmp/log | { grep -E '^(e|w): ' | ... || true; }
+
+The `|| true` applied to the whole pipeline, so the step's exit status became 0
+no matter what Gradle did. Two tests had been failing since the responsive change —
+and, on inspection, one had been failing since the redesign, because it compared
+`child.id` against the *unnamed wrapper* around the evidence card and could never
+match. CI was green through all of it. The annotations said `FAILED` while the job
+said `success`.
+
+`set -o pipefail` alone does not help: it makes the pipeline's status the rightmost
+*non-zero* status, and `|| true` then discards it. The fix is to group the tolerant
+part so it no longer covers the producer:
+
+    ... | { grep -E '…' | sed … || true; }
+
+**Rule.** Instrumentation must never share a pipeline with the thing whose exit code
+matters. If an added `|| true` can be reached from the failing command, the step
+cannot fail. Prove it by running the step against a deliberate failure and watching
+the job go red.
+
+## 45. `versionCode` is a lifetime maximum, and branches do not coordinate
+
+1.9.0 was tagged with `versionCode` 19 while four other branches held 19, 20, 21
+and 21, two of which had already published draft releases with APKs. Android
+orders installs by `versionCode`, not `versionName`: any device carrying one of
+those drafts would have rejected the new APK as a downgrade — "app not installed",
+which reads as a corrupt file and is not one.
+
+Nothing checks this. Gradle accepts any integer, the tag check compares
+`versionName` only, and the mistake is invisible until a device refuses.
+
+**Rule.** Before cutting a release, compare `versionCode` against every branch, not
+against `main`:
+
+    for b in $(git ls-remote --heads origin | sed 's#.*refs/heads/##'); do
+      gh api "repos/{owner}/{repo}/contents/app/build.gradle.kts?ref=$b" \
+        --jq .content | base64 -d | grep versionCode
+    done
+
+`release.yml` now inspects the APKs of recent releases and fails if this build's
+code does not exceed all of them — and fails *closed* if it could not inspect any,
+because a guard that passes blind is worse than no guard.
