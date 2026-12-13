@@ -91,10 +91,18 @@ jobs:
           echo "VOICEIME_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "The snapshot will be signed with the release key."
 
+      # Kotlin and JUnit report failures on stdout/stderr, which live in a log
+      # archive that redirects to blob storage and is therefore unreadable from a
+      # sandbox with a narrow egress allowlist. Errors as ::error:: workflow
+      # commands land in the checks API instead, which is reachable — so a
+      # compile error is legible without downloading the log.
       - name: Run unit tests
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --stacktrace
+          set -o pipefail
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test.log | \
+            grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
+            sed -E 's/^/::error::/' || true
 
       - name: Build debug APK
         run: |
