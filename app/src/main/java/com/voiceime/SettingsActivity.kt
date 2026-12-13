@@ -879,9 +879,11 @@ class SettingsActivity : AppCompatActivity() {
         sheetPrimary.isEnabled = false
 
         lifecycleScope.launch {
-            val message: String
-            val isOk: Boolean
-            try {
+            // `try` as an expression, not a `val` assigned in both the try and the
+            // catch: Kotlin cannot prove exactly-once assignment there, because the
+            // try block can throw after assigning. The pair is produced whole, so
+            // there is no window where one half is set and the other is not.
+            val (isOk, message) = try {
                 val (transcript, usedIndex) = llm.transcribe(
                     AudioRecorder.testToneWav(),
                     keys,
@@ -891,15 +893,14 @@ class SettingsActivity : AppCompatActivity() {
                     smartMode = settings.smartMode,
                 )
                 val spoken = transcript.trim()
-                isOk = spoken.isNotEmpty()
-                message = if (spoken.isEmpty()) {
+                val body = if (spoken.isEmpty()) {
                     getString(R.string.app_test_empty_result)
                 } else {
                     getString(R.string.app_test_ok, spoken.take(80), usedIndex + 1, keys.size)
                 }
+                spoken.isNotEmpty() to body
             } catch (e: Exception) {
-                isOk = false
-                message = e.message.orEmpty().ifEmpty { getString(R.string.ime_error_network) }
+                false to e.message.orEmpty().ifEmpty { getString(R.string.ime_error_network) }
             } finally {
                 sheetPrimary.isEnabled = true
             }
