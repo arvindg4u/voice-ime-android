@@ -121,7 +121,7 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew assembleRelease --stacktrace 2>&1 | tee /tmp/build.log | \
-            { grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:|R8' |
+            { grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
               sed -E 's/^/::error::/' || true; }
 
       - name: Verify APK signature
