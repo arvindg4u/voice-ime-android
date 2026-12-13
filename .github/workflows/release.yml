@@ -44,6 +44,9 @@ jobs:
           echo "$VOICEIME_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/voiceime-release.keystore"
           echo "VOICEIME_KEYSTORE_FILE=$RUNNER_TEMP/voiceime-release.keystore" >> "$GITHUB_ENV"
 
+      # Same reasoning as android.yml: the log archive redirects to blob storage,
+      # which is unreachable from a sandbox with a narrow egress allowlist, while
+      # the checks API is not. Errors emitted as ::error:: are readable from there.
       - name: Run unit tests
         env:
           VOICEIME_STORE_PASSWORD: ${{ secrets.VOICEIME_STORE_PASSWORD }}
@@ -51,7 +54,10 @@ jobs:
           VOICEIME_KEY_PASSWORD: ${{ secrets.VOICEIME_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --stacktrace
+          set -o pipefail
+          ./gradlew testDebugUnitTest --stacktrace 2>&1 | tee /tmp/test.log | \
+            grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:' |
+            sed -E 's/^/::error::/' || true
 
       - name: Build signed release APK
         env:
@@ -60,7 +66,10 @@ jobs:
           VOICEIME_KEY_PASSWORD: ${{ secrets.VOICEIME_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+          set -o pipefail
+          ./gradlew assembleRelease --stacktrace 2>&1 | tee /tmp/build.log | \
+            grep -E '^(e|w): |FAILED|^> Task .* FAILED|Compilation error|error:|R8' |
+            sed -E 's/^/::error::/' || true
 
       - name: Verify APK signature
         run: |
