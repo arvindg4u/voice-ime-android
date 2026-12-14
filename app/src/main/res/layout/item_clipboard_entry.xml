@@ -1,17 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Single clipboard history row: text + trailing pin/delete icon
-     buttons (48dp row, 40dp visuals). App theme — M3 attrs fine. -->
+<!-- ONE CLIPBOARD ROW.
+
+     A two-line list item (M3: 72dp), because a clip's second line is the thing
+     that distinguishes it from the clip above. The preview is the row's own
+     text, not a link: the whole row copies, which is the only action anyone
+     wants from a clipboard.
+
+     The metadata line carries age and pin state, and is the only place either
+     is shown. Pin is a trailing icon button with its own 48dp target, because
+     two targets in one row is fine when each is a different kind of thing — but
+     a row with two icon buttons and a chevron is not, so there are only two.
+
+     The pinned row is marked by a 2dp rule at the leading edge, the same accent
+     the settings page uses for a quote. It is a *state* mark, not decoration. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_ripple"
     android:gravity="center_vertical"
-    android:minHeight="48dp"
+    android:minHeight="@dimen/app_clip_row_height"
     android:orientation="horizontal"
-    android:background="?attr/selectableItemBackground"
-    android:paddingStart="16dp"
+    android:paddingStart="@dimen/app_row_padding_horizontal"
+    android:paddingTop="10dp"
     android:paddingEnd="4dp"
-    android:paddingTop="4dp"
-    android:paddingBottom="4dp">
+    android:paddingBottom="10dp">
+
+    <!-- The pinned mark. INVISIBLE rather than GONE when unpinned, so every row
+         keeps the same text inset and the list does not jump when one is pinned. -->
+    <View
+        android:id="@+id/clipMark"
+        android:layout_width="@dimen/app_rule_width"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_rule"
+        android:visibility="invisible" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -24,30 +46,37 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
+            android:lineSpacingMultiplier="1.25"
             android:maxLines="2"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textColor="@color/app_ink"
+            android:textSize="@dimen/app_type_body" />
 
         <TextView
             android:id="@+id/clipState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
+            android:layout_marginTop="3dp"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:textColor="@color/app_ink_ghost"
+            android:textSize="@dimen/app_type_label" />
     </LinearLayout>
 
     <ImageButton
         android:id="@+id/clipPin"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/clipboard_pin"
-        android:src="@drawable/ic_pin" />
+        android:layout_width="@dimen/app_touch_target"
+        android:layout_height="@dimen/app_touch_target"
+        android:background="@drawable/bg_ripple_plain"
+        android:contentDescription="@string/clip_pin"
+        android:padding="12dp"
+        android:src="@drawable/ic_pushpin" />
 
     <ImageButton
         android:id="@+id/clipDelete"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/clipboard_delete"
+        android:layout_width="@dimen/app_touch_target"
+        android:layout_height="@dimen/app_touch_target"
+        android:background="@drawable/bg_ripple_plain"
+        android:contentDescription="@string/clip_delete"
+        android:padding="12dp"
         android:src="@drawable/ic_delete" />
 </LinearLayout>

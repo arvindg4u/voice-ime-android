@@ -872,3 +872,197 @@ was about — and split the claim rather than upgrading it wholesale. Say which 
 which part remains open, and why the report does not reach it (here: one device, its owner, not the
 10in). A "not verified" paragraph with no date and no revisit-trigger is a claim that has already
 started expiring.
+
+## 39. A colour that reads as quiet can be a colour that fails
+
+The app-surface redesign needed a tertiary text token for things like a clip's age and the
+privacy note. `#8B8F96` was picked by eye: it is a warm grey, clearly quieter than the body
+text, and on the rendered page in the concept mockup it looked exactly right.
+
+Measured, it was **2.87:1** on the page ground and 3.10:1 on a row — under the 4.5:1 floor
+for text, on a token that carries text on every row of both screens. Nothing in a diff shows
+this. The hex is a perfectly ordinary grey; the layout is a perfectly ordinary `TextView`;
+the screen would have rendered, looked considered, and failed a WCAG audit. `app_ink_dim`,
+which was chosen the same way, happened to land at 5.66:1 and was fine — so the defect was
+not even visible as a pattern, only as one value that was wrong.
+
+Two things about the fix are the lesson. The first is that **"quiet" is an intention, not a
+measurement**: the intent was to recede, and the measurement that decides whether it receded
+*too far* is a ratio nobody ran. The second is that the token then had to be checked against
+**both** grounds it can sit on, not the ground it was designed on: a card's supporting text
+sits on `app_surface` and a page's sitting text sits on `app_ground`, the two differ by a
+step, and the worse of the two is the one that matters. The replacement clears 4.52 on the
+ground and 4.89 on the surface; had it been tuned against the surface alone it would have
+been marginal on the page.
+
+The same round trip then found the mirror-image trap in the *dark* palette: `#6E747C` was
+fine on the dark ground (4.07) and failed on the dark surface (3.78), because a night surface
+is *lighter* than a night ground. The two configurations fail in opposite directions, which
+is why the check is a table and not a habit.
+
+**Rule.** Compute the ratio for any token that carries text, against every background it can
+land on, in every configuration — and treat the eye's judgement as a hypothesis to test
+rather than an answer. If a token is meant to recede, the floor is where it stops receding.
+This is now `tools/check_contrast.py` (`make contrast`), because a hand-run computation is a
+gate that only fires when someone remembers to run it, and the value that shipped wrong was
+found by hand only after it had already been written into two layouts.
+
+## 40. A view inside a wrap_content row cannot be as tall as the row
+
+The status card's first draft had its state mark as a 3dp vertical rail at the card's
+leading edge: a `View` with `layout_width="3dp"` and `layout_height="match_parent"`. It
+looks like the most ordinary thing in the world, and it is wrong — not invalid, not a
+compile error, and not something an editor or the `res/layout` XML parser will say a word
+about.
+
+`LinearLayout` measures `wrap_content` by handing each child an `AT_MOST` spec and asking
+for its desired size. A `match_parent` child in that pass has nothing to match, so it
+falls back to the spec's `size` — the whole available height. The card then reports that
+height as its desired size and fills the page; on a screen with a scroll view, it fills the
+scroll view's viewport, which is exactly the "one card, then nothing" layout the redesign
+was meant to abolish. The mockup in `docs/design/app-surface.html` had the same defect
+before it was built: it drew the mark as a 3px **strip across the top**, which CSS renders
+correctly for the same reason the strip is safe — a fixed thickness on the cross axis
+needs nothing from its container.
+
+There is a lower-level way to keep a vertical rail (a `ShapeDrawable` set as the card's
+`foreground`, drawn at the card's final size), and it was written and then removed: on
+API 23-29 `foreground` is a `FrameLayout`/`LinearLayout`-specific attribute that the
+inflater ignores on some container types, and drawing the rail at 100% width of a card
+would have made it a border rather than a rail. An inset drawable with `insetRight="100%"`
+is a third way, and depends on the insets being resolved before the shape is. Two
+plausible mechanisms with a platform-version caveat each, against one mechanism that
+cannot be wrong.
+
+**Rule.** When a child's size has to follow its parent's, give the *parent* the mechanism:
+a foreground, a background layer-list, or a border — never `match_parent` on the child of a
+`wrap_content` parent. And when a design element needs correcting from `docs/design/` to
+the layout, correct the document too: the mockup and the XML disagreed here for exactly as
+long as it took to build one of them.
+
+## 41. Resource resolution passing means the id exists — not that it is in this screen
+
+`SettingsActivity.bindViews()` assigned eleven `sheet*` views from `findViewById`.
+The ids were all defined, in `sheet_app.xml`. `activity_settings.xml` never
+included it. So the app compiled, every reference resolved, the layout inflated,
+the unit tests passed, the release APK built through R8 — and the app threw
+`NullPointerException: Parameter specified as non-null is null` on its first
+frame, because a `lateinit` property was handed a null.
+
+The lesson is narrower than "test the activity". `findViewById` returning null is
+the one failure mode that a resource gate cannot see, because the resource is
+genuinely present — it is in a different file, and nothing connected the two. A
+`lateinit var` is what converts that into a crash instead of a nullable someone
+might notice. The rule that would have caught it: **an id assigned to a
+`lateinit` property must be reachable from the layout that activity sets as its
+content, following `<include>`.**
+
+Two traps while writing that check, both of which made it pass when it should
+have failed:
+
+- `os.listdir(java)` yields `com`, not the twenty `.kt` files inside. The loop
+  ran zero times and printed success. A gate that checks nothing reports
+  success exactly as confidently as one that checks everything; always run a
+  negative control after writing it.
+- a brace-depth heuristic ("inside a lambda means it is not construction-time")
+  cannot distinguish `bindViews()` — a function body — from a click listener.
+  `lateinit` is the precise signal, and it was already in the code.
+
+The general form: a passing gate's value is bounded by the *shape* of the
+question it asks, not by the number of things it looks at.
+
+**Rule.** Every id assigned to a `lateinit` property must be reachable from the
+layout its activity passes to `setContentView`, following `<include>` — and any
+new gate gets a negative control run before it is believed, because a gate that
+checks nothing reports success in exactly the same words as one that checks
+everything.
+
+## 42. `android:maxWidth` is a TextView attribute, and aapt2 will not tell you
+
+The width cap for tablets was written as `<item name="android:maxWidth">720dp</item>`
+on a `LinearLayout`. It compiles. It inflates. It does **nothing**: `View` declares
+no `maxWidth` field, and `LinearLayout.onMeasure` computes a local variable of that
+name from its widest child and never reads the attribute. `TextView` and
+`ImageView` are the only views that honour it.
+
+The failure mode is worse than a crash. Every tablet still got a full-width row, the
+XML looked like the feature was implemented, a screenshot on a phone showed nothing
+wrong (a cap wider than a phone never binds), and the layout tests passed because
+they never measured at a wide width. A silently ignored attribute is a test that
+asserts nothing while printing "ok".
+
+The mechanism that works: a **fixed-width child between two equal-weight spacers**.
+`layout_gravity="center"` is not a substitute — it centres a child at its measured
+width, and a `match_parent` child measures to its parent and fills it.
+
+The same trap applies to `minWidth` on a container, and to `maxHeight`.
+
+**Rule.** Before using a layout attribute on a view group, confirm which class reads
+it — the attribute namespace is shared, the readers are not. And when a constraint
+cannot be expressed in XML, put the check in a gate: this repo now fails the build
+on `maxWidth`/`minWidth` anywhere but a TextView or ImageView.
+
+## 43. Two resource-qualifier families that both match one window is a coin flip
+
+Responsive work added `values-sw600dp` and `values-w840dp`, meaning "smallest width
+600dp and up" and "window at least 840dp wide". Eight dimensions ended up defined in
+both. These are **different qualifier types**, both selected by the same
+`Configuration`, and which one supplies a given resource is decided by qualifier
+precedence in `ResTable::getEntry` — not by "the bigger number is more specific".
+Smallest-width and available-width do not even sort the same way against each other.
+
+The consequence is a value that resolves to the wrong tier on exactly one device, at
+exactly one window size, with no error anywhere: no compiler warning, no aapt2
+diagnostic, no test failure, and on the device you happen to be holding, correct.
+
+**Rule.** Use one qualifier family per axis. If a decision genuinely needs "the
+window is wider than X" while the rest of the system keys on smallest width, make
+that one decision in code from `Resources.getConfiguration().screenWidthDp` and say
+why in the file you deleted the folder from.
+
+## 44. A gate that swallows the exit code reports success, and CI believed it
+
+The unit-test step was wrapped to surface Kotlin errors as check annotations:
+
+    ./gradlew testDebugUnitTest 2>&1 | tee /tmp/log | { grep -E '^(e|w): ' | ... || true; }
+
+The `|| true` applied to the whole pipeline, so the step's exit status became 0
+no matter what Gradle did. Two tests had been failing since the responsive change —
+and, on inspection, one had been failing since the redesign, because it compared
+`child.id` against the *unnamed wrapper* around the evidence card and could never
+match. CI was green through all of it. The annotations said `FAILED` while the job
+said `success`.
+
+`set -o pipefail` alone does not help: it makes the pipeline's status the rightmost
+*non-zero* status, and `|| true` then discards it. The fix is to group the tolerant
+part so it no longer covers the producer:
+
+    ... | { grep -E '…' | sed … || true; }
+
+**Rule.** Instrumentation must never share a pipeline with the thing whose exit code
+matters. If an added `|| true` can be reached from the failing command, the step
+cannot fail. Prove it by running the step against a deliberate failure and watching
+the job go red.
+
+## 45. `versionCode` is a lifetime maximum, and branches do not coordinate
+
+1.9.0 was tagged with `versionCode` 19 while four other branches held 19, 20, 21
+and 21, two of which had already published draft releases with APKs. Android
+orders installs by `versionCode`, not `versionName`: any device carrying one of
+those drafts would have rejected the new APK as a downgrade — "app not installed",
+which reads as a corrupt file and is not one.
+
+Nothing checks this. Gradle accepts any integer, the tag check compares
+`versionName` only, and the mistake is invisible until a device refuses.
+
+**Rule.** Before cutting a release, compare `versionCode` against every branch, not
+against `main`:
+
+    for b in $(git ls-remote --heads origin | sed 's#.*refs/heads/##'); do
+      gh api "repos/{owner}/{repo}/contents/app/build.gradle.kts?ref=$b" \
+        --jq .content | base64 -d | grep versionCode
+    done
+
+`release.yml` now inspects the APKs of recent releases and fails if this build's
+code does not exceed all of them — and fails *closed* if it could not inspect any,
+because a guard that passes blind is worse than no guard.

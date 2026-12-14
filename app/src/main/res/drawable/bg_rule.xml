@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The transcript rule: the 2dp mark at the leading edge of "last heard". It is
+     the app's one accent and it means "this is a quote, not chrome". -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_rule" />
+    <corners android:radius="1dp" />
+</shape>

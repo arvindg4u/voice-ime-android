@@ -1,18 +1,20 @@
 package com.voiceime
 
-import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
-import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.BaseAdapter
 import android.widget.EditText
 import android.widget.Filter
@@ -20,130 +22,94 @@ import android.widget.Filterable
 import android.widget.ImageButton
 import android.widget.ListView
 import android.widget.TextView
-import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.materialswitch.MaterialSwitch
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.voiceime.ui.SwitchView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 /**
- * Full clipboard-history manager (M3 chrome over a ListView adapter).
- * FLAG_SECURE: history never appears in screenshots or the recent-apps thumbnail.
+ * The clipboard screen — the same material as settings, a different job.
+ *
+ * Settings is read once; this is scanned and acted on, so the geometry changes
+ * (taller rows, larger text) and the palette does not. The screen has exactly
+ * two controls per row — copy, and pin — because a clipboard's whole purpose is
+ * to hand text back, and every other action is a way to lose it.
+ *
+ * Three states and no fourth:
+ *  * history **off** — the empty state is the offer to turn it on, and the
+ *    destructive footer is hidden, because there is nothing to destroy;
+ *  * history on, **no entries** — a teaching state;
+ *  * entries, **no filter hits** — "no matches", with the query quoted back.
+ *
+ * FLAG_SECURE: history never appears in a screenshot or the recents thumbnail.
  */
 class ClipboardHistoryActivity : AppCompatActivity() {
 
     private lateinit var store: ClipboardStore
     private lateinit var adapter: EntryAdapter
+    private lateinit var root: View
+    private lateinit var list: ListView
+    private lateinit var empty: View
+    private lateinit var searchWrap: View
+    private lateinit var search: EditText
+    private lateinit var searchClear: View
+    private lateinit var footer: View
+    private lateinit var count: TextView
+    private lateinit var toggle: SwitchView
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_clipboard_history)
 
         store = ClipboardStore.forContext(this)
         store.enabled = historyEnabled()
+        bindViews()
+        applyInsets()
+
         adapter = EntryAdapter(
             context = this,
             onTap = { entry -> commitEntry(entry) },
             onPin = { entry ->
                 scope.launch {
-                    val updated = store.togglePinAsync(entry.id)
-                    adapter.setEntries(updated)
-                    updateEmptyState()
+                    adapter.setEntries(store.togglePinAsync(entry.id))
+                    renderState()
                 }
             },
             onDelete = { entry ->
                 scope.launch {
-                    val updated = store.deleteAtAsync(entry.id)
-                    adapter.setEntries(updated)
-                    updateEmptyState()
+                    adapter.setEntries(store.deleteAtAsync(entry.id))
+                    renderState()
                 }
             },
         )
+        list.adapter = adapter
 
-        findViewById<ListView>(R.id.clipList).adapter = adapter
-
-        val enableSwitch = findViewById<MaterialSwitch>(R.id.clipEnable)
-        enableSwitch.isChecked = store.enabled
-        enableSwitch.setOnCheckedChangeListener { _, checked ->
-            scope.launch {
-                withContext(Dispatchers.IO) {
-                    setClipboardEnabled(this@ClipboardHistoryActivity, checked)
-                    // The helper constructs its own store instance, so sync this screen's in-memory snapshot.
-                    store.setEnabledAsync(checked)
-                }
-                adapter.setEntries(store.snapshot())
-                updateEmptyState()
-            }
-        }
-
-        findViewById<EditText>(R.id.clipSearch).addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable?) {
-                adapter.setQuery(s?.toString().orEmpty())
-            }
-        })
-
-        updateEmptyState()
-        findViewById<MaterialButton>(R.id.clipClearUnpinned).setOnClickListener {
-            scope.launch {
-                val updated = store.clearUnpinnedAsync()
-                adapter.setEntries(updated)
-                updateEmptyState()
-            }
-        }
-        findViewById<MaterialButton>(R.id.clipClearAll).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setMessage(R.string.clipboard_clear_all_confirm)
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    scope.launch {
-                        store.clearAllAsync()
-                        adapter.setEntries(store.snapshot())
-                        updateEmptyState()
-                    }
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .show()
-        }
+        toggle.isOn = store.enabled
+        toggle.contentDescription = getString(R.string.app_history_title)
+        bindToggle()
+        bindSearch()
+        bindFooter()
     }
 
     override fun onResume() {
         super.onResume()
         scope.launch {
-            val entries = store.loadAsync()
-            adapter.setEntries(entries)
-            updateEmptyState()
-        }
-    }
-
-    /**
-     * Empty-state driver (also called from the adapter's publishResults,
-     * which runs on the UI thread): teaching view when the store is empty,
-     * "no matches" when a search filter hides everything.
-     */
-    private fun updateEmptyState() {
-        val empty = adapter.isEmpty
-        findViewById<View>(R.id.clipEmpty)?.visibility =
-            if (empty) View.VISIBLE else View.GONE
-        findViewById<ListView>(R.id.clipList)?.visibility =
-            if (empty) View.GONE else View.VISIBLE
-        if (!empty) return
-        val title = findViewById<TextView>(R.id.clipEmptyTitle) ?: return
-        val hint = findViewById<TextView>(R.id.clipEmptyHint) ?: return
-        if (adapter.isStoreEmpty) {
-            title.setText(R.string.clipboard_empty_title)
-            hint.setText(R.string.clipboard_empty_hint)
-        } else {
-            title.text = getString(R.string.clipboard_no_matches, adapter.currentQuery)
-            hint.text = ""
+            adapter.setEntries(store.loadAsync())
+            renderState()
         }
     }
 
@@ -152,6 +118,207 @@ class ClipboardHistoryActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    // ═════════════════════════════════════════════════════════════════════
+    // Wiring
+    // ═════════════════════════════════════════════════════════════════════
+
+    private fun bindViews() {
+        root = findViewById(R.id.appRoot)
+        list = findViewById(R.id.clipList)
+        empty = findViewById(R.id.clipEmpty)
+        searchWrap = findViewById(R.id.clipSearchWrap)
+        search = findViewById(R.id.clipSearch)
+        searchClear = findViewById(R.id.clipSearchClear)
+        footer = findViewById(R.id.clipFooter)
+        count = findViewById(R.id.clipCount)
+        toggle = findViewById(R.id.clipEnable)
+
+        findViewById<View>(R.id.clipBack).setOnClickListener { finish() }
+        // The empty state's button is the same action as the switch, offered where
+        // a person who has just been told history is off is already looking.
+        findViewById<View>(R.id.clipEmptyAction).setOnClickListener {
+            toggle.isOn = true
+            applyEnabled(true)
+        }
+    }
+
+    /**
+     * Insets, one owner. The list pads for the navigation bar so the last row can
+     * scroll above it; the footer and the search pill take the sides. The IME inset
+     * is unioned with the navigation bar rather than added, because under
+     * edge-to-edge the window does not resize for the keyboard and the search field
+     * is the only thing that can be under it.
+     */
+    private fun applyInsets() {
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val underBars = maxOf(bars.bottom, ime.bottom)
+
+            root.updatePadding(left = bars.left, right = bars.right)
+            // The app bar owns the status-bar inset: it is the top-most surface,
+            // and its height is fixed, so the inset arrives as padding rather
+            // than as a taller bar.
+            findViewById<View>(R.id.clipBar).updatePadding(top = bars.top)
+            list.updatePadding(bottom = dp(16) + underBars)
+            footer.updatePadding(bottom = dp(8) + underBars)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    /**
+     * The switch stands alone in the app bar, so it is its own target here — in
+     * settings the row owns the tap, which is why [SwitchView] ships unclickable.
+     * One of the two screens has to opt in, and this is the one.
+     */
+    private fun bindToggle() {
+        toggle.contentDescription = getString(R.string.app_history_title)
+        toggle.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        toggle.isClickable = true
+        toggle.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            applyEnabled(!toggle.isOn)
+        }
+    }
+
+    private fun applyEnabled(enabled: Boolean) {
+        toggle.isOn = enabled
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                setClipboardEnabled(this@ClipboardHistoryActivity, enabled)
+                // The helper builds its own store, so this screen's in-memory
+                // snapshot has to be told as well.
+                store.setEnabledAsync(enabled)
+            }
+            adapter.setEntries(store.snapshot())
+            renderState()
+        }
+    }
+
+    private fun bindSearch() {
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val query = s?.toString().orEmpty()
+                searchClear.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
+                adapter.setQuery(query)
+            }
+        })
+        searchClear.setOnClickListener {
+            search.setText("")
+            search.clearFocus()
+            getSystemService(InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(search.windowToken, 0)
+        }
+        search.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
+                event?.keyCode == KeyEvent.KEYCODE_ENTER
+            ) {
+                getSystemService(InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(search.windowToken, 0)
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun bindFooter() {
+        findViewById<View>(R.id.clipClearUnpinned).setOnClickListener {
+            scope.launch {
+                adapter.setEntries(store.clearUnpinnedAsync())
+                renderState()
+            }
+        }
+        findViewById<View>(R.id.clipClearAll).setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.clip_clear_all)
+                .setMessage(R.string.clip_clear_all_confirm)
+                .setNegativeButton(R.string.app_sheet_cancel, null)
+                .setPositiveButton(R.string.clip_delete) { _, _ ->
+                    scope.launch {
+                        store.clearAllAsync()
+                        adapter.setEntries(store.snapshot())
+                        renderState()
+                    }
+                }
+                .show()
+        }
+    }
+
+    // ═════════════════════════════════════════════════════════════════════
+    // The three states
+    // ═════════════════════════════════════════════════════════════════════
+
+    /**
+     * The whole screen's state in one place. Called on load, on every mutation and
+     * from the adapter's filter publish, so the list, the empty state, the search
+     * pill and the footer can never disagree about what is on screen.
+     *
+     * The rule that matters: **the destructive footer is hidden whenever there is
+     * nothing to delete**, including while history is off. A permanently visible
+     * "clear all" on an empty screen teaches people that buttons do nothing.
+     */
+    private fun renderState() {
+        val enabled = store.enabled
+        val storeEmpty = adapter.isStoreEmpty
+        val visible = adapter.count
+        val filtering = adapter.currentQuery.isNotEmpty()
+
+        toggle.isOn = enabled
+        searchWrap.visibility = if (enabled && !storeEmpty) View.VISIBLE else View.GONE
+
+        val showEmpty = !enabled || visible == 0
+        empty.visibility = if (showEmpty) View.VISIBLE else View.GONE
+        list.visibility = if (showEmpty) View.GONE else View.VISIBLE
+        footer.visibility = if (enabled && !storeEmpty) View.VISIBLE else View.GONE
+
+        if (enabled && !storeEmpty) {
+            count.text = resources.getQuantityString(
+                R.plurals.clip_count,
+                visible,
+                visible,
+            ) + " · " + getString(R.string.clip_saving)
+        } else if (enabled) {
+            count.text = getString(R.string.clip_saving)
+        } else {
+            count.text = getString(R.string.clip_not_saving)
+        }
+
+        if (!showEmpty) return
+
+        val title = findViewById<TextView>(R.id.clipEmptyTitle)
+        val hint = findViewById<TextView>(R.id.clipEmptyHint)
+        val action = findViewById<TextView>(R.id.clipEmptyAction)
+
+        when {
+            !enabled -> {
+                title.setText(R.string.clip_off_title)
+                hint.setText(R.string.clip_off_hint)
+                action.visibility = View.VISIBLE
+            }
+            filtering -> {
+                title.text = getString(R.string.clip_no_matches, adapter.currentQuery)
+                hint.text = ""
+                hint.visibility = View.GONE
+                action.visibility = View.GONE
+            }
+            else -> {
+                title.setText(R.string.clip_empty_title)
+                hint.setText(R.string.clip_empty_hint)
+                hint.visibility = View.VISIBLE
+                action.visibility = View.GONE
+            }
+        }
+    }
+
+    /** Re-copying an entry, then leaving — the row's only action. */
     private fun commitEntry(entry: ClipboardEntry) {
         try {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -159,12 +326,12 @@ class ClipboardHistoryActivity : AppCompatActivity() {
             // Re-copying must not lose the flag the IME set on capture.
             if (entry.isSensitive) markClipSensitive(clip.description)
             cm.setPrimaryClip(clip)
-        } catch (e: Exception) {
-            // Clipboard unavailable; nothing to commit.
+        } catch (_: Exception) {
             return
         }
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-            Toast.makeText(this, R.string.ime_copied_paste, Toast.LENGTH_SHORT).show()
+        if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.S_V2) {
+            android.widget.Toast.makeText(this, R.string.ime_copied_paste, android.widget.Toast.LENGTH_SHORT)
+                .show()
         }
         finish()
     }
@@ -179,12 +346,13 @@ class ClipboardHistoryActivity : AppCompatActivity() {
         const val KEY_TTL_MS = "history_ttl_ms"
 
         fun isEnabled(context: Context): Boolean =
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_ENABLED, false)
 
         /**
-         * Single toggle both screens route through: flips the pref and applies
-         * it to the store (disabling deletes history files). Synchronous file
-         * IO — callers must be off the main thread.
+         * Single toggle both screens route through: flips the pref and applies it
+         * to the store (disabling deletes history files). Synchronous file IO —
+         * callers must be off the main thread.
          */
         fun setClipboardEnabled(context: Context, checked: Boolean) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -204,8 +372,9 @@ class ClipboardHistoryActivity : AppCompatActivity() {
     }
 
     private class ViewHolder(view: View) {
-        val clipText: TextView = view.findViewById(R.id.clipText)
-        val clipState: TextView = view.findViewById(R.id.clipState)
+        val text: TextView = view.findViewById(R.id.clipText)
+        val state: TextView = view.findViewById(R.id.clipState)
+        val mark: View = view.findViewById(R.id.clipMark)
         val pin: ImageButton = view.findViewById(R.id.clipPin)
         val delete: ImageButton = view.findViewById(R.id.clipDelete)
     }
@@ -222,18 +391,17 @@ class ClipboardHistoryActivity : AppCompatActivity() {
         private var shown: List<ClipboardEntry> = emptyList()
         private val inflater = LayoutInflater.from(context)
 
-        // Resolved once — per-bind getColor/ColorStateList churn showed up in
-        // scroll traces on low-end devices.
+        // Resolved once. Per-bind getColor/ColorStateList churn showed up in scroll
+        // traces on low-end devices, and this list is the one screen that scrolls.
         private val pinnedTint = ColorStateList.valueOf(
-            ContextCompat.getColor(context, R.color.ime_accent),
+            ContextCompat.getColor(context, R.color.app_rule),
         )
         private val unpinnedTint = ColorStateList.valueOf(
-            ContextCompat.getColor(context, android.R.color.darker_gray),
+            ContextCompat.getColor(context, R.color.app_ink_ghost),
         )
-        private val pinnedLabel = context.getString(R.string.clipboard_pinned)
-        private val unpinnedLabel = context.getString(R.string.clipboard_unpinned)
-        private val pinHint = context.getString(R.string.clipboard_pin)
-        private val unpinHint = context.getString(R.string.clipboard_unpin)
+        private val pinHint = context.getString(R.string.clip_pin)
+        private val unpinHint = context.getString(R.string.clip_unpin)
+        private val pinnedLabel = context.getString(R.string.clip_meta_pinned)
 
         /** Latest search text; UI thread only — never touched from the filter worker. */
         var currentQuery: String = ""
@@ -262,20 +430,43 @@ class ClipboardHistoryActivity : AppCompatActivity() {
                 ?: inflater.inflate(R.layout.item_clipboard_entry, parent, false)
             val holder = (view.tag as? ViewHolder) ?: ViewHolder(view).also { view.tag = it }
             val entry = getItem(position)
-            holder.clipText.text = ClipboardPolicy.sanitizePreview(entry)
-            holder.clipState.text = if (entry.isPinned) pinnedLabel else unpinnedLabel
+
+            holder.text.text = ClipboardPolicy.sanitizePreview(entry)
+            holder.state.text = buildString {
+                append(age(entry.createdAtMs))
+                if (entry.isPinned) {
+                    append(" · ")
+                    append(pinnedLabel)
+                }
+            }
+            holder.mark.visibility = if (entry.isPinned) View.VISIBLE else View.INVISIBLE
             holder.pin.contentDescription = if (entry.isPinned) unpinHint else pinHint
-            // Pinned rows glow with the dynamic accent; unpinned stay neutral.
             holder.pin.imageTintList = if (entry.isPinned) pinnedTint else unpinnedTint
             holder.pin.setOnClickListener { onPin(entry) }
             holder.delete.setOnClickListener { onDelete(entry) }
+            view.contentDescription = context.getString(
+                R.string.clip_row_description,
+                ClipboardPolicy.sanitizePreview(entry),
+            )
             view.setOnClickListener { onTap(entry) }
             return view
         }
 
+        /** Same three buckets as the settings card, so age reads the same in both. */
+        private fun age(createdAtMs: Long): String {
+            val minutes = abs(System.currentTimeMillis() - createdAtMs) / 60_000L
+            return when {
+                minutes < 1 -> context.getString(R.string.clip_meta_just_now)
+                minutes < 60 -> context.getString(R.string.clip_meta_minutes, minutes.toInt())
+                minutes < 60 * 24 ->
+                    context.getString(R.string.clip_meta_hours, (minutes / 60).toInt())
+                else -> context.getString(R.string.clip_meta_days, (minutes / (60 * 24)).toInt())
+            }
+        }
+
         override fun getFilter(): Filter = entryFilter
 
-        // Single instance so requests serialize: overlapping setEntries/setQuery
+        // A single instance so requests serialize: overlapping setEntries/setQuery
         // calls cannot interleave worker passes.
         private val entryFilter = object : Filter() {
             override fun performFiltering(constraint: CharSequence?): FilterResults {
@@ -296,7 +487,7 @@ class ClipboardHistoryActivity : AppCompatActivity() {
             override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
                 shown = (results?.values as? List<ClipboardEntry>) ?: all
                 notifyDataSetChanged()
-                updateEmptyState()
+                renderState()
             }
         }
     }

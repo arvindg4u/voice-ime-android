@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- State layer for icon buttons and for the search pill. Unlike bg_ripple it is
+     UNMASKED: a 48dp icon target wants the platform's circular ripple, and a
+     search field is already a pill, so a second rounded mask would only clip it.
+
+     A ripple with no content and no size still draws, because a ripple is a
+     state list rather than a shape — but it cannot be given `rippleRadius` on
+     API 26-30, so the radius is left to the platform rather than set here. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/app_ripple" />

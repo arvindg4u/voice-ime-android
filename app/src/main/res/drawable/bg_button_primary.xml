@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The single primary action in a sheet footer: a solid block of ink. Not an
+     accent colour — the accent belongs to state, and a button that borrows a state
+     hue makes the screen lie. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/app_scrim">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/app_ink" />
+            <corners android:radius="@dimen/app_button_radius" />
+        </shape>
+    </item>
+</ripple>

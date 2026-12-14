@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THE APP SURFACE TOKENS, NIGHT (dark) CONFIGURATION.
+
+     `-night` is named for the configuration it MATCHES, so this file holds the
+     dark values and `values/` holds the light ones. ADR 0011 inverted this on the
+     keyboard once and shipped a theme that did nothing; the direction is not a
+     detail. See values/colors.xml for the material and the reasoning.
+
+     Dark is the same material seen at night, not an inversion of it: the ground
+     is a near-black with a trace of warmth (a neutral #0A0A0A reads cold beside
+     the keyboard's own ink), the figure is the same warm off-white, and the three
+     state hues are re-derived as *lamp* colours because a pigment teal is
+     invisible on black. Every token name in values/ has a counterpart here.
+
+     Ratios computed against `#0D0F12` (ground) and `#15181C` (surface). -->
+<resources>
+    <!-- ── ground and surface ──────────────────────────────────────── -->
+    <color name="app_ground">#FF0D0F12</color>
+    <color name="app_surface">#FF15181C</color>      <!-- 1.08:1 ground, same step as light -->
+    <color name="app_surface_sunk">#FF0A0B0E</color>
+    <color name="app_hairline">#FF272C32</color>
+
+    <!-- ── figure ─────────────────────────────────────────────────── -->
+    <color name="app_ink">#FFECECE4</color>          <!-- 16.2:1 ground · 15.0:1 surface -->
+    <color name="app_ink_dim">#FF9BA1A8</color>      <!--  7.4:1 ground ·  6.8:1 surface -->
+    <!-- 5.4:1 on the ground and 5.0:1 on the lighter surface, because a token
+         that carries text has to clear the floor against the WORSE of the two
+         grounds it can sit on, not the better one. -->
+    <color name="app_ink_ghost">#FF828991</color>
+
+    <!-- ── state ──────────────────────────────────────────────────── -->
+    <color name="app_signal">#FF5CE0C4</color>       <!-- 11.8:1 ground · 11.0:1 surface -->
+    <color name="app_signal_soft">#FF12312C</color>
+    <color name="app_on_signal">#FF0D0F12</color>    <!-- 11.8:1 on app_signal -->
+    <color name="app_warn">#FFFFC466</color>         <!-- 12.2:1 ground · 11.3:1 surface -->
+    <color name="app_warn_soft">#FF2A2113</color>
+    <color name="app_fault">#FFFF8266</color>        <!--  7.9:1 ground ·  7.3:1 surface -->
+    <color name="app_fault_soft">#FF2E1814</color>
+    <color name="app_on_fault">#FF0D0F12</color>     <!--  7.9:1 on app_fault -->
+
+    <!-- ── the rule ───────────────────────────────────────────────── -->
+    <!-- Sand rather than pigment: the warm mark has to read as light on ink. -->
+    <color name="app_rule">#FFC8A46A</color>
+
+    <!-- ── state layers ───────────────────────────────────────────── -->
+    <color name="app_ripple">#1AECECE4</color>
+    <!-- A scrim at night has less headroom to darken into, so it goes deeper. -->
+    <color name="app_scrim">#B30D0F12</color>
+
+    <!-- ── the switch ─────────────────────────────────────────────── -->
+    <color name="app_switch_track_on">#FF5CE0C4</color>
+    <color name="app_switch_track_off">#FF272C32</color>
+    <color name="app_switch_thumb_on">#FF0D0F12</color>
+    <color name="app_switch_thumb_off">#FF9BA1A8</color>
+</resources>

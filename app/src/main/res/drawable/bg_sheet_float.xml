@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sheet when it does NOT touch the window edge — a floating panel on a wide
+     window. Same material, same 28dp radius, all four corners: a bottom radius is
+     only an invented edge when the panel is pinned to the edge, and here it is
+     not. Two drawables rather than one with padding, because the phone sheet's
+     bottom corners are square for a reason (bg_sheet). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_ground" />
+    <corners android:radius="28dp" />
+</shape>

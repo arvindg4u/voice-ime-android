@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablet overrides for the app surface.
+
+     Two things change and nothing else does: the reading column is capped (a
+     1,000-character line of clipboard text on a 12" tablet is unreadable, and
+     Google's own guidance for a settings list is a max-width rather than a
+     stretch) and touch targets grow.
+
+     The keyboard in the same app deliberately does NOT cap — it fills its window,
+     because it owns it (ADR 0013). The distinction is the surface, not taste. -->
+<resources>
+    <dimen name="app_gutter">24dp</dimen>
+
+    <!-- The cap tightens slightly: a medium window is 600-839dp, so a 720dp
+         column already leaves real margin at the bottom of the range, and at the
+         top of it the whole window is the column. 680dp keeps text lines in the
+         comfortable band on a 12" device without wasting a medium window. -->
+    <dimen name="app_content_max_width">680dp</dimen>
+    <dimen name="app_card_padding">22dp</dimen>
+
+    <!-- NOT the sheet margins: whether the sheet floats depends on how WIDE the
+         window is, not how small the device is, and this axis cannot say that.
+         SettingsActivity decides it from Configuration.screenWidthDp and writes
+         padding. See the note in values-sw720dp/dimens_app.xml. -->
+    <dimen name="app_group_gap">32dp</dimen>
+    <dimen name="app_bar_height">72dp</dimen>
+    <dimen name="app_row_min_height">64dp</dimen>
+    <dimen name="app_row_two_line_height">80dp</dimen>
+    <dimen name="app_type_display">32sp</dimen>
+    <dimen name="app_type_title">18sp</dimen>
+    <dimen name="app_type_body">16sp</dimen>
+    <dimen name="app_type_support">14sp</dimen>
+    <dimen name="app_button_height">48dp</dimen>
+    <dimen name="app_clip_row_height">72dp</dimen>
+</resources>

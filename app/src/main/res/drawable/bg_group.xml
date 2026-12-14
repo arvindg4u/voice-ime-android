@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A settings group. Material 3 asks for containment plus headings between
+     groups rather than a divider between every row; this is the containment — one
+     surface, one hairline, 16dp radius, no shadow. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_surface" />
+    <corners android:radius="@dimen/app_group_radius" />
+    <stroke
+        android:width="@dimen/app_hairline_width"
+        android:color="@color/app_hairline" />
+</shape>

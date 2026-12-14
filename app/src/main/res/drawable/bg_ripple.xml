@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one state layer in the app surface. A masked ripple, clamped to a 12dp
+     radius so a tap on a row does not flood past the group's 16dp corner.
+
+     The mask item is REQUIRED to carry a shape: a ripple with a bare
+     `android:color` and no content has no intrinsic size, and it silently
+     disappears when used as a background. The tint is stated as a token rather
+     than read from `?attr/colorControlHighlight`, which turns purple the moment
+     someone re-parents the theme. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/app_ripple">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/app_button_radius" />
+            <solid android:color="@android:color/white" />
+        </shape>
+    </item>
+</ripple>

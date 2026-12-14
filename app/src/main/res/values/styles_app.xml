@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- APP SURFACE STYLES — the rows, so the two layouts stay readable.
+
+     A settings screen is mostly the same row repeated, and repeating forty lines
+     of TextAppearance and padding per row is how a layout becomes unmaintainable.
+     These styles hold the geometry only: every text style is still one of the five
+     in themes.xml, so there is exactly one place a size can change.
+
+     The heights come from Material 3's list spec — 56dp one line, 72dp two — and
+     are held in dimens so a tablet override moves all rows at once. -->
+<resources>
+
+    <!-- ══ THE READING COLUMN ══════════════════════════════════════════════
+         A fixed-width column, centred, with two weighted spacers taking the slack:
+
+             LinearLayout (horizontal, full width)
+                 ├── View  weight 1, width 0dp        <- slack
+                 ├── LinearLayout  width = app_content_max_width
+                 └── View  weight 1, width 0dp        <- slack
+
+         NOT android:maxWidth. That attribute exists only on TextView and
+         ImageView: View declares no maxWidth field, and LinearLayout.onMeasure
+         computes its own local `maxWidth` from its widest child and never reads
+         the attribute. aapt2 accepts it on any view, so a maxWidth on a
+         LinearLayout compiles, inflates, and is silently ignored — which is the
+         worst possible outcome for a width cap, because the layout looks
+         implemented in both the XML and a screenshot on a phone, and only fails
+         on the device nobody tested.
+
+         Two weighted spacers instead of one child with layout_gravity="center":
+         gravity centres a child at its measured width, but a child with
+         layout_width="match_parent" measures to the parent and fills it. Equal
+         weights split the remainder exactly, so the column is centred by
+         construction rather than by the parent's opinion of its width.
+
+         The column's width lives in one dimension, so the cap is one number. -->
+    <style name="Widget.VoiceIme.Column" parent="">
+        <item name="android:layout_width">@dimen/app_content_max_width</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- The slack on either side of the column. Identical, so the two are one
+         style; equal weights are what centre the column. -->
+    <style name="Widget.VoiceIme.Column.Spacer" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Column.Host" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <!-- The sheet panel. A fixed width, not a maxWidth — see above. The cap is
+         what stops a modal filling a tablet, which Google's large-screen guidance
+         names explicitly. -->
+    <style name="Widget.VoiceIme.SheetPanel" parent="">
+        <item name="android:layout_width">@dimen/app_sheet_max_width</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- ── row containers ───────────────────────────────────────────── -->
+    <!-- A row that opens, or runs something. 56dp, ripple, chevron optional. -->
+    <style name="Widget.VoiceIme.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/app_row_min_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/bg_ripple</item>
+        <item name="android:paddingStart">@dimen/app_row_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/app_row_padding_horizontal</item>
+        <item name="android:minHeight">@dimen/app_touch_target</item>
+    </style>
+
+    <!-- A row with a supporting line under its label. 72dp. -->
+    <style name="Widget.VoiceIme.Row.TwoLine">
+        <item name="android:layout_height">@dimen/app_row_two_line_height</item>
+    </style>
+
+    <!-- ── the parts of a row ───────────────────────────────────────── -->
+    <style name="Widget.VoiceIme.Row.Icon" parent="">
+        <item name="android:layout_width">@dimen/app_row_icon</item>
+        <item name="android:layout_height">@dimen/app_row_icon</item>
+        <item name="android:contentDescription">@null</item>
+        <!-- Removed from the accessibility tree rather than left with a null
+             description: a null description stops TalkBack reading text, but an
+             unlabelled image is still a focus stop that says "image" and nothing
+             else. The label beside it carries the meaning. -->
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <!-- The column between the icon and the trailing control. `center_vertical`
+         is not cosmetic: the row has a fixed height, so a wrap_content column
+         without it sits against the row's top edge and the label reads as a
+         heading over empty space. -->
+    <style name="Widget.VoiceIme.Row.Text" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">@dimen/app_row_icon_gap</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Row.Label" parent="TextAppearance.VoiceIme.Body">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Row.Support" parent="TextAppearance.VoiceIme.Support">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">1dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <!-- The value at the trailing edge: a key count, a model id, a state. -->
+    <style name="Widget.VoiceIme.Row.Value" parent="TextAppearance.VoiceIme.Value">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Row.Chevron" parent="">
+        <item name="android:layout_width">18dp</item>
+        <item name="android:layout_height">18dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:contentDescription">@null</item>
+        <item name="android:src">@drawable/ic_chevron</item>
+        <item name="android:tint">@color/app_ink_ghost</item>
+    </style>
+
+    <!-- The 1px rule between two rows of one group. Inset to the label's leading
+         edge (16 + 22 + 16 = 54dp) so it reads as belonging to the text, which is
+         what M3 means by an inset divider. -->
+    <style name="Widget.VoiceIme.Row.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1px</item>
+        <item name="android:layout_marginStart">54dp</item>
+        <item name="android:background">@color/app_hairline</item>
+    </style>
+
+    <!-- ── group heading ────────────────────────────────────────────── -->
+    <style name="Widget.VoiceIme.GroupLabel" parent="TextAppearance.VoiceIme.Label">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/app_group_gap</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Group" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_group</item>
+    </style>
+
+    <!-- ── text actions ─────────────────────────────────────────────── -->
+    <!-- A text button inside a card. 48dp target, signal colour, no fill: a
+         filled button on a status card makes the card look like a dialog. -->
+    <style name="Widget.VoiceIme.TextAction" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/app_touch_target</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/bg_ripple</item>
+        <item name="android:paddingStart">0dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/app_signal</item>
+        <item name="android:textSize">@dimen/app_type_support</item>
+    </style>
+
+    <!-- A footer button in a sheet. One filled, one ghost, never two filled. -->
+    <style name="Widget.VoiceIme.Button" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/app_button_height</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textSize">@dimen/app_type_support</item>
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:textColor">@color/app_ground</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Button.Ghost">
+        <item name="android:background">@drawable/bg_button_ghost</item>
+        <item name="android:textColor">@color/app_ink</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Button.Destructive">
+        <item name="android:background">@drawable/bg_button_destructive</item>
+        <item name="android:textColor">@color/app_fault</item>
+    </style>
+
+    <!-- ── fields inside a sheet ────────────────────────────────────── -->
+    <!-- A plain EditText on the card surface with a hairline. Not a TextInputLayout:
+         the floating-label animation is a Material component doing a job the sheet's
+         own title already does, and it doubles the height of every field. -->
+    <style name="Widget.VoiceIme.Field" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_group</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:textColor">@color/app_ink</item>
+        <item name="android:textColorHint">@color/app_ink_ghost</item>
+        <item name="android:textSize">@dimen/app_type_body</item>
+        <item name="android:minHeight">@dimen/app_touch_target</item>
+        <item name="android:fontFamily">monospace</item>
+    </style>
+
+    <style name="Widget.VoiceIme.Field.Note">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:gravity">top</item>
+        <item name="android:minLines">3</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
+        <item name="android:inputType">textMultiLine|textCapSentences</item>
+    </style>
+</resources>

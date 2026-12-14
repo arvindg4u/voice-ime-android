@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Destructive action, as a ghost box whose trim and label are the fault hue.
+     Not a filled red: the fault hue is a state signal, and a red block in a footer
+     competes with the status card for the same meaning. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/app_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="@dimen/app_button_radius" />
+            <stroke
+                android:width="@dimen/app_hairline_width"
+                android:color="@color/app_fault" />
+        </shape>
+    </item>
+</ripple>

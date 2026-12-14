@@ -23,6 +23,12 @@
 -keep public class com.voiceime.NodalCaptionView {
     public <init>(...);
 }
+# The app surface's switch (ADR 0014). Namespaced `ui` on purpose: it is the
+# first view in this project that is chrome rather than the instrument, and it
+# sits on the Activity side of the app/IME split.
+-keep public class com.voiceime.ui.SwitchView {
+    public <init>(...);
+}
 
 # EncryptedSharedPreferences / Tink reflection used by androidx.security.
 -keep class com.google.crypto.tink.** { *; }

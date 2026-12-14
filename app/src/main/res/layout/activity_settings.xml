@@ -1,264 +1,663 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings: grouped M3 sections, 16dp rhythm, Filled/Tonal/Outlined
-     button hierarchy. ?attr/ + M3 components are fine here (app theme). -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- ══════════════════════════════════════════════════════════════════════
+     THE APP SURFACE — one page, two tiers, one verdict.
+
+     The concept (ADR 0014): this screen is an INSTRUMENT PANEL, not a form.
+     It answers three questions in the order a person asks them —
+
+        1. does this work?          → the status card
+        2. what did it last hear?   → the evidence card
+        3. how do I change it?      → rows that carry a value and open a sheet
+
+     — and it answers them with form before it answers them with words: a rail,
+     a chip, a switch, a count. The previous screen stacked nine blocks, five of
+     them always-visible text fields, and the answer to its most important
+     question was three scrolls down. Four of those fields are set once per
+     install, so they collapse into rows and this page spends its area on state.
+
+     Rules this layout holds itself to:
+      * Every colour is an @color/app_* token, never a ?attr/. The theme supplies
+        the window background and the semantic slots only (themes.xml).
+      * No android:fitsSystemWindows. Insets are owned by ONE listener in
+        SettingsActivity, because targetSdk 35 is edge-to-edge on Android 15+ and
+        fitting plus listening double-pads the top.
+      * Every touch target clears 48dp, even where the visual is smaller.
+      * A row that opens ends in a chevron; a row that changes state ends in a
+        switch; a row that runs a command ends in nothing. Mixing those is how a
+        list teaches people to guess.
+     ══════════════════════════════════════════════════════════════════════ -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/appRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:background="@color/app_ground">
 
+    <!-- The page. A FrameLayout root exists solely so this column can be a sibling
+         of the sheet: stacked in one LinearLayout, the sheet would be laid out
+         BELOW the page and clipped, and one of the two would have to be a
+         match_parent child of a wrap_content parent (LEARNINGS 40).
+
+         This wrapper is not decoration. bindViews() finds every `sheet*` view, and
+         they live in sheet_app.xml; without the <include> below the activity
+         crashed on its first launch, because findViewById returned null for a
+         `lateinit` non-null View. The tests could not catch it: they inflate the
+         layouts, they never run onCreate. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/settings_section_connection"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorPrimary" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/settings_base_url">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/settingsBaseUrl"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/settings_base_url_hint"
-                android:inputType="textUri" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:id="@+id/settingsApiKeyLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:hint="@string/settings_api_key"
-            app:endIconMode="password_toggle">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/settingsApiKey"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/settings_api_key_hint"
-                android:inputType="textPassword|textMultiLine"
-                android:minLines="2" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:hint="@string/settings_model">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/settingsModel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/settings_model_hint"
-                android:inputType="text" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/settings_section_floating"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorPrimary" />
-
-        <TextView
-            android:id="@+id/settingsFloatingStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/settings_floating_status_off"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/settingsEnableFloating"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="@string/settings_enable_floating" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/settings_floating_setup_note"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/settings_section_personalize"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorPrimary" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="4dp"
-            android:hint="@string/settings_custom_prompt">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/settingsCustomPrompt"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/settings_custom_prompt_hint"
-                android:inputType="textMultiLine|textCapSentences"
-                android:minLines="3" />
-        </com.google.android.material.textfield.TextInputLayout>
-
+        <!-- ══ app bar: small variant, 64dp, pinned, never elevated ══════════
+             The product's name is the whole title. No navigation icon — this is the
+             launcher activity, so a back arrow would point nowhere. -->
         <LinearLayout
+            android:id="@+id/appBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal"
+            android:layout_height="@dimen/app_bar_height"
             android:gravity="center_vertical"
-            android:minHeight="48dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_smart_mode"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_smart_mode_hint"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/settingsSmartToggle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp" />
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/settingsSave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/settings_save" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/settings_section_clipboard"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:textColor="?attr/colorPrimary" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:minHeight="48dp">
+            android:paddingStart="@dimen/app_gutter"
+            android:paddingEnd="@dimen/app_gutter">
 
+            <TextView
+                style="@style/TextAppearance.VoiceIme.Title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/app_title" />
+
+            <!-- One trailing mark, and it is a fact rather than a control: the same
+                 3dp state hue as the card's rail, so a person who has scrolled away
+                 still sees whether anything needs them. Non-interactive. -->
+            <View
+                android:id="@+id/appBarDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@drawable/bg_chip" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- clipToPadding=false + a bottom pad equal to the pinned action bar, so
+                 the last row can scroll clear of it. -->
+            <ScrollView
+                android:id="@+id/appScroll"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:scrollbarStyle="outsideOverlay">
+
+                <!-- The column is CAPPED and CENTRED at every size: two weighted
+                     spacers, then a fixed-width column. Not maxWidth — see
+                     Widget.VoiceIme.Column for why that attribute does nothing
+                     here. Nothing is tablet-only; a phone never reaches the cap. -->
+                <LinearLayout
+                    android:id="@+id/appColumnHost"
+                    style="@style/Widget.VoiceIme.Column.Host">
+
+                    <View style="@style/Widget.VoiceIme.Column.Spacer" />
+
+                    <LinearLayout
+                        android:id="@+id/appColumn"
+                        style="@style/Widget.VoiceIme.Column"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/app_gutter"
+                        android:paddingEnd="@dimen/app_gutter"
+                        android:paddingTop="@dimen/app_group_gap_small"
+                        android:paddingBottom="@dimen/app_scroll_bottom_inset">
+
+                    <!-- ────────────────────────────────────────────────────────
+                         1. THE STATUS CARD
+                         A rail carries the state hue at the leading edge; a chip
+                         repeats it in a word. The headline is a verdict and the
+                         detail is the one thing to do about it. Under both, two
+                         facts answer for the keyboard AND the floating button, so
+                         one card replaces two paragraphs and two buttons.
+                         ──────────────────────────────────────────────────────── -->
+                    <LinearLayout
+                        android:id="@+id/statusCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical">
+
+                        <!-- The status rule: the 3dp strip across the top of the card,
+                             tinted with the verdict's hue. It is what lets the screen
+                             answer "is anything wrong" before a word is read.
+
+                             Its HEIGHT is fixed and its WIDTH is match_parent, which
+                             is the only geometry that can be stated safely inside a
+                             wrap_content card. The first draft drew it as a vertical
+                             3dp rail with `layout_height="match_parent"`; a match_parent
+                             child of a wrap_content parent measures against an
+                             unresolved AT_MOST spec and resolves to the whole screen, so
+                             the card would have filled the page. A fixed height cannot
+                             do that. -->
+                        <View
+                            android:id="@+id/statusRail"
+                            android:layout_width="match_parent"
+                            android:layout_height="@dimen/app_status_rail"
+                            android:background="@drawable/bg_rail" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/app_card_padding"
+                            android:paddingTop="16dp"
+                            android:paddingEnd="@dimen/app_card_padding">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:id="@+id/statusTitle"
+                                        style="@style/TextAppearance.VoiceIme.Title"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:text="@string/app_status_enable_title" />
+
+                                    <TextView
+                                        android:id="@+id/statusChip"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:background="@drawable/bg_chip"
+                                        android:fontFamily="sans-serif-medium"
+                                        android:includeFontPadding="false"
+                                        android:letterSpacing="0.06"
+                                        android:paddingStart="8dp"
+                                        android:paddingTop="3dp"
+                                        android:paddingEnd="8dp"
+                                        android:paddingBottom="3dp"
+                                        android:text="@string/app_chip_setup"
+                                        android:textAllCaps="true"
+                                        android:textSize="@dimen/app_type_label" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/statusDetail"
+                                    style="@style/TextAppearance.VoiceIme.Support"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="@string/app_status_enable_detail" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1px"
+                            android:layout_marginStart="@dimen/app_card_padding"
+                            android:layout_marginTop="@dimen/app_card_head_gap"
+                            android:layout_marginEnd="@dimen/app_card_padding"
+                            android:background="@color/app_hairline" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:paddingStart="@dimen/app_card_padding"
+                            android:paddingEnd="@dimen/app_card_padding"
+                            android:paddingBottom="@dimen/app_card_padding"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    style="@style/TextAppearance.VoiceIme.Label"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/app_fact_keyboard" />
+
+                                <TextView
+                                    android:id="@+id/statusKeyboardValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/app_kb_off"
+                                    android:textSize="@dimen/app_type_body" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    style="@style/TextAppearance.VoiceIme.Label"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/app_fact_floating" />
+
+                                <TextView
+                                    android:id="@+id/statusFloatingValue"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:text="@string/app_float_off"
+                                    android:textSize="@dimen/app_type_body" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- ────────────────────────────────────────────────────────
+                         2. LAST SAVED — the evidence
+                         A red dot says "recording"; a line of real transcript says
+                         "it can hear me", which is the failure people actually hit.
+                         Read from the clipboard store, so nothing new is persisted
+                         for this card. Shows in full only when history is on.
+                         ──────────────────────────────────────────────────────── -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/app_group_gap_small"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="@dimen/app_card_padding">
+
+                        <TextView
+                            style="@style/TextAppearance.VoiceIme.Label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/app_recent_label" />
+
+                        <TextView
+                            android:id="@+id/recentEmpty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/app_recent_empty"
+                            android:textColor="@color/app_ink_dim"
+                            android:textSize="@dimen/app_type_body" />
+
+                        <TextView
+                            android:id="@+id/recentEmptyHint"
+                            style="@style/TextAppearance.VoiceIme.Support"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/app_recent_empty_hint" />
+
+                        <!-- The quote. A 2dp warm rule is the app's only accent: it
+                             marks "this is something the mic produced", not chrome. -->
+                        <LinearLayout
+                            android:id="@+id/recentBody"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <View
+                                android:layout_width="@dimen/app_rule_width"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="12dp"
+                                android:background="@drawable/bg_rule" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/recentText"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:lineSpacingMultiplier="1.3"
+                                    android:maxLines="3"
+                                    android:textColor="@color/app_ink"
+                                    android:textSize="@dimen/app_type_body" />
+
+                                <TextView
+                                    android:id="@+id/recentMeta"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:fontFamily="monospace"
+                                    android:textColor="@color/app_ink_ghost"
+                                    android:textSize="@dimen/app_type_label" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/recentOpen"
+                            style="@style/Widget.VoiceIme.TextAction"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/app_recent_open" />
+                    </LinearLayout>
+
+                    <!-- ── 3. DICTATION ─────────────────────────────────────── -->
+                    <TextView
+                        style="@style/Widget.VoiceIme.GroupLabel"
+                        android:text="@string/app_group_dictation" />
+
+                    <LinearLayout style="@style/Widget.VoiceIme.Group">
+
+                        <LinearLayout
+                            android:id="@+id/rowSmart"
+                            style="@style/Widget.VoiceIme.Row.TwoLine">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_mic" />
+
+                            <LinearLayout style="@style/Widget.VoiceIme.Row.Text">
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Label"
+                                    android:text="@string/app_smart_title" />
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Support"
+                                    android:text="@string/app_smart_support" />
+                            </LinearLayout>
+
+                            <com.voiceime.ui.SwitchView
+                                android:id="@+id/switchSmart"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp" />
+                        </LinearLayout>
+
+                        <View style="@style/Widget.VoiceIme.Row.Divider" />
+
+                        <LinearLayout
+                            android:id="@+id/rowPrompt"
+                            style="@style/Widget.VoiceIme.Row.TwoLine">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_terminal" />
+
+                            <LinearLayout style="@style/Widget.VoiceIme.Row.Text">
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Label"
+                                    android:text="@string/app_prompt_title" />
+
+                                <TextView
+                                    android:id="@+id/valuePrompt"
+                                    style="@style/Widget.VoiceIme.Row.Support"
+                                    android:text="@string/app_prompt_value_none" />
+                            </LinearLayout>
+
+                            <ImageView style="@style/Widget.VoiceIme.Row.Chevron" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- ── 4. CONNECTION ────────────────────────────────────── -->
+                    <TextView
+                        style="@style/Widget.VoiceIme.GroupLabel"
+                        android:text="@string/app_group_connection" />
+
+                    <LinearLayout style="@style/Widget.VoiceIme.Group">
+
+                        <!-- Keys are shown as a count, never as the key: a screen that
+                             puts a key on a row has to be read by whoever is behind
+                             you. -->
+                        <LinearLayout
+                            android:id="@+id/rowKeys"
+                            style="@style/Widget.VoiceIme.Row">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_key" />
+
+                            <TextView
+                                style="@style/Widget.VoiceIme.Row.Label"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="@dimen/app_row_icon_gap"
+                                android:layout_gravity="center_vertical"
+                                android:text="@string/app_keys_title" />
+
+                            <TextView
+                                android:id="@+id/valueKeys"
+                                style="@style/Widget.VoiceIme.Row.Value"
+                                android:text="@string/app_value_not_set" />
+
+                            <ImageView style="@style/Widget.VoiceIme.Row.Chevron" />
+                        </LinearLayout>
+
+                        <View style="@style/Widget.VoiceIme.Row.Divider" />
+
+                        <LinearLayout
+                            android:id="@+id/rowModel"
+                            style="@style/Widget.VoiceIme.Row">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_flask" />
+
+                            <TextView
+                                style="@style/Widget.VoiceIme.Row.Label"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="@dimen/app_row_icon_gap"
+                                android:layout_gravity="center_vertical"
+                                android:text="@string/app_model_title" />
+
+                            <!-- Middle-ellipsised: a model id's tail is what
+                                 distinguishes it, not its head. -->
+                            <TextView
+                                android:id="@+id/valueModel"
+                                style="@style/Widget.VoiceIme.Row.Value"
+                                android:ellipsize="middle"
+                                android:maxWidth="150dp"
+                                android:gravity="end" />
+
+                            <ImageView style="@style/Widget.VoiceIme.Row.Chevron" />
+                        </LinearLayout>
+
+                        <View style="@style/Widget.VoiceIme.Row.Divider" />
+
+                        <LinearLayout
+                            android:id="@+id/rowEndpoint"
+                            style="@style/Widget.VoiceIme.Row">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_globe" />
+
+                            <TextView
+                                style="@style/Widget.VoiceIme.Row.Label"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="@dimen/app_row_icon_gap"
+                                android:layout_gravity="center_vertical"
+                                android:text="@string/app_endpoint_title" />
+
+                            <TextView
+                                android:id="@+id/valueEndpoint"
+                                style="@style/Widget.VoiceIme.Row.Value"
+                                android:text="@string/app_endpoint_default" />
+
+                            <ImageView style="@style/Widget.VoiceIme.Row.Chevron" />
+                        </LinearLayout>
+
+                        <View style="@style/Widget.VoiceIme.Row.Divider" />
+
+                        <!-- A command row: no chevron, and its result lands in the
+                             row's own supporting line rather than in a toast, so the
+                             answer stays on screen next to the thing that asked. -->
+                        <LinearLayout
+                            android:id="@+id/rowTest"
+                            style="@style/Widget.VoiceIme.Row.TwoLine">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_send" />
+
+                            <LinearLayout style="@style/Widget.VoiceIme.Row.Text">
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Label"
+                                    android:text="@string/app_test_title" />
+
+                                <TextView
+                                    android:id="@+id/valueTest"
+                                    style="@style/Widget.VoiceIme.Row.Support"
+                                    android:maxLines="2"
+                                    android:accessibilityLiveRegion="polite"
+                                    android:text="@string/app_test_support" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- ── 5. EXTENSIONS ────────────────────────────────────── -->
+                    <TextView
+                        style="@style/Widget.VoiceIme.GroupLabel"
+                        android:text="@string/app_group_extensions" />
+
+                    <LinearLayout style="@style/Widget.VoiceIme.Group">
+
+                        <LinearLayout
+                            android:id="@+id/rowFloating"
+                            style="@style/Widget.VoiceIme.Row.TwoLine">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_float" />
+
+                            <LinearLayout style="@style/Widget.VoiceIme.Row.Text">
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Label"
+                                    android:text="@string/app_floating_title" />
+
+                                <TextView
+                                    android:id="@+id/valueFloating"
+                                    style="@style/Widget.VoiceIme.Row.Support"
+                                    android:text="@string/app_floating_support" />
+                            </LinearLayout>
+
+                            <ImageView style="@style/Widget.VoiceIme.Row.Chevron" />
+                        </LinearLayout>
+
+                        <View style="@style/Widget.VoiceIme.Row.Divider" />
+
+                        <LinearLayout
+                            android:id="@+id/rowHistory"
+                            style="@style/Widget.VoiceIme.Row.TwoLine">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_clipboard" />
+
+                            <LinearLayout style="@style/Widget.VoiceIme.Row.Text">
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Label"
+                                    android:text="@string/app_history_title" />
+
+                                <TextView
+                                    style="@style/Widget.VoiceIme.Row.Support"
+                                    android:text="@string/app_history_support" />
+                            </LinearLayout>
+
+                            <com.voiceime.ui.SwitchView
+                                android:id="@+id/switchHistory"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp" />
+                        </LinearLayout>
+
+                        <View style="@style/Widget.VoiceIme.Row.Divider" />
+
+                        <LinearLayout
+                            android:id="@+id/rowClipboard"
+                            style="@style/Widget.VoiceIme.Row">
+
+                            <ImageView
+                                style="@style/Widget.VoiceIme.Row.Icon"
+                                android:src="@drawable/ic_layers" />
+
+                            <TextView
+                                style="@style/Widget.VoiceIme.Row.Label"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="@dimen/app_row_icon_gap"
+                                android:layout_gravity="center_vertical"
+                                android:text="@string/app_clipboard_title" />
+
+                            <TextView
+                                android:id="@+id/valueClipboard"
+                                style="@style/Widget.VoiceIme.Row.Value" />
+
+                            <ImageView style="@style/Widget.VoiceIme.Row.Chevron" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- The privacy note, in the quietest type on the page and at the
+                         foot: reassurance that has to be sought is reassurance; a
+                         banner is marketing. -->
+                    <TextView
+                        style="@style/TextAppearance.VoiceIme.Support"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/app_group_gap"
+                        android:text="@string/app_privacy_note"
+                        android:textColor="@color/app_ink_ghost" />
+                </LinearLayout>
+
+                    <View style="@style/Widget.VoiceIme.Column.Spacer" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- ══ the one persistent action ═══════════════════════════════
+                 Pinned over the scroll, present ONLY while the keyboard is not
+                 enabled — the single first-run blocker. Everything else is either a
+                 switch that commits on tap or a sheet with its own Done, so there is
+                 no global Save: a form's save bar is what this screen stopped being. -->
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/actionBar"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_gravity="bottom"
+                android:background="@color/app_ground"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/app_gutter"
+                android:paddingTop="10dp"
+                android:paddingEnd="@dimen/app_gutter"
+                android:paddingBottom="10dp"
+                android:visibility="gone">
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_clipboard_history"
-                    android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/settings_clipboard_history_hint"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
+                    android:id="@+id/actionBarButton"
+                    style="@style/Widget.VoiceIme.Button"
+                    android:text="@string/app_status_action_enable"
+                    android:textColor="@color/app_ground" />
             </LinearLayout>
+        </FrameLayout>
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/settingsClipboardToggle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp" />
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/settingsOpenClipboard"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/settings_open_clipboard" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/settingsTest"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/settings_test" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/settingsEnableKeyboard"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:text="@string/settings_enable_keyboard" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/settingsKeyboardStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:accessibilityLiveRegion="polite"
-            android:text="@string/settings_keyboard_status_disabled"
-            android:textAppearance="?attr/textAppearanceBodyMedium" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/settings_keyboard_setup_note"
-            android:textAppearance="?attr/textAppearanceBodySmall"
-            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
-</ScrollView>
+
+    <include layout="@layout/sheet_app" />
+</FrameLayout>

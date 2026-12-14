@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The clipboard search field: a sunken pill on the ground. Sunken rather than
+     outlined, because a search field is a place you put text, not a setting you
+     read. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_surface" />
+    <corners android:radius="@dimen/app_pill_radius" />
+    <stroke
+        android:width="@dimen/app_hairline_width"
+        android:color="@color/app_hairline" />
+</shape>

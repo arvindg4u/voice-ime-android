@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voice IME — the app surface</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="The Voice IME Android app surface redesign: the instrument panel concept for the settings and clipboard screens. A status card that answers whether the keyboard and floating button actually work, a last-saved card that proves the mic hears you, settings reduced to nine rows in three groups that open one shared sheet, and a clipboard built for scanning. Includes the measured palette for light and dark, the before/after comparison, and the decisions with their costs.">
+<style>
+:root{
+  /* The app's own tokens, copied from res/values/colors.xml and
+     res/values-night/colors.xml. Nothing invented here: if a value appears on
+     this page it is a value in the build. */
+  --ground:       #F1F1EC;
+  --surface:      #FAFAF6;
+  --surface-sunk: #E9E9E2;
+  --hairline:     #DCDCD3;
+  --ink:          #14161A;
+  --ink-dim:      #5B5F66;
+  --ink-ghost:    #6A6E75;
+  --signal:       #0C6B5C;
+  --signal-soft:  #E2EFEA;
+  --warn:         #8A5200;
+  --warn-soft:    #F7EBD8;
+  --fault:        #A3301A;
+  --fault-soft:   #FBE6E0;
+  --rule:         #8A6A32;
+
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --col: 1120px;
+  --phone: 328px;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --ground:       #0D0F12;
+  --surface:      #15181C;
+  --surface-sunk: #0A0B0E;
+  --hairline:     #272C32;
+  --ink:          #ECECE4;
+  --ink-dim:      #9BA1A8;
+  --ink-ghost:    #828991;
+  --signal:       #5CE0C4;
+  --signal-soft:  #12312C;
+  --warn:         #FFC466;
+  --warn-soft:    #2A2113;
+  --fault:        #FF8266;
+  --fault-soft:   #2E1814;
+  --rule:         #C8A46A;
+  color-scheme: dark;
+}
+
+*{ box-sizing: border-box; }
+html{ -webkit-text-size-adjust: 100%; }
+body{
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap{ max-width: var(--col); margin: 0 auto; padding: 0 24px; }
+
+h1,h2,h3{ margin: 0; font-weight: 500; letter-spacing: -0.015em; text-wrap: balance; }
+h1{ font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.04; }
+h2{ font-size: clamp(1.3rem, 3vw, 1.62rem); line-height: 1.2; }
+h3{ font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+p{ margin: 0; max-width: 68ch; color: var(--ink-dim); }
+p + p{ margin-top: .75rem; }
+strong{ color: var(--ink); font-weight: 600; }
+em{ color: var(--ink); font-style: italic; }
+code{ font-family: var(--mono); font-size: .88em; color: var(--ink);
+      background: var(--surface-sunk); padding: .08em .34em; border-radius: 4px; }
+a{ color: var(--signal); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+
+.eyebrow{
+  font-family: var(--mono); font-size: 11px; font-weight: 400;
+  letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ink-ghost); margin: 0 0 1rem;
+}
+
+section{ padding-block: 4.25rem; border-top: 1px solid var(--hairline); }
+section:first-of-type{ border-top: 0; }
+
+/* ── masthead ───────────────────────────────────────────────────── */
+header{ padding-block: 4.5rem 3rem; }
+header h1{ max-width: 22ch; }
+header .lede{ margin-top: 1.1rem; font-size: 1.06rem; max-width: 58ch; }
+header .facts{
+  display: flex; flex-wrap: wrap; gap: 1.4rem 2.6rem;
+  margin-top: 2.1rem; font-family: var(--mono); font-size: 11px;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--ink-ghost);
+}
+header .facts b{ display: block; margin-top: .25rem; font-family: var(--sans);
+  font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none;
+  color: var(--ink); }
+.theme-toggle{
+  position: fixed; top: 16px; right: 16px; z-index: 50;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--ink-dim);
+  background: var(--surface); border: 1px solid var(--hairline);
+  border-radius: 999px; padding: .45rem .85rem; cursor: pointer;
+}
+.theme-toggle:hover{ color: var(--ink); }
+
+/* ── the two-before / two-after rail ─────────────────────────────── */
+.rail{ display: flex; gap: 2.5rem; align-items: flex-start; overflow-x: auto;
+       padding-bottom: .5rem; scrollbar-width: none; }
+.rail::-webkit-scrollbar{ display: none; }
+figure{ margin: 0; flex: none; min-width: 0; }
+figcaption{
+  margin-bottom: .7rem; font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--ink-ghost);
+}
+.frame{
+  width: var(--phone); border: 1px solid var(--hairline); border-radius: 26px;
+  background: var(--surface-sunk); padding: 8px;
+}
+.screen{
+  border-radius: 19px; background: var(--ground); overflow: hidden;
+  font-size: 13px; line-height: 1.45; color: var(--ink);
+}
+
+/* ── a mock app bar ─────────────────────────────────────────────── */
+.bar{ display: flex; align-items: center; gap: .5rem; padding: .62rem .9rem; }
+.bar .t{ font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.bar .dot{ width: 8px; height: 8px; border-radius: 50%; margin-left: auto; }
+
+/* ── the status card ────────────────────────────────────────────── */
+.card{
+  margin: 0 .7rem .55rem; background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: 18px; overflow: hidden;
+  padding: 0 0 .8rem;
+}
+/* The status rule is a 3px strip across the TOP of the card (bg_rail.xml). It was
+   a vertical rail in the first draft; a vertical rail needs its height to follow a
+   wrap_content container, which a View cannot do without measuring against the
+   whole screen. The strip is what shipped. */
+.card .railv{ height: 3px; background: var(--warn); }
+.card.ok .railv{ background: var(--signal); }
+.card > .body{ padding: .8rem .85rem 0; }
+.card .head{ display: flex; align-items: center; gap: .5rem; }
+.card .verdict{ font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.chip{
+  margin-left: auto; font-family: var(--mono); font-size: 9px; letter-spacing: .08em;
+  text-transform: uppercase; padding: .14rem .4rem; border-radius: 5px;
+  background: var(--warn-soft); color: var(--warn);
+}
+.card.ok .chip{ background: var(--signal-soft); color: var(--signal); }
+.card .detail{ margin-top: .35rem; font-size: 12px; color: var(--ink-dim); }
+.card .hr{ height: 1px; background: var(--hairline); margin: .7rem 0 .6rem; }
+.facts2{ display: flex; gap: 1rem; }
+.facts2 > div{ flex: 1; }
+.lbl{ font-family: var(--mono); font-size: 9px; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--ink-ghost); }
+.facts2 b{ display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; }
+.facts2 b.ok{ color: var(--signal); }
+.facts2 b.off{ color: var(--ink-dim); }
+
+/* ── the evidence card ──────────────────────────────────────────── */
+.evidence{
+  margin: 0 .7rem .55rem; background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: 18px; padding: .8rem .85rem;
+}
+.quote{ display: grid; grid-template-columns: 2px 1fr; gap: .65rem; margin-top: .45rem; }
+.quote .rule{ background: var(--rule); border-radius: 1px; }
+.quote .words{ font-size: 12.5px; }
+.quote .meta{ margin-top: .3rem; font-family: var(--mono); font-size: 9.5px;
+              color: var(--ink-ghost); }
+.link{ display: inline-block; margin-top: .3rem; font-size: 12px; font-weight: 600;
+       color: var(--signal); }
+
+/* ── groups and rows ────────────────────────────────────────────── */
+.group{ margin: 0 .7rem .55rem; }
+.group > .lbl{ display: block; margin: 0 0 .35rem .15rem; }
+.list{ background: var(--surface); border: 1px solid var(--hairline);
+       border-radius: 14px; overflow: hidden; }
+.row{ display: flex; align-items: center; gap: .7rem; padding: .52rem .7rem;
+      border-top: 1px solid var(--hairline); }
+.row:first-child{ border-top: 0; }
+.row .ico{ width: 16px; height: 16px; flex: none; opacity: .85; }
+.row .txt{ flex: 1; min-width: 0; }
+.row .txt b{ display: block; font-size: 12.5px; font-weight: 400; }
+.row .txt span{ display: block; font-size: 10.5px; color: var(--ink-ghost);
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .val{ font-family: var(--mono); font-size: 10.5px; color: var(--ink-dim);
+           flex: none; max-width: 9ch; overflow: hidden; text-overflow: ellipsis; }
+.row .val.set{ color: var(--ink); }
+.chev{ flex: none; color: var(--ink-ghost); font-size: 12px; }
+.sw{ flex: none; width: 34px; height: 19px; border-radius: 999px;
+     background: var(--signal); position: relative; }
+.sw::after{ content: ""; position: absolute; top: 2.5px; right: 2.5px;
+            width: 14px; height: 14px; border-radius: 50%; background: var(--surface); }
+.sw.off{ background: var(--surface-sunk); box-shadow: inset 0 0 0 1px var(--hairline); }
+.sw.off::after{ right: auto; left: 2.5px; background: var(--ink-ghost); }
+
+.privacy{ margin: .8rem .9rem 1rem; font-size: 10px; color: var(--ink-ghost);
+          line-height: 1.45; }
+
+/* ── the sheet ──────────────────────────────────────────────────── */
+.sheetwrap{ position: relative; }
+.scrim{ position: absolute; inset: 0; background: color-mix(in oklab, var(--ink) 50%, transparent);
+        border-radius: 19px; }
+.sheet{
+  position: absolute; inset: auto 0 0 0; background: var(--ground);
+  border-radius: 20px 20px 19px 19px; padding: .55rem 1rem .9rem;
+}
+.handle{ width: 32px; height: 4px; border-radius: 3px; background: var(--hairline);
+         margin: 0 auto .75rem; }
+.sheet h4{ margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.sheet .sup{ margin-top: .25rem; font-size: 11px; color: var(--ink-dim); }
+.field{ margin-top: .7rem; border: 1px solid var(--hairline); background: var(--surface);
+        border-radius: 14px; padding: .55rem .7rem; font-family: var(--mono);
+        font-size: 11px; color: var(--ink); min-height: 58px; }
+.counter{ margin-top: .25rem; text-align: right; font-family: var(--mono);
+          font-size: 9.5px; color: var(--ink-dim); }
+.btns{ display: flex; gap: .5rem; margin-top: .85rem; }
+.btn{ flex: 1; text-align: center; font-size: 12px; font-weight: 600;
+      padding: .5rem 0; border-radius: 11px; }
+.btn.solid{ background: var(--ink); color: var(--ground); }
+.btn.ghost{ border: 1px solid var(--hairline); color: var(--ink); }
+
+/* ── clipboard screen ───────────────────────────────────────────── */
+.search{ display: flex; align-items: center; gap: .45rem; margin: .15rem .7rem .55rem;
+         padding: .3rem .55rem; border-radius: 999px; background: var(--surface);
+         border: 1px solid var(--hairline); }
+.search span{ font-size: 11px; color: var(--ink-ghost); }
+.clip{ display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .7rem;
+       border-top: 1px solid var(--hairline); }
+.clip:first-child{ border-top: 0; }
+.clip .mark{ width: 2px; align-self: stretch; border-radius: 1px; background: var(--rule); }
+.clip .mark.none{ background: transparent; }
+.clip .body{ flex: 1; min-width: 0; }
+.clip .body b{ display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+               overflow: hidden; font-size: 12px; font-weight: 400; }
+.clip .body span{ display: block; margin-top: .15rem; font-family: var(--mono);
+                  font-size: 9px; color: var(--ink-ghost); }
+.clip .acts{ display: flex; gap: .25rem; flex: none; color: var(--ink-ghost); font-size: 12px; }
+.foot{ display: flex; gap: .5rem; margin: .5rem .7rem .8rem; }
+.foot .btn{ font-size: 11px; padding: .45rem 0; }
+.foot .btn.danger{ border: 1px solid var(--fault); color: var(--fault); }
+.empty{ padding: 2.2rem 1.4rem; text-align: center; }
+.empty .big{ font-size: 14px; font-weight: 600; }
+.empty .sub{ margin-top: .3rem; font-size: 11px; color: var(--ink-dim); }
+.empty .btn{ display: inline-block; flex: none; margin-top: .9rem; padding: .45rem 1.1rem; }
+
+/* ── comparison ─────────────────────────────────────────────────── */
+.compare{ display: grid; gap: 1.1rem; grid-template-columns: 1fr; margin-top: 1.9rem; }
+@media (min-width: 760px){ .compare{ grid-template-columns: 1fr 1fr; } }
+.cmp{ border: 1px solid var(--hairline); border-radius: 16px; padding: 1.1rem 1.2rem; }
+.cmp.before{ background: color-mix(in oklab, var(--fault) 6%, transparent); }
+.cmp.after{ background: color-mix(in oklab, var(--signal) 7%, transparent); }
+.cmp h3{ font-family: var(--mono); font-size: 10.5px; letter-spacing: .13em;
+         text-transform: uppercase; font-weight: 400; }
+.cmp.before h3{ color: var(--fault); }
+.cmp.after h3{ color: var(--signal); }
+.cmp ul{ margin: .8rem 0 0; padding: 0; list-style: none; display: grid; gap: .55rem; }
+.cmp li{ position: relative; padding-left: 1.1rem; font-size: 13.5px; color: var(--ink-dim); }
+.cmp li::before{ position: absolute; left: 0; top: 0; font-family: var(--mono); }
+.cmp.before li::before{ content: "—"; color: var(--ink-ghost); }
+.cmp.after li::before{ content: "→"; color: var(--signal); }
+.cmp li b{ color: var(--ink); font-weight: 600; }
+
+/* Sub-headings inside a section, and the small print under a table. */
+h3{ font-size: 15px; font-weight: 600; letter-spacing: -0.005em; margin: 30px 0 10px; }
+.dim{ color: var(--ink-dim); font-size: 13px; }
+
+/* ── the token table ────────────────────────────────────────────── */
+.scroll{ overflow-x: auto; margin-top: 1.6rem; }
+table{ width: 100%; border-collapse: collapse; font-size: 13px; min-width: 620px; }
+caption{ text-align: left; font-family: var(--mono); font-size: 10.5px;
+         letter-spacing: .12em; text-transform: uppercase; color: var(--ink-ghost);
+         padding-bottom: .7rem; }
+th{ text-align: left; font-family: var(--mono); font-weight: 400; font-size: 10px;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--ink-ghost);
+    padding: .5rem .8rem .5rem 0; border-bottom: 1px solid var(--hairline); }
+td{ padding: .55rem .8rem .55rem 0; border-bottom: 1px solid var(--hairline);
+    vertical-align: top; color: var(--ink-dim); }
+td:first-child{ color: var(--ink); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+td.num{ font-family: var(--mono); font-size: 12px; color: var(--ink); white-space: nowrap; }
+.swatch{ display: inline-block; width: 11px; height: 11px; border-radius: 3px;
+         border: 1px solid var(--hairline); vertical-align: -1px; margin-right: .4rem; }
+
+/* ── decisions ──────────────────────────────────────────────────── */
+.dec{ display: grid; gap: 0; margin-top: 1.6rem; border-top: 1px solid var(--hairline); }
+.dec .d{ display: grid; gap: .3rem 1.6rem; padding: 1.1rem 0;
+         border-bottom: 1px solid var(--hairline); }
+@media (min-width: 760px){ .dec .d{ grid-template-columns: 200px 1fr 1fr; } }
+.dec .d h4{ margin: 0; font-size: 13.5px; font-weight: 600; }
+.dec .d p{ font-size: 13px; margin: 0; }
+.dec .d .cost{ color: var(--ink-ghost); }
+.dec .d .cost::before{ content: "Cost · "; font-family: var(--mono); font-size: 10px;
+                       letter-spacing: .1em; text-transform: uppercase; }
+
+/* ── refusals ───────────────────────────────────────────────────── */
+.refuse{ display: grid; gap: .55rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.refuse li{ display: grid; grid-template-columns: 1.2rem 1fr; gap: .5rem;
+            font-size: 13.5px; color: var(--ink-dim); }
+.refuse li.no .m{ color: var(--fault); }
+.refuse li.yes .m{ color: var(--signal); }
+.refuse .m{ font-family: var(--mono); }
+
+footer{ padding-block: 3rem 4rem; color: var(--ink-ghost); font-size: 12.5px; }
+footer p{ color: var(--ink-ghost); }
+
+@media (max-width: 700px){
+  section{ padding-block: 3rem; }
+  header{ padding-block: 3rem 2rem; }
+  :root{ --phone: 288px; }
+  .rail{ gap: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" type="button" id="theme">Dark</button>
+
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Voice IME · the app surface</p>
+  <h1>The settings screen is the whole app, so it should look like an instrument</h1>
+  <p class="lede">
+    There are no keys to design and no feed to scroll. Both surfaces of this app
+    — settings and clipboard — exist to answer one question and then get out of
+    the way. Today they are a stack of form fields. This is a proposal to make
+    them an <strong>instrument panel</strong>: state first, in form; settings second,
+    in rows; and every rare edit one tap deep.
+  </p>
+  <div class="facts">
+    <div>Surfaces<b>two — settings, clipboard</b></div>
+    <div>Today<b>9 blocks · 5 always-open fields</b></div>
+    <div>Proposed<b>2 cards · 9 rows · 1 sheet</b></div>
+    <div>New dependencies<b>none</b></div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<section>
+  <p class="eyebrow">The concept</p>
+  <h2>One verdict, one piece of evidence, one list</h2>
+  <p>
+    The idea comes from what the product actually is: a microphone that either
+    works or does not. So the page opens with a <strong>verdict</strong> — is this
+    your keyboard, and is the floating mic alive — expressed as a rule, a chip and
+    two labelled facts rather than as two paragraphs — with the verdict's hue as a
+    3px rule across the card's top edge, so the state is legible before the text is. Under it sits the
+    <strong>evidence</strong>: the last thing the mic saved, as real text, because
+    “recording” and “I can hear you” are different claims and only the second one
+    is useful. Everything else is a row.
+  </p>
+
+  <div class="rail" style="margin-top:2.4rem">
+
+    <!-- ── settings, ready ── -->
+    <figure>
+      <figcaption>Settings · ready</figcaption>
+      <div class="frame"><div class="screen">
+        <div class="bar"><span class="t">Voice IME</span><span class="dot" style="background:var(--signal)"></span></div>
+
+        <div class="card ok">
+          <div class="railv"></div>
+          <div class="body">
+            <div class="head">
+              <span class="verdict">Ready to dictate</span>
+              <span class="chip">Ready</span>
+            </div>
+            <p class="detail">Voice IME is your selected keyboard. Hold the mic in any app and speak.</p>
+            <div class="hr"></div>
+            <div class="facts2">
+              <div><span class="lbl">Keyboard</span><b class="ok">Selected</b></div>
+              <div><span class="lbl">Floating</span><b class="ok">On</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="evidence">
+          <span class="lbl">Last saved</span>
+          <div class="quote">
+            <div class="rule"></div>
+            <div>
+              <div class="words">“remind me to call the plumber tomorrow morning”</div>
+              <div class="meta">2 min ago · Clipboard history</div>
+            </div>
+          </div>
+          <span class="link">Open clipboard</span>
+        </div>
+
+        <div class="group">
+          <span class="lbl">Dictation</span>
+          <div class="list">
+            <div class="row">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="9.5" y="3.4" width="5" height="10.2" rx="2.5"/><path d="M6.8 10.9v.6a5.2 5.2 0 0010.4 0v-.6M12 16.7V20M9.2 20h5.6"/></svg>
+              <div class="txt"><b>Smart transcription</b><span>Removes filler words, fixes punctuation</span></div>
+              <span class="sw"></span>
+            </div>
+            <div class="row">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2.5" y="5.4" width="19" height="13.2" rx="1.2"/><path d="M6.4 9.6L9.4 12l-3 2.4M12.6 14.4h4.4"/></svg>
+              <div class="txt"><b>Custom instruction</b><span>None</span></div>
+              <span class="chev">›</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="lbl">Connection</span>
+          <div class="list">
+            <div class="row"><div class="txt"><b>API keys</b></div><span class="val set">2 keys</span><span class="chev">›</span></div>
+            <div class="row"><div class="txt"><b>Model</b></div><span class="val set">gemini-3.5-tr…</span><span class="chev">›</span></div>
+            <div class="row"><div class="txt"><b>Endpoint</b></div><span class="val">Default</span><span class="chev">›</span></div>
+            <div class="row">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M20.4 3.6L3.8 10.2l6.6 2.6 2.6 6.6 7.4-15.8z"/></svg>
+              <div class="txt"><b>Test connection</b><span>Heard “testing one two”, key 1 of 2</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="lbl">Extensions</span>
+          <div class="list">
+            <div class="row"><div class="txt"><b>Floating button</b><span>Active over any text field</span></div><span class="chev">›</span></div>
+            <div class="row"><div class="txt"><b>Clipboard history</b><span>On this device only</span></div><span class="sw"></span></div>
+            <div class="row"><div class="txt"><b>Clipboard</b></div><span class="val set">On</span><span class="chev">›</span></div>
+          </div>
+        </div>
+
+        <p class="privacy">Audio goes only to the provider you configured. Keys are encrypted and never leave this device.</p>
+      </div></div>
+    </figure>
+
+    <!-- ── settings, setup ── -->
+    <figure>
+      <figcaption>Settings · first run</figcaption>
+      <div class="frame"><div class="screen">
+        <div class="bar"><span class="t">Voice IME</span><span class="dot" style="background:var(--warn)"></span></div>
+
+        <div class="card">
+          <div class="railv"></div>
+          <div class="body">
+            <div class="head">
+              <span class="verdict">Voice IME isn’t your keyboard</span>
+              <span class="chip">Set up</span>
+            </div>
+            <p class="detail">Turn it on in Android’s keyboard settings, then choose it from the switcher.</p>
+            <div class="hr"></div>
+            <div class="facts2">
+              <div><span class="lbl">Keyboard</span><b class="off">Off</b></div>
+              <div><span class="lbl">Floating</span><b class="off">Off</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="evidence">
+          <span class="lbl">Last saved</span>
+          <p class="detail" style="margin-top:.4rem">Nothing saved yet</p>
+          <p class="detail" style="font-size:10.5px">Transcripts and copied text appear here, on this device only.</p>
+        </div>
+
+        <div class="group">
+          <span class="lbl">Dictation</span>
+          <div class="list">
+            <div class="row">
+              <div class="txt"><b>Smart transcription</b><span>Removes filler words, fixes punctuation</span></div>
+              <span class="sw"></span>
+            </div>
+            <div class="row"><div class="txt"><b>Custom instruction</b><span>None</span></div><span class="chev">›</span></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <span class="lbl">Connection</span>
+          <div class="list">
+            <div class="row"><div class="txt"><b>API keys</b></div><span class="val">Not set</span><span class="chev">›</span></div>
+            <div class="row"><div class="txt"><b>Model</b></div><span class="val">gemini-3.5-tr…</span><span class="chev">›</span></div>
+            <div class="row"><div class="txt"><b>Endpoint</b></div><span class="val">Default</span><span class="chev">›</span></div>
+            <div class="row"><div class="txt"><b>Test connection</b><span>Sends one second of a test tone</span></div></div>
+          </div>
+        </div>
+
+        <div style="padding:0 .7rem .6rem">
+          <div class="btn solid">Open keyboard settings</div>
+        </div>
+        <p class="privacy">The pinned button exists only while there is a blocker it can resolve. Once the keyboard is selected it goes away.</p>
+      </div></div>
+    </figure>
+
+    <!-- ── the sheet ── -->
+    <figure>
+      <figcaption>Any rare edit · one sheet</figcaption>
+      <div class="frame"><div class="screen" style="position:relative;height:566px">
+        <div class="bar"><span class="t">Voice IME</span><span class="dot" style="background:var(--signal)"></span></div>
+        <div class="card ok" style="opacity:.55">
+          <div class="railv"></div>
+          <div class="body">
+            <div class="head"><span class="verdict">Ready to dictate</span><span class="chip">Ready</span></div>
+            <p class="detail">Voice IME is your selected keyboard.</p>
+            <div class="hr"></div>
+            <div class="facts2">
+              <div><span class="lbl">Keyboard</span><b class="ok">Selected</b></div>
+              <div><span class="lbl">Floating</span><b class="ok">On</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <h4>Custom instruction</h4>
+          <div class="sup">Sent with every take.</div>
+          <div class="field">Keep Hinglish as-is, add punctuation, reply in Devanagari.</div>
+          <div class="counter">62 / 2000</div>
+          <div class="btns"><div class="btn solid">Done</div></div>
+        </div>
+      </div></div>
+    </figure>
+
+    <!-- ── clipboard ── -->
+    <figure>
+      <figcaption>Clipboard · entries</figcaption>
+      <div class="frame"><div class="screen">
+        <div class="bar">
+          <span class="chev" style="font-size:15px">‹</span>
+          <div style="flex:1">
+            <div class="t" style="font-size:15px">Clipboard</div>
+            <div class="lbl" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:10px">3 saved items · on this device only</div>
+          </div>
+          <span class="sw"></span>
+        </div>
+
+        <div class="search"><span>Search history</span></div>
+
+        <div class="list" style="margin:0 .7rem">
+          <div class="clip">
+            <div class="mark"></div>
+            <div class="body"><b>Order #4821 is out for delivery, arriving between 2 and 4 pm.</b><span>Just now · Pinned</span></div>
+            <div class="acts">⚲ ⌫</div>
+          </div>
+          <div class="clip">
+            <div class="mark none"></div>
+            <div class="body"><b>Aditi — 98200 41122, call after 6</b><span>18 min ago</span></div>
+            <div class="acts">⚲ ⌫</div>
+          </div>
+          <div class="clip">
+            <div class="mark none"></div>
+            <div class="body"><b>ssh deploy@10.0.4.11 -p 2222</b><span>2 h ago</span></div>
+            <div class="acts">⚲ ⌫</div>
+          </div>
+        </div>
+
+        <div class="foot">
+          <div class="btn ghost">Clear unpinned</div>
+          <div class="btn danger">Clear all history</div>
+        </div>
+      </div></div>
+    </figure>
+
+    <!-- ── clipboard, off ── -->
+    <figure>
+      <figcaption>Clipboard · history off</figcaption>
+      <div class="frame"><div class="screen" style="min-height:430px;display:flex;flex-direction:column">
+        <div class="bar">
+          <span class="chev" style="font-size:15px">‹</span>
+          <div style="flex:1">
+            <div class="t" style="font-size:15px">Clipboard</div>
+            <div class="lbl" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:10px">History is off</div>
+          </div>
+          <span class="sw off"></span>
+        </div>
+        <div class="empty" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+          <div class="big">Clipboard history is off</div>
+          <div class="sub">Turn it on to keep the text you copy and dictate. Nothing leaves this device.</div>
+          <div class="btn solid">Turn on</div>
+        </div>
+      </div></div>
+    </figure>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<section>
+  <p class="eyebrow">Why this shape</p>
+  <h2>Four defects, four answers</h2>
+  <p>
+    None of this is taste. Each item below is something the current build gets
+    wrong in a way a person feels on the first launch.
+  </p>
+
+  <div class="compare">
+    <div class="cmp before">
+      <h3>Today</h3>
+      <ul>
+        <li>Nine blocks in one scroller. Enabling the keyboard sits <b>below three text fields</b>, so the first-run answer needs a scroll.</li>
+        <li>Five fields are permanently on screen although <b>four are set once</b> and never touched again.</li>
+        <li>Saving is a button with a <b>toast</b>: there is no way to tell whether a switch committed or is waiting, and on the clipboard screen the switch committed instantly while the button said Save.</li>
+        <li>The mic is never proven. The only test writes a <b>tone into whatever field you were typing in</b>.</li>
+        <li>Section labels are the same weight and colour as body text, so the structure is <b>read</b>, not seen. Contrast on the tertiary text is <b>2.87:1</b> — below the floor.</li>
+      </ul>
+    </div>
+    <div class="cmp after">
+      <h3>Proposed</h3>
+      <ul>
+        <li>Two live surfaces first: <b>keyboard + floating state</b>, then <b>what the mic last heard</b>.</li>
+        <li>Nine rows, each <b>one line with its value visible</b>, opening one shared sheet for the rare edit.</li>
+        <li><b>No global Save at all.</b> A switch commits on tap; a sheet commits on Done. Nothing is ever half-saved.</li>
+        <li>The test happens <b>in the sheet that shows the answer</b>, and never types into the host app.</li>
+        <li>State is encoded in <b>form</b> — rule, chip, switch, count — and every token clears <b>4.5:1</b> on both grounds it can sit on.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<section>
+  <p class="eyebrow">The material</p>
+  <h2>Paper and ink, and exactly three states</h2>
+  <p>
+    The keyboard already committed to a world: an ink ground, a sand figure, and
+    four hues that mean vibration rather than decorate (ADR 0004, ADR 0011). The
+    app surface is the <strong>light half</strong> of that world — paper and ink —
+    because a settings page is read, and reading wants paper. It keeps the same
+    discipline: a warm-neutral ground, an ink figure, <em>three</em> state hues
+    (ok / attention / fault) and one accent, the warm rule that marks a quote.
+    Nothing here follows the wallpaper: a screen whose job is to report state must
+    not change hue when the wallpaper does.
+  </p>
+  <p>
+    Every ratio below is computed against <strong>both</strong> grounds the token
+    can sit on — the page (<code>app_ground</code>) and a row
+    (<code>app_surface</code>) — because a token that clears one and fails the
+    other fails on half the screen. That rule caught a real defect in this draft:
+    the tertiary text measured 2.87:1 and was replaced.
+  </p>
+
+  <div class="scroll">
+    <table>
+      <caption>Light — ground #F1F1EC, surface #FAFAF6</caption>
+      <thead><tr><th>Token</th><th>Value</th><th>On ground</th><th>On surface</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td>app_ink</td><td><span class="swatch" style="background:#14161A"></span>#14161A</td><td class="num">16.0</td><td class="num">17.3</td><td>figure, primary text</td></tr>
+        <tr><td>app_ink_dim</td><td><span class="swatch" style="background:#5B5F66"></span>#5B5F66</td><td class="num">5.7</td><td class="num">6.1</td><td>supporting text</td></tr>
+        <tr><td>app_ink_ghost</td><td><span class="swatch" style="background:#6A6E75"></span>#6A6E75</td><td class="num">4.5</td><td class="num">4.9</td><td>age, privacy note, chevrons</td></tr>
+        <tr><td>app_signal</td><td><span class="swatch" style="background:#0C6B5C"></span>#0C6B5C</td><td class="num">5.7</td><td class="num">6.1</td><td>ok — selected, on, passed</td></tr>
+        <tr><td>app_warn</td><td><span class="swatch" style="background:#8A5200"></span>#8A5200</td><td class="num">5.6</td><td class="num">6.1</td><td>attention — one step left</td></tr>
+        <tr><td>app_fault</td><td><span class="swatch" style="background:#A3301A"></span>#A3301A</td><td class="num">6.2</td><td class="num">6.7</td><td>fault, destructive</td></tr>
+        <tr><td>app_rule</td><td><span class="swatch" style="background:#8A6A32"></span>#8A6A32</td><td class="num">4.4</td><td class="num">4.8</td><td>the one accent — a quote, a pin</td></tr>
+        <tr><td>app_hairline</td><td><span class="swatch" style="background:#DCDCD3"></span>#DCDCD3</td><td class="num">1.2</td><td class="num">1.3</td><td>structure only, never text</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="scroll">
+    <table>
+      <caption>Dark — ground #0D0F12, surface #15181C</caption>
+      <thead><tr><th>Token</th><th>Value</th><th>On ground</th><th>On surface</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr><td>app_ink</td><td><span class="swatch" style="background:#ECECE4"></span>#ECECE4</td><td class="num">16.2</td><td class="num">15.0</td><td>figure, primary text</td></tr>
+        <tr><td>app_ink_dim</td><td><span class="swatch" style="background:#9BA1A8"></span>#9BA1A8</td><td class="num">7.4</td><td class="num">6.8</td><td>supporting text</td></tr>
+        <tr><td>app_ink_ghost</td><td><span class="swatch" style="background:#828991"></span>#828991</td><td class="num">5.4</td><td class="num">5.0</td><td>age, privacy note, chevrons</td></tr>
+        <tr><td>app_signal</td><td><span class="swatch" style="background:#5CE0C4"></span>#5CE0C4</td><td class="num">11.8</td><td class="num">11.0</td><td>ok</td></tr>
+        <tr><td>app_warn</td><td><span class="swatch" style="background:#FFC466"></span>#FFC466</td><td class="num">12.2</td><td class="num">11.3</td><td>attention</td></tr>
+        <tr><td>app_fault</td><td><span class="swatch" style="background:#FF8266"></span>#FF8266</td><td class="num">7.9</td><td class="num">7.3</td><td>fault, destructive</td></tr>
+        <tr><td>app_rule</td><td><span class="swatch" style="background:#C8A46A"></span>#C8A46A</td><td class="num">8.2</td><td class="num">7.6</td><td>the one accent</td></tr>
+        <tr><td>app_hairline</td><td><span class="swatch" style="background:#272C32"></span>#272C32</td><td class="num">1.4</td><td class="num">1.3</td><td>structure only</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="margin-top:1.2rem;font-size:13px">
+    Two dark values are deliberately not the light values inverted: teal at
+    <code>#0C6B5C</code> becomes a lamp <code>#5CE0C4</code>, and the accent
+    becomes sand. A pigment on black is a hole; a lamp on paper is a smudge. That
+    is the same lesson ADR 0011 learned for the keyboard.
+  </p>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<section>
+  <p class="eyebrow">The choices</p>
+  <h2>Each one, and what it costs</h2>
+  <div class="dec">
+    <div class="d">
+      <h4>Status card first</h4>
+      <p>Two facts decide whether the app works at all — is the keyboard selected, is the floating service alive. Both were text, three blocks down.</p>
+      <p class="cost">It is the tallest element and pushes setup below the fold on a small phone. Worth it because these are the first-run blockers.</p>
+    </div>
+    <div class="d">
+      <h4>“Last saved” as evidence</h4>
+      <p>A green dot says “configured”; a line of real transcript says “it can hear me”, which is the failure people actually hit.</p>
+      <p class="cost">It reads the clipboard store, so it shows nothing until history is on. That is honest, but it means a user who has never enabled history gets a second empty state on the first screen.</p>
+    </div>
+    <div class="d">
+      <h4>No global Save</h4>
+      <p>Buttons that are always enabled teach people to tap them to find out whether anything happened, and a form’s Save makes every control above it provisional.</p>
+      <p class="cost">The custom prompt now writes on every keystroke, because <code>SettingsStore</code> caps it at 2,000 characters and a Done-time write would silently drop the tail. One setting does not batch anymore.</p>
+    </div>
+    <div class="d">
+      <h4>One sheet, five editors</h4>
+      <p>Five one-off screens would drift: five sets of spacing, five chances to forget the obscured-tap guard on the key field.</p>
+      <p class="cost">The sheet chrome has to carry every case — a field, a paragraph, a result — in one layout with visibility toggles.</p>
+    </div>
+    <div class="d">
+      <h4>Rows carry their value</h4>
+      <p>The old screen answered “is my key set?” only by scrolling to a password field and remembering whether it looked filled.</p>
+      <p class="cost">A model id has to middle-ellipsise. That is a compromise, not an improvement.</p>
+    </div>
+    <div class="d">
+      <h4>A hand-drawn switch</h4>
+      <p><code>MaterialSwitch</code> is 52 × 32dp with a 40dp halo and derives from theme component tokens. On a 72dp row it becomes the tallest thing on the screen, and the eye goes to the control instead of the label.</p>
+      <p class="cost">About 90 lines of view code to own, and it is not a Material component, so it has to hold its own accessibility contract. The row announces state, not the switch.</p>
+    </div>
+    <div class="d">
+      <h4>One inset owner per node</h4>
+      <p>targetSdk 35 is edge-to-edge on Android 15+, and the window no longer resizes for the keyboard. One listener applies <code>max(systemBars, ime)</code>; no <code>fitsSystemWindows</code> anywhere.</p>
+      <p class="cost">Every full-screen surface in this app must now state its own insets. Nothing is inherited.</p>
+    </div>
+    <div class="d">
+      <h4>Fixed colour, no wallpaper</h4>
+      <p>A surface that reports state must not change hue with the wallpaper, and the keyboard already rejected it (ADR 0004).</p>
+      <p class="cost">Material You users will notice the settings page no longer matches their theme. That is the point, and it is worth being honest that some will read it as a regression.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<section>
+  <p class="eyebrow">Scope</p>
+  <h2>What this keeps, and what it refuses</h2>
+  <p>
+    The request was for something professional and minimal that does not load the
+    app with machinery. That rules out more than it rules in, so the refusals are
+    the design.
+  </p>
+  <ul class="refuse">
+    <li class="yes"><span class="m">✓</span><span>Framework views, framework animation, and <strong>zero new dependencies</strong>. The build file is untouched.</span></li>
+    <li class="yes"><span class="m">✓</span><span><code>FLAG_SECURE</code>, the obscured-tap guard, the data-sensitivity flag and every privacy invariant exactly as they are.</span></li>
+    <li class="yes"><span class="m">✓</span><span>The keyboard itself. The IME is a separate window under the system input-method theme; this change does not touch <code>ime_voice_view.xml</code> or the NODAL plate.</span></li>
+    <li class="yes"><span class="m">✓</span><span>The hard-won copy — the Samsung battery warnings, the accessibility disclosure — moved into the sheets that need it rather than deleted.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not Compose.</strong> Rewriting two activities to get a type scale is the heaviest possible reading of “make it look better”.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not Material 3 Expressive.</strong> It wants library 1.14 and a toolchain bump for two screens; the segmented-list shape also adds noise to rows, which is where Material’s own guidance says not to use it.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not an onboarding flow.</strong> No wizard, no carousel, no first-run tour. The status card <em>is</em> the onboarding, and it disappears into “Ready to dictate” when there is nothing to do.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a dashboard.</strong> No usage charts, no accounts, no streaks. Nothing here needs a store beyond the two that already exist.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a new data source.</strong> “Last saved” reads the clipboard store that already exists; history stays one store with one retention rule and one erase.</span></li>
+  </ul>
+</section>
+
+
+<section>
+  <h2>One column, and it stops</h2>
+  <p>
+    "Make it tablet responsive" describes a failure much more specific than it
+    sounds. Google's own large-screen guidance names it: the problem on a tablet is
+    almost never <em>too few columns</em>, it is <strong>one column stretched until
+    it stops being readable</strong>. A settings row 1,000dp wide puts its label at
+    the far left and its switch at the far right, a hand's width from the thing it
+    explains. The gesture distance is the bug, not the aesthetics.
+  </p>
+  <p>
+    So the surface does not become two panes. It has one column of content, and
+    that column gets a <strong>width</strong>, centred, on every size. Three tiers,
+    one axis:
+  </p>
+  <table>
+    <thead><tr><th>Tier</th><th>Qualifier</th><th>Column</th><th>Gutter</th><th>Row</th></tr></thead>
+    <tbody>
+      <tr><td>Phone</td><td><code>values/</code></td><td>720dp <span class="dim">(never reached)</span></td><td>16dp</td><td>56 / 72dp</td></tr>
+      <tr><td>Tablet portrait</td><td><code>values-sw600dp/</code></td><td>680dp</td><td>24dp</td><td>64 / 80dp</td></tr>
+      <tr><td>Large tablet</td><td><code>values-sw720dp/</code></td><td>720dp</td><td>32dp</td><td>68 / 84dp</td></tr>
+    </tbody>
+  </table>
+  <p class="dim">
+    Material's breakpoints are compact &lt;600, medium 600–839, expanded
+    ≥840. This app uses two of that vocabulary's cut points and one extra: 720dp
+    is where a 10" tablet's <em>smallest</em> width lands, and it is where the type
+    scale and row heights stop growing. The 840dp figure is deliberately unused —
+    see below.
+  </p>
+
+  <h3>Why the cap is a spacer and not a maxWidth</h3>
+  <p>
+    <code>android:maxWidth</code> exists only on <code>TextView</code> and
+    <code>ImageView</code>. <code>View</code> declares no such field, and
+    <code>LinearLayout.onMeasure</code> computes its own local
+    <code>maxWidth</code> from its widest child and never reads the attribute.
+    <code>aapt2</code> accepts it on any view, so a <code>maxWidth</code> on a
+    column <strong>compiles, inflates and is silently ignored</strong> — the worst
+    possible outcome for a cap, because it looks implemented in the XML, in review,
+    and in a screenshot taken on a phone.
+  </p>
+  <p>
+    The mechanism that works is a fixed-width column flanked by two equal-weight
+    spacers. <code>layout_gravity="center"</code> is not a substitute either: it
+    centres a child at its measured width, and a child with
+    <code>layout_width="match_parent"</code> measures to the parent and fills it.
+    Equal weights split the remainder exactly, so the column is centred by
+    construction. A gate now fails the build on <code>maxWidth</code> anywhere it
+    would be ignored.
+  </p>
+
+  <h3>Why one qualifier family, not two</h3>
+  <p>
+    The first attempt also added <code>values-w840dp</code> — "window at least
+    840dp wide: tablet landscape, unfolded foldable, a desktop window" — because
+    that is the case where the sheet should stop being a bottom sheet. Eight
+    dimensions then existed in <em>both</em> <code>values-sw600dp</code> and
+    <code>values-w840dp</code>, and those are <strong>different qualifier types
+    that both match one window</strong>. Which wins is decided by qualifier
+    precedence, not by "larger number is more specific", and it does not behave the
+    same way for smallest-width as for available-width.
+  </p>
+  <p>
+    A value that silently resolves to the wrong tier is invisible to the compiler,
+    to every test that runs at one size, and to a screenshot taken on one device.
+    The folder is deleted. There is exactly one axis — <code>sw</code> — and
+    everything needing the <em>window's</em> width (the sheet's floating
+    presentation) is decided in code from
+    <code>Resources.getConfiguration().screenWidthDp</code>. The gate fails on any
+    dimension defined across both families.
+  </p>
+
+  <h3>What actually changes per tier</h3>
+  <ul class="refuse">
+    <li class="yes"><span class="m">✓</span><span><strong>Rows get taller</strong> (56→68dp) and type grows one step. A tablet is held further away, and 13sp supporting text at arm's length is a squint.</span></li>
+    <li class="yes"><span class="m">✓</span><span><strong>The sheet becomes a floating panel.</strong> Capped at 560dp, inset 24dp, rounded on all four corners instead of two — because it no longer touches the edge that justified the square ones.</span></li>
+    <li class="yes"><span class="m">✓</span><span><strong>The clipboard list stops at the same width</strong> as the settings column. Pin and delete stay within thumb reach of the text they belong to.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a navigation rail.</strong> There are two screens and one is reached from a row. A rail for two destinations is chrome pretending to be structure.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a two-pane list–detail.</strong> Material says to limit two panes for low-density content such as a settings screen, and the clipboard's "detail" is the text already visible in the row.</span></li>
+    <li class="no"><span class="m">✕</span><span><strong>Not a second layout file.</strong> No <code>layout-sw600dp/</code>. Duplicating two 600-line layouts to change eleven numbers is how the two drift apart.</span></li>
+  </ul>
+
+  <h3>The trap: <code>configChanges</code> defeats layout switching</h3>
+  <p>
+    Both activities declare <code>android:configChanges="screenSize|orientation|…"</code>.
+    That tells Android to call <code>onConfigurationChanged()</code> instead of
+    recreating the activity — and the already-inflated view tree stays exactly as
+    it was. Resource <em>values</em> re-resolve in several places because
+    <code>Resources</code> is updated in place, but a <strong>layout-qualified
+    folder would never load</strong>.
+  </p>
+  <p>
+    That is the reason this change is values-only, and it is also why
+    <code>SettingsActivity</code> now overrides
+    <code>onConfigurationChanged()</code> to re-apply the sheet's shape and
+    re-render: those two read dimensions at bind time, and a phone rotated to
+    landscape is a breakpoint crossing that no activity recreation will announce.
+    A gate fails on a <code>layout-*</code> folder appearing beside that flag.
+  </p>
+</section>
+
+<footer>
+  <p>
+    Static concept — no live data and no stored state. Colours are copied from
+    <code>res/values/colors.xml</code> and <code>res/values-night/colors.xml</code>,
+    and every ratio on this page was computed from those hex values (WCAG relative
+    luminance) rather than estimated. Copy is the shipped copy in
+    <code>res/values/strings.xml</code>; the screens it is drawn against are
+    <code>activity_settings.xml</code>, <code>activity_clipboard_history.xml</code>
+    and <code>sheet_app.xml</code>. Times, keys count and model names in the mockups
+    are examples.
+  </p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? 'Light' : 'Dark';
+  }
+  btn.addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', 'dark');
+    paint();
+  });
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    root.setAttribute('data-theme', 'dark');
+  }
+  paint();
+})();
+</script>
+</body>
+</html>

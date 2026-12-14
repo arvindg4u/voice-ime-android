@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bottom sheet used for every one-off edit (API keys, model, prompt, the
+     connection test). Top corners only: the sheet is anchored to the window edge,
+     so a bottom radius would be an edge that does not exist. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/app_ground" />
+    <corners
+        android:topLeftRadius="28dp"
+        android:topRightRadius="28dp" />
+</shape>
