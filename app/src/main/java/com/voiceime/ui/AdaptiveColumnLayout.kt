@@ -3,6 +3,7 @@ package com.voiceime.ui
 import android.content.Context
 import android.util.AttributeSet
 import android.view.ViewGroup
+import com.voiceime.R
 import com.voiceime.WindowSizeClassPolicy
 
 /**
@@ -36,6 +37,17 @@ class AdaptiveColumnLayout @JvmOverloads constructor(
                 requestLayout()
             }
         }
+
+    init {
+        val attrsArray = context.obtainStyledAttributes(attrs, R.styleable.AdaptiveColumnLayout)
+        try {
+            if (attrsArray.getInt(R.styleable.AdaptiveColumnLayout_adaptiveMode, 0) == 1) {
+                mode = Mode.SHEET
+            }
+        } finally {
+            attrsArray.recycle()
+        }
+    }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val widthMode = MeasureSpec.getMode(widthMeasureSpec)

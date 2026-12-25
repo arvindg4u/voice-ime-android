@@ -18,6 +18,7 @@
      without losing the typed text, which for an API key is the whole value.
      ══════════════════════════════════════════════════════════════════════ -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/sheetRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -43,7 +44,8 @@
         android:id="@+id/sheetHost"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom">
+        android:layout_gravity="bottom"
+        app:adaptiveMode="sheet">
 
     <LinearLayout
         android:id="@+id/sheetPanel"

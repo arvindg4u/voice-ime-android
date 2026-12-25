@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AdaptiveColumnLayout: content = reading column cap, sheet = sheet panel
+         (full width on compact, floating/capped from medium up). -->
+    <declare-styleable name="AdaptiveColumnLayout">
+        <attr name="adaptiveMode" format="enum">
+            <enum name="content" value="0" />
+            <enum name="sheet" value="1" />
+        </attr>
+    </declare-styleable>
+</resources>

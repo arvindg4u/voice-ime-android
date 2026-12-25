@@ -207,7 +207,6 @@ class SettingsActivity : AppCompatActivity() {
 
         sheetRoot = findViewById(R.id.sheetRoot)
         sheetHost = findViewById(R.id.sheetHost)
-        sheetHost.mode = AdaptiveColumnLayout.Mode.SHEET
         sheetPanel = findViewById(R.id.sheetPanel)
         sheetTitle = findViewById(R.id.sheetTitle)
         sheetSupport = findViewById(R.id.sheetSupport)
