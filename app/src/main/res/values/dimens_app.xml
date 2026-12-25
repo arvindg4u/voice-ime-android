@@ -14,31 +14,10 @@
     <!-- Page geometry. `inset-2` is M3's 16dp gutter, `inset-6` its 24dp group gap. -->
     <dimen name="app_gutter">16dp</dimen>
 
-    <!-- THE READING COLUMN IS CAPPED, at every size.
-         Google's large-screen guidance is explicit that the failure mode on a
-         tablet is not "too few columns" but "one column stretched to 12 inches":
-         body text past ~80 characters stops being scannable, and a settings row
-         1,000dp wide puts its label and its switch a hand's width apart. M3 says
-         to constrain body content and centre it, and to spend the extra width on
-         panes rather than on a wider line.
+    <!-- The reading-column cap and the sheet geometry are computed per WINDOW
+         size class in WindowSizeClassPolicy and applied by AdaptiveColumnLayout;
+         they are not dimensions any more (see ADR 0015). -->
 
-         720dp is deliberately not a round 840: the cap has to be reachable while
-         the window is still DISPLAYING one column, or the cap never does anything.
-         At sw600dp the window is 600-839dp, so a 720dp cap bites in the upper
-         half of that range and everywhere above it.
-
-         Phones never reach it: 720dp is wider than any phone's portrait window. -->
-    <dimen name="app_content_max_width">720dp</dimen>
-
-    <!-- What is left of the column after the cap, on a wide window. `wrap_content`
-         would size the column to its widest child, and the dividers span
-         match_parent, so it must be 0dp + weight 1 + maxWidth instead. -->
-    <dimen name="app_content_column_width">0dp</dimen>
-
-    <!-- Alignment of the centred column. A LinearLayout has no "centre this child
-         horizontally" for a vertical column, so the column is wrapped in a
-         horizontal FrameLayout whose gravity does the centring. -->
-    <integer name="app_column_gravity">1</integer>
     <dimen name="app_group_gap">24dp</dimen>
     <dimen name="app_group_gap_small">8dp</dimen>
 
@@ -84,23 +63,8 @@
     <!-- Buttons. Full-width in a sheet footer, 44dp tall, radius 12dp. -->
     <dimen name="app_button_height">44dp</dimen>
 
-    <!-- The sheet is a bottom sheet on a phone and a floating panel on anything
-         wider. Google's large-screen guidance is explicit that a modal must not
-         fill the display, and that full-width fields and buttons get constrained;
-         a 1,200dp-wide "Paste your API keys" box is the canonical example of what
-         goes wrong when they are not. 560dp is the width at which a sheet still
-         reads as a sheet. -->
-    <dimen name="app_sheet_max_width">560dp</dimen>
-
-    <!-- How far the sheet is inset when it floats. Zero is not a dimension here:
-         a narrow window simply uses no margin, and applySheetShape() writes that
-         directly rather than looking up a 0dp token whose only job would be to
-         mean "no". app_sheet_float_min_width is the window width at which the
-         sheet stops being a bottom sheet. Both are in code because this is a
-         function of the WINDOW's width, and the resource axis here is the
-         device's smallest width — see values-sw720dp/dimens_app.xml. -->
-    <dimen name="app_sheet_float_margin">24dp</dimen>
-    <dimen name="app_sheet_float_min_width">600dp</dimen>
+    <!-- The sheet's inner padding; its max width (560dp), floating margins and
+         bottom-vs-floating decision live in WindowSizeClassPolicy. -->
     <dimen name="app_button_radius">12dp</dimen>
 
     <!-- Bottom action bar + scroll breathing room under it. -->

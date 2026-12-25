@@ -29,7 +29,6 @@
      express "wider than" without inviting exactly the ambiguity above. -->
 <resources>
     <dimen name="app_gutter">32dp</dimen>
-    <dimen name="app_content_max_width">720dp</dimen>
     <dimen name="app_card_padding">24dp</dimen>
     <dimen name="app_group_gap">40dp</dimen>
     <dimen name="app_bar_height">76dp</dimen>

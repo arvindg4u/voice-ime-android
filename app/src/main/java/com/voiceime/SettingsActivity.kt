@@ -31,6 +31,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.voiceime.ui.AdaptiveColumnLayout
 import com.voiceime.ui.SwitchView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,6 +77,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var root: View
     private lateinit var appBar: View
     private lateinit var columnHost: View
+    private lateinit var appColumn: View
     private lateinit var scroller: View
     private lateinit var actionBar: View
     private lateinit var actionBarButton: TextView
@@ -90,6 +92,7 @@ class SettingsActivity : AppCompatActivity() {
 
     // ── sheet ────────────────────────────────────────────────────────────
     private lateinit var sheetRoot: View
+    private lateinit var sheetHost: AdaptiveColumnLayout
     private lateinit var sheetPanel: View
     private lateinit var sheetTitle: TextView
     private lateinit var sheetSupport: TextView
@@ -153,22 +156,23 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     /**
-     * `android:configChanges` includes `screenSize` and `orientation`, so this
-     * activity is NOT recreated when the window crosses a breakpoint — a phone
-     * rotated to landscape, a tablet entering split screen, a foldable opened. On
-     * those transitions Android re-resolves every resource the activity reads
-     * lazily afterwards, but the ones captured at bind time keep the old
-     * configuration's values.
+     * `android:configChanges` includes `screenSize`, `smallestScreenSize` and
+     * `orientation`, so this activity is NOT recreated when the window crosses a
+     * size-class boundary — a phone rotated to landscape, a tablet entering split
+     * screen, a foldable opened, a desktop window dragged. Android updates the
+     * Resources configuration in place and calls this method instead.
      *
-     * Two things are re-resolved here, both cheap and both visible if stale: the
-     * sheet's panel-vs-sheet shape, and every value render() writes, because the
-     * status card's spacing is read from a dimension at render time. Nothing else
-     * in this screen caches a dimension — the rest are read by the layout system,
-     * which does handle the change.
+     * Re-applied here: the sheet's width class (floating vs bottom, and its
+     * background), the page chrome through the inset listener (gutter and sheet
+     * margins are re-read from the new configuration), and render()'s values.
+     * The columns and the sheet panel themselves are measured live by
+     * [AdaptiveColumnLayout], so they need no callback to follow the window.
      */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         applySheetShape()
+        ViewCompat.requestApplyInsets(root)
+        root.requestLayout()
         render()
     }
 
@@ -188,6 +192,7 @@ class SettingsActivity : AppCompatActivity() {
         root = findViewById(R.id.appRoot)
         appBar = findViewById(R.id.appBar)
         columnHost = findViewById(R.id.appColumnHost)
+        appColumn = findViewById(R.id.appColumn)
         scroller = findViewById(R.id.appScroll)
         actionBar = findViewById(R.id.actionBar)
         actionBarButton = findViewById(R.id.actionBarButton)
@@ -201,6 +206,8 @@ class SettingsActivity : AppCompatActivity() {
         appBarDot = findViewById(R.id.appBarDot)
 
         sheetRoot = findViewById(R.id.sheetRoot)
+        sheetHost = findViewById(R.id.sheetHost)
+        sheetHost.mode = AdaptiveColumnLayout.Mode.SHEET
         sheetPanel = findViewById(R.id.sheetPanel)
         sheetTitle = findViewById(R.id.sheetTitle)
         sheetSupport = findViewById(R.id.sheetSupport)
@@ -243,32 +250,61 @@ class SettingsActivity : AppCompatActivity() {
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val underBars = maxOf(bars.bottom, ime.bottom)
 
+            val config = resources.configuration
+            val density = resources.displayMetrics.density
+            val size = WindowSizeClassPolicy.of(
+                config.screenWidthDp.toFloat(),
+                config.screenHeightDp.toFloat(),
+            )
+            val gutter = resources.getDimensionPixelSize(R.dimen.app_gutter)
+            val floating = WindowSizeClassPolicy.sheetFloating(size.width)
+            val sheetMargin = if (floating) {
+                (WindowSizeClassPolicy.sheetMarginDp(size.height) * density).toInt()
+            } else {
+                0
+            }
+
             // The app BAR owns the status-bar inset, not the page: the bar is
             // above the scroller, and giving the page the inset would leave the
             // title sitting under the clock. A fixed-height M3 app bar takes its
             // inset as padding rather than by growing.
             appBar.updatePadding(
-                left = dp(16) + bars.left,
-                right = dp(16) + bars.right,
+                left = gutter + bars.left,
+                right = gutter + bars.right,
                 top = bars.top,
             )
             // CUTOUT AND BARS GO ON THE HOST, NOT THE COLUMN.
             //
-            // The column carries its own gutter and its own width cap, set in the
-            // layout. Padding it from the outside as well would double the gutter,
-            // and the column has a FIXED width, so external padding would push the
-            // centred column off centre rather than narrowing it. The host is full
-            // width, so it is where the notch in landscape belongs; the column then
-            // centres itself inside whatever the host leaves.
+            // The column carries its own gutter, and AdaptiveColumnLayout
+            // measures it to min(available, cap) from the window's size class.
+            // External padding on the host narrows the available width without
+            // pushing the centred column off centre, so the notch in landscape
+            // belongs to the host. The column keeps its own gutter and the
+            // window-class width cap.
             columnHost.updatePadding(left = bars.left, right = bars.right)
+            appColumn.updatePadding(
+                left = gutter,
+                right = gutter,
+                top = resources.getDimensionPixelSize(R.dimen.app_group_gap_small),
+                bottom = resources.getDimensionPixelSize(R.dimen.app_scroll_bottom_inset),
+            )
             actionBar.updatePadding(
-                left = dp(16) + bars.left,
-                right = dp(16) + bars.right,
+                left = gutter + bars.left,
+                right = gutter + bars.right,
                 bottom = dp(10) + underBars,
             )
+            // The sheet host owns the bars and, when floating, the margin around
+            // the panel; the panel then never touches the edge it no longer
+            // shares with the window.
+            sheetHost.updatePadding(
+                left = bars.left,
+                right = bars.right,
+                top = sheetMargin,
+                bottom = sheetMargin,
+            )
             sheetPanel.updatePadding(
-                left = dp(20) + bars.left,
-                right = dp(20) + bars.right,
+                left = dp(20),
+                right = dp(20),
                 bottom = dp(18) + underBars,
             )
             insets
@@ -611,38 +647,27 @@ class SettingsActivity : AppCompatActivity() {
     /**
      * Whether the sheet is pinned to the window edge or floats above it.
      *
-     * Decided from the WINDOW's width, in code, on purpose. This is a function of
-     * how wide the app currently is — a phone in landscape is a wide window and
-     * should float — and the resource axis this app uses is *smallest width*,
-     * which cannot express "wider than" without a second qualifier family. Two
-     * families were tried and deleted: eight values were defined in both an
-     * sw-folder and a w-folder, and which of two matching folders wins is a
-     * precedence rule that silently produced the wrong tier. See
-     * values-sw720dp/dimens_app.xml.
+     * Decided from the WINDOW's size class, in code, on purpose. Horizontal
+     * geometry is a function of how wide the app window currently is — a phone
+     * in landscape is a medium window and floats — while the resource
+     * axis this app uses is *smallest width*. Two qualifier families were tried
+     * and deleted: eight values were defined in both an sw-folder and a w-folder,
+     * and which of two matching folders wins is a precedence rule that silently
+     * produced the wrong tier (LEARNINGS 43).
      *
-     * The margin the panel is inset by comes from resources either way, so the
-     * drawable and the geometry cannot disagree — the test is only on which
-     * branch, and both branches differ by one dimension lookup.
+     * Width and margins themselves are measured by [AdaptiveColumnLayout] in
+     * SHEET mode; this only selects the panel's shape (all-corners floating vs
+     * top-rounded bottom sheet). The inset listener applies the matching margin
+     * to the sheet host.
      */
     private fun applySheetShape() {
-        val minWidth = resources.getDimensionPixelSize(R.dimen.app_sheet_float_min_width)
-        val windowWidth = resources.configuration.screenWidthDp * resources.displayMetrics.density
-        val floating = windowWidth >= minWidth
-        val margin = if (floating) {
-            resources.getDimensionPixelSize(R.dimen.app_sheet_float_margin)
-        } else {
-            0
-        }
+        val widthClass = WindowSizeClassPolicy.widthClass(
+            resources.configuration.screenWidthDp.toFloat(),
+        )
+        val floating = WindowSizeClassPolicy.sheetFloating(widthClass)
         sheetPanel.setBackgroundResource(
             if (floating) R.drawable.bg_sheet_float else R.drawable.bg_sheet,
         )
-        val lp = sheetPanel.layoutParams as ViewGroup.MarginLayoutParams
-        // Only reassign when it actually changes: setLayoutParams() requests a
-        // layout pass, and this runs on every configuration change.
-        if (lp.leftMargin != margin || lp.rightMargin != margin || lp.bottomMargin != margin) {
-            lp.setMargins(margin, lp.topMargin, margin, margin)
-            sheetPanel.layoutParams = lp
-        }
     }
 
     /**

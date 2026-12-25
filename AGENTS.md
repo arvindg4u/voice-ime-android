@@ -42,7 +42,7 @@ an environment failure as a code failure.
   Use MockK/Mockito only to isolate network or hardware; `MockWebServer` for
   `LlmClient`. `unitTests.isReturnDefaultValues` and `isIncludeAndroidResources`
   are already enabled.
-- Baseline: 263 `@Test` methods across 19 files (`LlmClientTest` is the
+- Baseline: 274 `@Test` methods across 20 files (`LlmClientTest` is the
   largest, 60). Recount with `grep -rc '@Test' app/src/test/java/com/voiceime/*.kt`;
   this number rots silently like every other count in prose. `NodalPlateView` is
   intentionally not unit-tested — its maths
@@ -134,14 +134,24 @@ have no Android imports, so their maths can be executed directly. Everything els
 | Runs locally | Needs CI (JDK 17 + platform-35) |
 | --- | --- |
 | `make check` — docs + contrast + surface gates, stdlib Python | Kotlin compilation of all of `app/src/main` |
-| `NodalModePolicyTest`, `ImeLayoutPolicyTest` (pure JVM) | `aapt2` resource linking of every `res/values*/` edit |
+| `NodalModePolicyTest`, `ImeLayoutPolicyTest`, `WindowSizeClassPolicyTest` (pure JVM) | `aapt2` resource linking of every `res/values*/` edit |
 | standing-alone harnesses for policy maths | anything needing `Context`, `Canvas`, or a device |
 
-**Responsive.** One content column with a fixed width and two equal-weight spacers —
-never `android:maxWidth`, which only `TextView` and `ImageView` read (LEARNINGS 42).
-One qualifier family, `sw` (LEARNINGS 43); a decision that needs the *window's*
-width is made in code. Values-only: `android:configChanges` includes `screenSize`,
-so a `layout-*` folder would never load.
+**Responsive.** Window size classes drive the app surface's geometry —
+`WindowSizeClassPolicy` (pure, JVM-tested) holds the official width/height
+breakpoints, the reading-column cap per width class (compact: no cap; medium
+680dp, expanded 720dp, large 840dp, extra-large 960dp) and the sheet's
+bottom-vs-floating width/margin rules. Columns and the sheet panel are
+`com.voiceime.ui.AdaptiveColumnLayout` children, measured to
+`min(available, cap)` and centred on every measure pass — never a fixed-width
+column (it overflows a narrow window; ADR 0015, LEARNINGS 46) and never
+`android:maxWidth` (ignored on view groups; LEARNINGS 42). The sheet body sits
+in a `ScrollView` so compact height (phone landscape, short desktop windows)
+scrolls. One qualifier family, `sw`, still owns type/spacing tiers (LEARNINGS
+43); width-class decisions are made in code from the window's configuration.
+Both activities re-request insets and re-apply chrome on
+`onConfigurationChanged`. Values-only: `android:configChanges` includes
+`screenSize`, so a `layout-*` folder would never load.
 | `tools/check_contrast.py` — WCAG ratios of every `app_*` token | `AppSurfaceLayoutTest` — real layout inflation |
 
 The three standalone gates are not the old single docs gate. `check_contrast.py` computes the

@@ -126,19 +126,18 @@
 
     <!-- ══ the list ═══════════════════════════════════════════════════════ -->
     <!-- The list and its empty state share one capped, centred column — the same
-         mechanism the settings page uses. Without it a tablet draws a 1,000dp row
-         with its text at the far left and its pin and delete at the far right:
-         the problem is the gesture distance, not the look. -->
-    <LinearLayout
-        style="@style/Widget.VoiceIme.Column.Host"
+         AdaptiveColumnLayout the settings page uses. Without it a tablet draws a
+         1,000dp row with its text at the far left and its pin and delete at the
+         far right; and a fixed width would overflow a phone. -->
+    <com.voiceime.ui.AdaptiveColumnLayout
+        android:id="@+id/clipListHost"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
         android:layout_weight="1">
 
-        <View style="@style/Widget.VoiceIme.Column.Spacer" />
-
         <FrameLayout
-            style="@style/Widget.VoiceIme.Column"
+            android:layout_width="match_parent"
             android:layout_height="match_parent">
 
         <ListView
@@ -201,9 +200,7 @@
                 android:visibility="gone" />
         </LinearLayout>
         </FrameLayout>
-
-        <View style="@style/Widget.VoiceIme.Column.Spacer" />
-    </LinearLayout>
+    </com.voiceime.ui.AdaptiveColumnLayout>
 
     <!-- ══ the footer — destructive actions, quiet, and never in the list ══ -->
     <LinearLayout

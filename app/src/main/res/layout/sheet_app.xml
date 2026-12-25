@@ -35,21 +35,20 @@
         android:background="@drawable/bg_sheet_scrim" />
 
     <!-- The panel. Rounded at the top only: the bottom edge is the window's. -->
-    <!-- Capped and centred horizontally with the same spacer mechanism as the
-         page columns (maxWidth is a TextView attribute and does nothing on a
-         LinearLayout). On a phone the cap never binds and this is a plain bottom
-         sheet pinned to the window's bottom edge; on a wider window it becomes a
-         floating panel, inset from that edge, rounded on all four corners. -->
-    <LinearLayout
-        style="@style/Widget.VoiceIme.Column.Host"
+    <!-- Sized and centred by AdaptiveColumnLayout in SHEET mode: full width as
+         a bottom sheet on a compact window, floating and capped (560dp) from
+         medium up. On a wide window the activity pads the host by the sheet
+         margin, so the panel never touches the edge it no longer shares. -->
+    <com.voiceime.ui.AdaptiveColumnLayout
+        android:id="@+id/sheetHost"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom">
-
-        <View style="@style/Widget.VoiceIme.Column.Spacer" />
 
     <LinearLayout
         android:id="@+id/sheetPanel"
         style="@style/Widget.VoiceIme.SheetPanel"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_sheet"
         android:orientation="vertical"
@@ -67,6 +66,20 @@
             android:layout_marginBottom="18dp"
             android:background="@drawable/bg_chip"
             android:backgroundTint="@color/app_hairline" />
+
+        <!-- The sheet's body scrolls when the window is short (phone landscape,
+             split-screen, a free desktop window dragged short): the panel is
+             capped by the parent's AT_MOST height and this ScrollView keeps every
+             field and the Done row reachable. -->
+        <ScrollView
+            android:id="@+id/sheetScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
         <TextView
             android:id="@+id/sheetTitle"
@@ -155,8 +168,8 @@
                 android:layout_marginStart="10dp"
                 android:text="@string/app_sheet_done" />
         </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
-
-        <View style="@style/Widget.VoiceIme.Column.Spacer" />
-    </LinearLayout>
+    </com.voiceime.ui.AdaptiveColumnLayout>
 </FrameLayout>

@@ -31,3 +31,4 @@ proves the two agree.
 | 0012 | [The tablet strip is capped and centred, and landscape is its own folder](0012-the-strip-on-a-tablet.md) | superseded in part by 0013 |
 | 0013 | [The strip fills its window](0013-the-strip-fills-its-window.md) | accepted |
 | 0014 | [The app surface becomes an instrument panel](0014-the-app-surface-is-an-instrument-panel.md) | accepted |
+| 0015 | [Window size classes size the column and the sheet](0015-window-size-classes-size-the-column-and-sheet.md) | accepted |

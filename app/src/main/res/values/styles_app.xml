@@ -11,54 +11,15 @@
 <resources>
 
     <!-- ══ THE READING COLUMN ══════════════════════════════════════════════
-         A fixed-width column, centred, with two weighted spacers taking the slack:
-
-             LinearLayout (horizontal, full width)
-                 ├── View  weight 1, width 0dp        <- slack
-                 ├── LinearLayout  width = app_content_max_width
-                 └── View  weight 1, width 0dp        <- slack
-
-         NOT android:maxWidth. That attribute exists only on TextView and
-         ImageView: View declares no maxWidth field, and LinearLayout.onMeasure
-         computes its own local `maxWidth` from its widest child and never reads
-         the attribute. aapt2 accepts it on any view, so a maxWidth on a
-         LinearLayout compiles, inflates, and is silently ignored — which is the
-         worst possible outcome for a width cap, because the layout looks
-         implemented in both the XML and a screenshot on a phone, and only fails
-         on the device nobody tested.
-
-         Two weighted spacers instead of one child with layout_gravity="center":
-         gravity centres a child at its measured width, but a child with
-         layout_width="match_parent" measures to the parent and fills it. Equal
-         weights split the remainder exactly, so the column is centred by
-         construction rather than by the parent's opinion of its width.
-
-         The column's width lives in one dimension, so the cap is one number. -->
-    <style name="Widget.VoiceIme.Column" parent="">
-        <item name="android:layout_width">@dimen/app_content_max_width</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:orientation">vertical</item>
-    </style>
-
-    <!-- The slack on either side of the column. Identical, so the two are one
-         style; equal weights are what centre the column. -->
-    <style name="Widget.VoiceIme.Column.Spacer" parent="">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">1dp</item>
-        <item name="android:layout_weight">1</item>
-    </style>
-
-    <style name="Widget.VoiceIme.Column.Host" parent="">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">horizontal</item>
-    </style>
-
-    <!-- The sheet panel. A fixed width, not a maxWidth — see above. The cap is
-         what stops a modal filling a tablet, which Google's large-screen guidance
-         names explicitly. -->
+         Width is not an XML attribute here. `android:maxWidth` is ignored by
+         every view group, and the old fixed-width column (720dp on a phone!)
+         was wider than the window, so it clipped. `com.voiceime.ui.AdaptiveColumnLayout`
+         measures the column to min(window width, WindowSizeClassPolicy cap) and
+         centres it on every layout pass — see ADR 0015 and LEARNINGS 46. The
+         sheet uses the same host in SHEET mode: bottom/full width on compact,
+         floating/capped from medium up. -->
     <style name="Widget.VoiceIme.SheetPanel" parent="">
-        <item name="android:layout_width">@dimen/app_sheet_max_width</item>
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">vertical</item>
     </style>

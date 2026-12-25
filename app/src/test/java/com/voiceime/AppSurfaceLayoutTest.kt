@@ -80,6 +80,35 @@ class AppSurfaceLayoutTest {
             .inflate(layout, null, false)
     }
 
+    /**
+     * Inflates under the app theme with an explicit WINDOW size in dp, the way a
+     * desktop window, split-screen pane, foldable or rotated phone presents a
+     * different window size while the device stays the same.
+     */
+    private fun inflateAt(layout: Int, widthDp: Int, heightDp: Int): Pair<View, Float> {
+        val base = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val configured = base.createConfigurationContext(
+            Configuration(base.resources.configuration).apply {
+                screenWidthDp = widthDp
+                screenHeightDp = heightDp
+                smallestScreenWidthDp = minOf(widthDp, heightDp)
+            },
+        )
+        val view = LayoutInflater.from(ContextThemeWrapper(configured, appTheme(base)))
+            .inflate(layout, null, false)
+        return view to configured.resources.displayMetrics.density
+    }
+
+    private fun measureAndLayout(view: View, widthDp: Int, heightDp: Int, density: Float) {
+        val widthPx = (widthDp * density).toInt().coerceAtLeast(1)
+        val heightPx = (heightDp * density).toInt().coerceAtLeast(1)
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, widthPx, heightPx)
+    }
+
     // ── the settings page inflates, in both configurations ───────────────
 
     @Test
@@ -137,60 +166,118 @@ class AppSurfaceLayoutTest {
     // ── the reading column: capped, centred, and capped for real ──────────
 
     /**
-     * The column is a FIXED width, not a maxWidth.
-     *
-     * android:maxWidth exists only on TextView and ImageView. On a LinearLayout it
-     * is accepted by aapt2 and then ignored, which makes a width cap look
-     * implemented while every tablet still gets the full-width row. This asserts
-     * the mechanism that actually works, and that the spacers around it are equal.
+     * The column is measured to min(window width, cap for the window's width
+     * size class), centred. A fixed-width column is not a cap: the old 720dp
+     * column was wider than a phone window, so every row clipped its trailing
+     * switch. The cap must never bind below the window width or exceed it.
      */
     @Test
-    fun the_page_column_is_capped_by_a_fixed_width() {
-        val page = inflate(R.layout.activity_settings)
-        val host = page.findViewById<android.view.ViewGroup>(R.id.appColumnHost)
-        val column = page.findViewById<View>(R.id.appColumn)
-
-        val lp = column.layoutParams
-        assertEquals(
-            "the column's width must be the cap dimension, not match_parent",
-            resources(page).getDimensionPixelSize(R.dimen.app_content_max_width),
-            lp.width,
+    fun the_page_column_follows_the_window_size_class() {
+        val cases = listOf(
+            Triple(360, 640, 360),   // compact: no cap, full window width
+            Triple(780, 360, 680),   // phone landscape: medium width
+            Triple(800, 1280, 680),  // tablet portrait: medium width
+            Triple(1000, 700, 720),  // expanded
+            Triple(1400, 900, 840),  // large / desktop
+            Triple(1920, 1080, 960), // extra-large / ultrawide
         )
-
-        val spacers = (0 until host.childCount)
-            .map { host.getChildAt(it) }
-            .filter { it !== column }
-        assertEquals("the column must be flanked by two spacers", 2, spacers.size)
-        val weights = spacers.map {
-            (it.layoutParams as android.widget.LinearLayout.LayoutParams).weight
+        for ((widthDp, heightDp, expectedDp) in cases) {
+            val (page, density) = inflateAt(R.layout.activity_settings, widthDp, heightDp)
+            measureAndLayout(page, widthDp, heightDp, density)
+            val host = page.findViewById<View>(R.id.appColumnHost)
+            val column = page.findViewById<View>(R.id.appColumn)
+            val windowPx = (widthDp * density).toInt()
+            val expectedPx = (expectedDp * density).toInt()
+            assertEquals(
+                "column width at ${widthDp}x${heightDp}dp",
+                expectedPx,
+                column.measuredWidth,
+            )
+            assertTrue(
+                "column must fit the window at ${widthDp}x${heightDp}dp",
+                column.measuredWidth <= windowPx,
+            )
+            assertEquals(
+                "column must be centred in its host at ${widthDp}x${heightDp}dp",
+                (host.measuredWidth - column.measuredWidth) / 2,
+                column.left,
+            )
         }
-        assertEquals(
-            "the two spacers must carry equal weight, or the column is off centre",
-            weights[0],
-            weights[1],
-            0.0001f,
+    }
+
+    @Test
+    fun the_clipboard_list_column_follows_the_window_size_class() {
+        val cases = listOf(
+            Triple(360, 640, 360),   // compact: a phone gets the full window
+            Triple(800, 1280, 680),  // tablet portrait
+            Triple(1400, 900, 840),  // desktop / large
         )
+        for ((widthDp, heightDp, expectedDp) in cases) {
+            val (page, density) = inflateAt(R.layout.activity_clipboard_history, widthDp, heightDp)
+            measureAndLayout(page, widthDp, heightDp, density)
+            val host = page.findViewById<View>(R.id.clipListHost)
+            val container = page.findViewById<ListView>(R.id.clipList).parent as View
+            assertEquals(
+                "clipboard column width at ${widthDp}x${heightDp}dp",
+                (expectedDp * density).toInt(),
+                container.measuredWidth,
+            )
+            assertEquals(
+                "clipboard column must be centred at ${widthDp}x${heightDp}dp",
+                (host.measuredWidth - container.measuredWidth) / 2,
+                container.left,
+            )
+        }
+    }
+
+    @Test
+    fun the_sheet_is_full_width_on_a_compact_window() {
+        val (sheet, density) = inflateAt(R.layout.sheet_app, 360, 640)
+        measureAndLayout(sheet, 360, 640, density)
+        val panel = sheet.findViewById<View>(R.id.sheetPanel)
+        assertEquals((360 * density).toInt(), panel.measuredWidth)
+    }
+
+    @Test
+    fun the_sheet_floats_capped_and_centred_wider_than_compact() {
+        val cases = listOf(
+            Triple(600, 1000, 552),  // medium width, 24dp margin each side
+            Triple(800, 1280, 560),  // medium, capped at 560
+            Triple(1920, 1080, 560), // desktop / ultrawide, still 560
+        )
+        for ((widthDp, heightDp, expectedDp) in cases) {
+            val (sheet, density) = inflateAt(R.layout.sheet_app, widthDp, heightDp)
+            measureAndLayout(sheet, widthDp, heightDp, density)
+            val host = sheet.findViewById<View>(R.id.sheetHost)
+            val panel = sheet.findViewById<View>(R.id.sheetPanel)
+            assertEquals(
+                "sheet width at ${widthDp}x${heightDp}dp",
+                (expectedDp * density).toInt(),
+                panel.measuredWidth,
+            )
+            assertEquals(
+                "sheet must be centred at ${widthDp}x${heightDp}dp",
+                (host.measuredWidth - panel.measuredWidth) / 2,
+                panel.left,
+            )
+        }
     }
 
     /**
-     * The cap must not bind on a phone. A phone that had to scroll horizontally, or
-     * that drew its settings in a narrow band, would be the cap misapplied rather
-     * than the tablet case fixed.
+     * A short window (phone landscape, compact height) must not let the sheet
+     * grow taller than the display: its content is inside a ScrollView and the
+     * panel is bounded by the parent's available height.
      */
     @Test
-    fun the_cap_does_not_bind_on_a_phone() {
-        val page = inflate(R.layout.activity_settings)
-        val metrics = resources(page).displayMetrics
-        // Compare in the SAME unit. Robolectric's default density is 1.0, where
-        // px and dp coincide — a test that leaned on that would be asserting a
-        // coincidence, and would break the moment the harness used a real density.
-        val capDp = resources(page).getDimension(R.dimen.app_content_max_width) / metrics.density
-        // 360dp is the narrowest common phone width.
+    fun the_sheet_never_exceeds_a_short_window() {
+        val (sheet, density) = inflateAt(R.layout.sheet_app, 780, 360)
+        measureAndLayout(sheet, 780, 360, density)
+        val panel = sheet.findViewById<View>(R.id.sheetPanel)
         assertTrue(
-            "the reading column (${capDp}dp) must be wider than a 360dp phone " +
-                "window, or phones are being constrained by a tablet rule",
-            capDp > 360f,
+            "sheet panel height ${panel.measuredHeight}px exceeds the 360dp window",
+            panel.measuredHeight <= (360 * density).toInt(),
         )
+        assertNotNull(sheet.findViewById<android.widget.ScrollView>(R.id.sheetScroll))
     }
 
     /**

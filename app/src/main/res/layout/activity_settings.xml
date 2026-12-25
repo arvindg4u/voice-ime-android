@@ -93,20 +93,20 @@
                 android:fillViewport="true"
                 android:scrollbarStyle="outsideOverlay">
 
-                <!-- The column is CAPPED and CENTRED at every size: two weighted
-                     spacers, then a fixed-width column. Not maxWidth — see
-                     Widget.VoiceIme.Column for why that attribute does nothing
-                     here. Nothing is tablet-only; a phone never reaches the cap. -->
-                <LinearLayout
+                <!-- Measured by AdaptiveColumnLayout: the column is the lesser of
+                     the window width and the cap for the window's width size
+                     class, centred. A fixed-width column overflowed compact
+                     windows; a phone gets the full window. -->
+                <com.voiceime.ui.AdaptiveColumnLayout
                     android:id="@+id/appColumnHost"
-                    style="@style/Widget.VoiceIme.Column.Host">
-
-                    <View style="@style/Widget.VoiceIme.Column.Spacer" />
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
 
                     <LinearLayout
                         android:id="@+id/appColumn"
-                        style="@style/Widget.VoiceIme.Column"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:orientation="vertical"
                         android:paddingStart="@dimen/app_gutter"
                         android:paddingEnd="@dimen/app_gutter"
                         android:paddingTop="@dimen/app_group_gap_small"
@@ -626,9 +626,7 @@
                         android:text="@string/app_privacy_note"
                         android:textColor="@color/app_ink_ghost" />
                 </LinearLayout>
-
-                    <View style="@style/Widget.VoiceIme.Column.Spacer" />
-                </LinearLayout>
+                </com.voiceime.ui.AdaptiveColumnLayout>
             </ScrollView>
 
             <!-- ══ the one persistent action ═══════════════════════════════

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -59,6 +60,7 @@ class ClipboardHistoryActivity : AppCompatActivity() {
     private lateinit var store: ClipboardStore
     private lateinit var adapter: EntryAdapter
     private lateinit var root: View
+    private lateinit var bar: View
     private lateinit var list: ListView
     private lateinit var empty: View
     private lateinit var searchWrap: View
@@ -113,6 +115,19 @@ class ClipboardHistoryActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * configChanges swallows recreation, so a window resize or rotation does not
+     * re-inflate this screen. AdaptiveColumnLayout re-measures the list column
+     * from the new window class on the next pass; re-requesting insets re-runs
+     * the listener so the gutter paddings pick up the new configuration's
+     * dimension values too.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ViewCompat.requestApplyInsets(root)
+        root.requestLayout()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
@@ -124,6 +139,7 @@ class ClipboardHistoryActivity : AppCompatActivity() {
 
     private fun bindViews() {
         root = findViewById(R.id.appRoot)
+        bar = findViewById(R.id.clipBar)
         list = findViewById(R.id.clipList)
         empty = findViewById(R.id.clipEmpty)
         searchWrap = findViewById(R.id.clipSearchWrap)
@@ -156,14 +172,27 @@ class ClipboardHistoryActivity : AppCompatActivity() {
             )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val underBars = maxOf(bars.bottom, ime.bottom)
+            val gutter = resources.getDimensionPixelSize(R.dimen.app_gutter)
 
             root.updatePadding(left = bars.left, right = bars.right)
             // The app bar owns the status-bar inset: it is the top-most surface,
             // and its height is fixed, so the inset arrives as padding rather
-            // than as a taller bar.
-            findViewById<View>(R.id.clipBar).updatePadding(top = bars.top)
-            list.updatePadding(bottom = dp(16) + underBars)
-            footer.updatePadding(bottom = dp(8) + underBars)
+            // than as a taller bar. The gutter is re-read on every inset pass so
+            // a window resize across a tier updates it.
+            bar.updatePadding(top = bars.top, right = gutter)
+            // Search and footer are full-width rows; the list is the column that
+            // AdaptiveColumnLayout caps to the window size class. All three carry
+            // the same gutter.
+            val searchLp = searchWrap.layoutParams as? ViewGroup.MarginLayoutParams
+            if (searchLp != null &&
+                (searchLp.marginStart != gutter || searchLp.marginEnd != gutter)
+            ) {
+                searchLp.marginStart = gutter
+                searchLp.marginEnd = gutter
+                searchWrap.layoutParams = searchLp
+            }
+            list.updatePadding(left = gutter, right = gutter, bottom = dp(16) + underBars)
+            footer.updatePadding(left = gutter, right = gutter, bottom = dp(8) + underBars)
             insets
         }
         ViewCompat.requestApplyInsets(root)

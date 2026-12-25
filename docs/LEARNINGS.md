@@ -1066,3 +1066,22 @@ against `main`:
 `release.yml` now inspects the APKs of recent releases and fails if this build's
 code does not exceed all of them — and fails *closed* if it could not inspect any,
 because a guard that passes blind is worse than no guard.
+
+## 46. A fixed-width column is not a width cap
+
+The "responsive" pass pinned the settings column to 720dp and the sheet panel to
+560dp between weighted spacers, and called them caps. On a 360dp phone the
+column was 720dp wide: the spacers got zero width and every row clipped its
+trailing switch. The sheet was 560dp on the same phone. The test asserted
+`capDp > 360` (the number, not a measurement), so it passed while the layout was
+unusable; no compiler, gate or single-device screenshot noticed because the
+device it was reviewed on was wide enough.
+
+The fix is not a different constant. A cap has to be computed as
+`min(available, cap)` against the **window's** size class (ADR 0015), and it has
+to be measured at the window widths that matter: phone portrait, phone
+landscape, tablet portrait/landscape, desktop and ultrawide.
+
+**Rule.** A width cap must be the lesser of the available width and the cap, and
+a test for it must measure a real inflation at a window narrower than the cap —
+otherwise the cap is a fixed width and the narrow window clips.
