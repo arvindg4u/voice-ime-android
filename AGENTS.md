@@ -109,7 +109,7 @@ an environment failure as a code failure.
   the API keys and clipboard history. Don't bump it or swap it out without a
   deliberate migration — see the comment in `app/build.gradle.kts`.
 - Release flow: a `v*` tag runs `release.yml`, which fails unless the tag equals
-  `versionName` in `app/build.gradle.kts` (currently `1.9.0`, `versionCode` 22).
+  `versionName` in `app/build.gradle.kts` (currently `1.9.1`, `versionCode` 23).
   Bump both there. `versionCode` is a lifetime maximum, not a per-branch counter:
   compare it against **every branch** before raising it (LEARNINGS 45), because a
   release cut low refuses to install over an existing build.
